@@ -7,6 +7,7 @@ import type {
   TimeEntry,
 } from '@common/models/timeEntry'
 import { getTrackName } from '@common/models/track'
+import type { UserInfo } from '@common/models/user'
 import { formatTime } from '@common/utils/time'
 import * as HeroIcons from '@heroicons/react/24/solid'
 import { MinusIcon } from '@heroicons/react/24/solid'
@@ -23,6 +24,7 @@ import NowButton from '../now/NowButton'
 import type { BaseRowProps } from '../row/RowProps'
 
 type TimeEntryRowProps = BaseRowProps<TimeEntry> & {
+  user?: UserInfo
   required?: boolean
   position?: number | null
   gap?: LeaderboardEntryGap
@@ -185,6 +187,7 @@ export function GapPart({
 export default function TimeEntryRow({
   className,
   item: lapTime,
+  user: providedUser,
   required,
   gap,
   gapType,
@@ -195,7 +198,7 @@ export default function TimeEntryRow({
   const containerRef = useRef<HTMLDivElement | null>(null)
   const [width, setWidth] = useState(breakpoints.md)
   const { users, tracks } = useData()
-  const userInfo = users ? users.find(u => u.id === lapTime.user) : null
+  const userInfo = providedUser ?? users?.find(u => u.id === lapTime.user)
   const track = showTrack
     ? tracks?.find(t => t.id === lapTime.track)
     : undefined
