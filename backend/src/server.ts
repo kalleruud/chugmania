@@ -232,7 +232,6 @@ async function Connect(s: TypedSocket) {
   setup(s, 'edit_track', TrackManager.onEditTrack)
   setup(s, 'delete_track', TrackManager.onDeleteTrack)
   setup(s, 'get_track_sectors', WebhookManager.onGetTrackSectors)
-  setup(s, 'get_api_tokens', ApiTokenManager.onGetApiTokens)
   setup(s, 'create_api_token', ApiTokenManager.onCreateApiToken)
   setup(s, 'revoke_api_token', ApiTokenManager.onRevokeApiToken)
   setup(s, 'reveal_api_token', ApiTokenManager.onRevealApiToken)
