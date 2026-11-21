@@ -29,10 +29,19 @@ export const broadcastTournaments = mock(
   }
 )
 export const notifyRecycleBin = mock<(except?: TypedSocket) => Promise<void>>()
+export const apiTokenSockets = new Set<TypedSocket>()
+export const pendingApiTokenEmits: Promise<void>[] = []
+export const broadcastApiTokens = mock((owner: string) => {
+  for (const socket of apiTokenSockets)
+    pendingApiTokenEmits.push(ApiTokenManager.emit(socket, owner))
+})
 mock.module('../backend/src/server', () => ({
   broadcast: mock(),
   broadcastTournaments,
   notifyRecycleBin,
+  broadcastApiTokens,
 }))
+const { default: ApiTokenManager } =
+  await import('../backend/src/managers/apiToken.manager')
 
 afterAll(() => database.close())

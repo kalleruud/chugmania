@@ -2,7 +2,10 @@ import type * as schema from '../../backend/database/schema'
 import { isRecord } from '../utils/utils'
 import type { SuccessResponse } from './socket.io'
 
-export type CsvTable = Exclude<keyof typeof schema, 'trackRoutePoints'>
+export type CsvTable = Exclude<
+  keyof typeof schema,
+  'trackRoutePoints' | 'apiTokens'
+>
 
 export type ImportCsvRequest = {
   table: CsvTable
