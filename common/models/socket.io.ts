@@ -8,7 +8,6 @@ import type { ActiveEntryOverrides, SetActiveEntryRequest } from './activeEntry'
 import type {
   ApiToken,
   ApiTokenRequest,
-  ApiTokensResponse,
   CalendarUrlResponse,
   CreateApiTokenRequest,
   CreateApiTokenResponse,
@@ -255,9 +254,6 @@ export interface ClientToServerEvents {
     callback: (
       r: { success: true; track: Track; created: boolean } | ErrorResponse
     ) => void
-  ) => void
-  get_api_tokens: (
-    callback: (r: ApiTokensResponse | ErrorResponse) => void
   ) => void
   create_api_token: (
     r: CreateApiTokenRequest,
