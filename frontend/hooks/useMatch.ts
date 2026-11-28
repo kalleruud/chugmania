@@ -31,5 +31,20 @@ export function useMatch(match: Match) {
     )
   }
 
-  return { canSetResult, toggleWinner }
+  function swapSeats() {
+    if (!canSetResult) return
+    toast.promise(
+      socket
+        .emitWithAck('swap_match_seats', {
+          type: 'SwapMatchSeatsRequest',
+          id: match.id,
+        })
+        .then(r => {
+          if (!r.success) throw new Error(r.message)
+        }),
+      loc.no.match.toast.swap
+    )
+  }
+
+  return { canSetResult, toggleWinner, swapSeats }
 }

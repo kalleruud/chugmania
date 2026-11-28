@@ -456,12 +456,19 @@ const no = {
         success: 'Match slettet!',
         error: 'Klarte ikke slette match',
       },
+      swap: {
+        loading: 'Bytter plass...',
+        success: 'Spillerne har byttet plass!',
+        error: (err: Error) => err.message || 'Klarte ikke bytte plass',
+      },
     },
+    swapSeats: 'Bytt plass',
     error: {
       planned_winner:
         'Du kan ikke sette en vinner på en match før den er ferdig.',
       invalid_winner: 'Vinneren må være en av deltakerne.',
       same_user: 'Begge deltakerne kan ikke være den samme spilleren.',
+      swap_players: 'Begge plassene må ha en spiller før de kan byttes.',
     },
   },
   error: {

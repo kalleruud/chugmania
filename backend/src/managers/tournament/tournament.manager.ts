@@ -30,6 +30,7 @@ import {
   editTournamentMatch,
   protectResults,
   resolveTournament,
+  swapTournamentSeats,
   tieBreakerNeeds,
   tournamentDetails,
 } from './tournament'
@@ -230,6 +231,19 @@ export default class TournamentManager {
         throw new Error(loc.no.tournament.tracks)
       TournamentSource.saveTournament(updated)
       TournamentManager.reconcile(row.session, state, request.id)
+    })
+    return true
+  }
+
+  static swapSeats(id: string): boolean {
+    const row = TournamentSource.findMatchTournament(id)
+    if (!row) return false
+    TournamentManager.session(row.session)
+    TournamentSource.transaction(() => {
+      const state = TournamentSource.loadTournament(row.session)
+      if (!state) throw new Error(loc.no.tournament.roster)
+      TournamentSource.saveTournament(swapTournamentSeats(state, id))
+      TournamentManager.reconcile(row.session, state, id)
     })
     return true
   }

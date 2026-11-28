@@ -13,6 +13,7 @@ import { NameCellPart } from '../timeentries/TimeEntryRow'
 import { TrackRow } from '../track/TrackRow'
 import { Badge } from '../ui/badge'
 import type { MatchProps } from './MatchProps'
+import SwapSeatsButton from './SwapSeatsButton'
 
 export default function MatchCard({
   item: match,
@@ -22,7 +23,7 @@ export default function MatchCard({
   ...props
 }: Readonly<MatchProps>) {
   const { users, tracks } = useData()
-  const { canSetResult, toggleWinner } = useMatch(match)
+  const { canSetResult, toggleWinner, swapSeats } = useMatch(match)
   const now = useActiveEntries().getNow('match', match.id)
   const user1 = users?.find(user => user.id === match.user1)
   const user2 = users?.find(user => user.id === match.user2)
@@ -81,9 +82,19 @@ export default function MatchCard({
           onSelect={() => user1 && toggleWinner(user1.id)}
           className='text-right'
         />
-        <span className='mb-1 font-kh-interface text-2xl font-black text-primary'>
-          {loc.no.match.vs}
-        </span>
+        <div className='flex flex-col items-center gap-1'>
+          <span className='mb-1 font-kh-interface text-2xl font-black text-primary'>
+            {loc.no.match.vs}
+          </span>
+          {canSetResult && (
+            <SwapSeatsButton
+              onClick={e => {
+                e.stopPropagation()
+                swapSeats()
+              }}
+            />
+          )}
+        </div>
         <Player
           user={user2}
           duration={match.user2DurationMs}

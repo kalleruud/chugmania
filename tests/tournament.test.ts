@@ -41,6 +41,7 @@ type TestMatch = {
   setWinner(name: string): Promise<void>
   reopen(): Promise<void>
   setPlayers(players: Partial<Pick<Match, 'user1' | 'user2'>>): Promise<void>
+  swapSeats(): Promise<void>
 }
 
 test('Match stages accept named rounds and valid extended bracket sizes', () => {
@@ -154,6 +155,12 @@ async function CreateTournament(options: {
             type: 'EditMatchRequest',
             id: match.id,
             ...players,
+          }).then(assertResponse)
+        },
+        async swapSeats(): Promise<void> {
+          await MatchManager.onSwapMatchSeats(socket, {
+            type: 'SwapMatchSeatsRequest',
+            id: match.id,
           }).then(assertResponse)
         },
       }))
@@ -591,6 +598,21 @@ describe('Complete double elimination tournament with a manual tie-break', () =>
       user1: null,
       user2: null,
       winner: null,
+    })
+  })
+
+  test.serial('Swap grand final seats', async () => {
+    // Arrange
+    const grandFinal = await tournament.getMatch('grand_final')
+
+    // Act
+    await grandFinal.swapSeats()
+
+    // Assert
+    expect(await tournament.getMatch('grand_final')).toMatchObject({
+      user1: 'ben',
+      user2: 'amy',
+      status: 'planned',
     })
   })
 

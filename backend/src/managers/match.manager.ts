@@ -3,6 +3,7 @@ import {
   isCreateMatchRequest,
   isDeleteMatchRequest,
   isEditMatchRequest,
+  isSwapMatchSeatsRequest,
   type CreateMatch,
   type CreateMatchRequest,
   type EditMatchRequest,
@@ -16,6 +17,7 @@ import AuthManager from './auth.manager'
 import ChugTimeManager from './chugtime.manager'
 import RatingManager from './rating.manager'
 import TimeEntryManager from './timeEntry.manager'
+import { seatWinner } from './tournament/tournament'
 import TournamentManager from './tournament/tournament.manager'
 
 export default class MatchManager {
@@ -175,6 +177,51 @@ export default class MatchManager {
 
     RatingManager.recalculate()
     broadcast('all_matches', await MatchManager.getAllMatches())
+    broadcast('all_rankings', RatingManager.onGetRatings())
+    await ChugTimeManager.publish()
+    TournamentManager.publish(socket.id)
+
+    return { success: true }
+  }
+
+  static async onSwapMatchSeats(
+    socket: TypedSocket,
+    request: EventReq<'swap_match_seats'>
+  ): Promise<EventRes<'swap_match_seats'>> {
+    if (!isSwapMatchSeatsRequest(request)) {
+      throw new Error(
+        loc.no.error.messages.invalid_request('SwapMatchSeatsRequest')
+      )
+    }
+
+    await AuthManager.checkAuth(socket, ['admin', 'moderator'])
+
+    const match = MatchSource.findById(request.id)
+    if (!match || match.deletedAt) {
+      throw new Error(loc.no.error.messages.not_in_db(request.id))
+    }
+    if (!match.user1 || !match.user2) {
+      throw new Error(loc.no.match.error.swap_players)
+    }
+
+    if (!TournamentManager.swapSeats(match.id)) {
+      MatchSource.update(match.id, {
+        user1: match.user2,
+        user2: match.user1,
+        winner: seatWinner(match),
+      })
+    }
+
+    console.debug(
+      new Date().toISOString(),
+      socket.id,
+      'Swapped seats',
+      match.id
+    )
+
+    RatingManager.recalculate()
+    broadcast('all_matches', await MatchManager.getAllMatches())
+    broadcast('all_time_entries', await TimeEntryManager.getAllTimeEntries())
     broadcast('all_rankings', RatingManager.onGetRatings())
     await ChugTimeManager.publish()
     TournamentManager.publish(socket.id)
