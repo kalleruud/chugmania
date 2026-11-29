@@ -65,7 +65,7 @@ export default function TrackPage() {
 
       <div className='flex flex-col gap-2'>
         <TrackCard track={track} />
-        <div className='flex flex-wrap items-center gap-2'>
+        <div className='flex flex-wrap items-center gap-2 empty:hidden'>
           <TrackLinks track={track} />
           {canEdit && <TrackNicknameDialog track={track} />}
         </div>
