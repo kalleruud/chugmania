@@ -15,38 +15,38 @@ export function TrackRow({
 }: Readonly<BaseRowProps<Track | null | undefined>>) {
   const content = (
     <>
-      <ItemContent className='min-w-0 gap-2 sm:flex-row sm:items-center sm:justify-between'>
-        <div className='flex min-w-0 flex-col gap-0.5'>
-          <ItemTitle className='max-w-full items-start font-kh-interface text-2xl tracking-tight tabular-nums'>
-            <span
-              className={twMerge(
-                'shrink-0 text-primary',
-                !track && 'text-muted-foreground'
-              )}>
-              #
+      <ItemContent className='min-w-0 flex-row items-center justify-between gap-2'>
+        <ItemTitle className='max-w-1/2 min-w-0 shrink-0 items-start font-kh-interface text-2xl tracking-tight tabular-nums'>
+          <span
+            className={twMerge(
+              'shrink-0 text-primary',
+              !track && 'text-muted-foreground'
+            )}>
+            #
+          </span>
+          {track ? (
+            <span className='min-w-0 [overflow-wrap:anywhere]'>
+              {getTrackName(track)}
             </span>
-            {track ? (
-              <span className='min-w-0 [overflow-wrap:anywhere]'>
-                {getTrackName(track)}
-              </span>
-            ) : (
-              <span className='text-muted-foreground/50'>000</span>
-            )}
-          </ItemTitle>
-          {track?.author && (
-            <p className='text-sm [overflow-wrap:anywhere] text-muted-foreground'>
-              {loc.no.tracks.by} {track.author}
-            </p>
+          ) : (
+            <span className='text-muted-foreground/50'>000</span>
           )}
-        </div>
+        </ItemTitle>
         {track && (
-          <div className='flex max-w-full min-w-0 flex-wrap gap-1.5 sm:max-w-1/2 sm:justify-end'>
-            {track.level && (
-              <TrackBadge variant='outline' trackLevel={track.level} />
+          <div className='flex min-w-0 flex-1 items-center justify-end gap-2'>
+            {track.author && (
+              <span className='min-w-0 truncate text-sm text-muted-foreground'>
+                {loc.no.tracks.by} {track.author}
+              </span>
             )}
-            {track.environment && (
-              <TrackBadge variant='outline' environment={track.environment} />
-            )}
+            <div className='flex shrink-0 flex-wrap justify-end gap-1.5'>
+              {track.level && (
+                <TrackBadge variant='outline' trackLevel={track.level} />
+              )}
+              {track.environment && (
+                <TrackBadge variant='outline' environment={track.environment} />
+              )}
+            </div>
           </div>
         )}
       </ItemContent>

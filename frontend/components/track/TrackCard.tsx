@@ -30,7 +30,7 @@ export default function TrackCard({
   return (
     <div
       className={twMerge(
-        'relative isolate flex min-h-72 min-w-0 items-end gap-4 overflow-hidden rounded-lg bg-black p-4',
+        'relative isolate flex min-h-72 min-w-0 flex-col justify-end gap-2 overflow-hidden rounded-lg bg-black p-4',
         className
       )}
       {...props}>
@@ -53,30 +53,34 @@ export default function TrackCard({
         />
       )}
 
-      <div className='flex min-w-0 flex-1 flex-col'>
+      <div className='flex min-w-0 flex-col'>
         <div
           className={twMerge(
             'flex min-w-0 items-baseline gap-2 font-kh-interface text-4xl leading-tight font-black tracking-tighter tabular-nums sm:text-6xl',
             name.length > 3 && 'text-3xl sm:text-4xl'
           )}>
           <span className='shrink-0 text-primary'>#</span>
-          <span className='min-w-0 [overflow-wrap:anywhere]'>{name}</span>
+          <span className='line-clamp-2 min-w-0 [overflow-wrap:anywhere]'>
+            {name}
+          </span>
         </div>
         {track.nickname && (
           <p className='font-kh-interface text-lg font-bold tracking-tight [overflow-wrap:anywhere] text-muted-foreground tabular-nums'>
             {'#' + track.name}
           </p>
         )}
-        {track.author && <TrackAuthor track={track} />}
       </div>
 
-      <div className='flex max-w-1/3 min-w-0 flex-wrap justify-end gap-1.5'>
-        {track.level && (
-          <TrackBadge variant='outline' trackLevel={track.level} />
-        )}
-        {track.environment && (
-          <TrackBadge variant='outline' environment={track.environment} />
-        )}
+      <div className='flex min-w-0 items-center justify-between gap-4'>
+        {track.author ? <TrackAuthor track={track} /> : <span />}
+        <div className='flex min-w-0 flex-wrap justify-end gap-1.5'>
+          {track.level && (
+            <TrackBadge variant='outline' trackLevel={track.level} />
+          )}
+          {track.environment && (
+            <TrackBadge variant='outline' environment={track.environment} />
+          )}
+        </div>
       </div>
     </div>
   )
@@ -84,7 +88,7 @@ export default function TrackCard({
 
 function TrackAuthor({ track }: Readonly<{ track: Track }>) {
   return (
-    <p className='mt-1 text-sm [overflow-wrap:anywhere] text-muted-foreground'>
+    <p className='min-w-0 text-sm [overflow-wrap:anywhere] text-muted-foreground'>
       {loc.no.tracks.by}{' '}
       {track.authorUrl ? (
         <a
