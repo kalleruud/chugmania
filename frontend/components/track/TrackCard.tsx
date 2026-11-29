@@ -4,7 +4,7 @@ import { getTrackName, trackAuthorUrl, type Track } from '@common/models/track'
 import { type ComponentProps } from 'react'
 import { twMerge } from 'tailwind-merge'
 import EnvironmentLogo from './EnvironmentLogo'
-import TrackBadge from './TrackBadge'
+import LevelLogo from './LevelLogo'
 
 type TrackCardProps = {
   track: Track
@@ -95,9 +95,10 @@ export default function TrackCard({
       <div className='flex min-w-0 shrink-0 items-center justify-between gap-4'>
         {!compact && (track.author ? <TrackAuthor track={track} /> : <span />)}
         <div className='flex min-w-0 flex-wrap items-center justify-end gap-1.5'>
-          {track.level && (
-            <TrackBadge variant='outline' trackLevel={track.level} />
-          )}
+          <LevelLogo
+            level={track.level}
+            className={compact ? 'h-8' : 'h-12'}
+          />
           <EnvironmentLogo
             track={track}
             className={compact ? 'size-13' : 'size-22'}
