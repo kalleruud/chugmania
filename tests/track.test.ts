@@ -9,6 +9,7 @@ import { eq } from 'drizzle-orm'
 import assert from 'node:assert/strict'
 import { tracks } from '../backend/database/schema'
 import TrackSource from '../backend/database/sources/track.source'
+import TrackImportManager from '../backend/src/managers/track-import.manager'
 import TrackManager from '../backend/src/managers/track.manager'
 import { broadcast } from '../backend/src/server'
 import { db } from './setup'
@@ -45,7 +46,7 @@ function serve(routes: Routes) {
 
 async function importTrack(email: string, url: string) {
   const socket = await login({ email })
-  return TrackManager.onImportTrack(socket, {
+  return TrackImportManager.onImportTrack(socket, {
     type: 'ImportTrackRequest',
     url,
   })

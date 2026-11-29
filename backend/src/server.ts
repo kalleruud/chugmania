@@ -28,6 +28,7 @@ import SessionScheduler from './managers/session.scheduler'
 import TimeEntryManager from './managers/timeEntry.manager'
 import TournamentManager from './managers/tournament/tournament.manager'
 import TournamentSecurity from './managers/tournament/tournament.security'
+import TrackImportManager from './managers/track-import.manager'
 import TrackManager from './managers/track.manager'
 import UserManager from './managers/user.manager'
 
@@ -192,7 +193,7 @@ async function Connect(s: TypedSocket) {
   setup(s, 'delete_match', MatchManager.onDeleteMatch)
   setup(s, 'set_active_entry', ActiveEntryManager.onSetActiveEntry)
 
-  setup(s, 'import_track', TrackManager.onImportTrack)
+  setup(s, 'import_track', TrackImportManager.onImportTrack)
   setup(s, 'edit_track', TrackManager.onEditTrack)
 
   setup(s, 'import_csv', AdminManager.onImportCsv)
