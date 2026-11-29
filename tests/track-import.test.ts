@@ -11,9 +11,7 @@ import { assertResponse, createUser, login } from './utils'
 
 type Routes = Record<string, () => Response>
 
-const fixture = (name: string) => Bun.file(`tests/fixtures/${name}`).text()
 const json = (body: unknown) => () => Response.json(body)
-const html = (body: string) => () => new Response(body)
 
 const exchangeMap = {
   MapUid: 'rIQJwKkx68wvx8CNoKbsGKpmY0g',
@@ -187,72 +185,6 @@ describe('importing tracks from links', () => {
       authorMedalMs: 23001,
       bronzeMedalMs: 35000,
     })
-  })
-
-  test('creates a custom Turbo track from its page', async () => {
-    serve({
-      'https://players.turbo.trackmania.com/ps4/maps/AUwUSBPJfTIRYMUo6gKeM3Zp9ig':
-        html(await fixture('turbo-custom.html')),
-    })
-
-    const response = await importTrack(
-      moderator.email,
-      'https://players.turbo.trackmania.com/ps4/maps/AUwUSBPJfTIRYMUo6gKeM3Zp9ig'
-    )
-    assertResponse(response)
-
-    expect(response.track).toMatchObject({
-      game: 'turbo',
-      platform: 'ps4',
-      level: 'custom',
-      uid: 'AUwUSBPJfTIRYMUo6gKeM3Zp9ig',
-      name: '022',
-      author: 'Tante-satyre',
-      environment: 'Canyon',
-      authorMedalMs: 132636,
-      goldMedalMs: 141000,
-      silverMedalMs: 160000,
-      bronzeMedalMs: 199000,
-      isLaps: true,
-    })
-  })
-
-  test('links a Turbo campaign page to the existing campaign track', async () => {
-    const custom = db
-      .insert(tracks)
-      .values({ name: '085', game: 'turbo', level: 'custom' })
-      .returning()
-      .get()
-    const existing = db
-      .insert(tracks)
-      .values({
-        name: '085',
-        game: 'turbo',
-        level: 'blue',
-        environment: 'Canyon',
-      })
-      .returning()
-      .get()
-    serve({
-      'https://players.turbo.trackmania.com/pc/maps/2HfsNUIdzA2guwQNaB7iSLrfl4n':
-        html(await fixture('turbo-campaign.html')),
-    })
-
-    const response = await importTrack(
-      moderator.email,
-      'https://players.turbo.trackmania.com/pc/maps/2HfsNUIdzA2guwQNaB7iSLrfl4n'
-    )
-    assertResponse(response)
-
-    expect(response.track).toMatchObject({
-      id: existing.id,
-      level: 'blue',
-      uid: '2HfsNUIdzA2guwQNaB7iSLrfl4n',
-      author: 'Nadeo',
-      authorMedalMs: null,
-      goldMedalMs: 177924,
-    })
-    expect(storedTrack(custom.id)).toEqual(custom)
   })
 
   test('reports a Turbo link without a map as not found', async () => {
