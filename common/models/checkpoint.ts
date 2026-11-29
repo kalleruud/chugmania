@@ -1,4 +1,6 @@
-export type CheckpointType = 'checkpoint' | 'lap' | 'finish'
+export const MIN_CHUG_MS = 100
+
+export type CheckpointType = 'start' | 'chug' | 'checkpoint' | 'lap' | 'finish'
 
 export type Checkpoint = {
   type: CheckpointType
@@ -7,4 +9,5 @@ export type Checkpoint = {
   lapIndex: number
   durationMs: number
   splitMs: number
+  occurredAt: number
 }
