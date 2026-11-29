@@ -437,8 +437,6 @@ const no = {
     amount: 'Mengde',
     session: 'Session',
     track: 'Bane',
-    created: 'Registrert',
-    updated: 'Sist endret',
     margin: 'Margin',
     checkpoints: 'Sjekkpunkter',
     noCheckpoints:
