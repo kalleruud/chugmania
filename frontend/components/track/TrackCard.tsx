@@ -93,7 +93,7 @@ export default function TrackCard({
         {!compact && track.author && <TrackAuthor track={track} />}
       </div>
 
-      <div className='flex shrink-0 flex-col items-end gap-1.5'>
+      <div className='flex shrink-0 flex-col items-center gap-1.5'>
         <EnvironmentLogo
           track={track}
           className={compact ? 'size-13' : 'size-22'}
