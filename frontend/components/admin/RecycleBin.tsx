@@ -74,6 +74,7 @@ export default function RecycleBin() {
           getKey={item => `${item.table}:${item.id}`}
           grouping={grouping}
           rowProps={item => ({
+            item,
             children: (
               <RecycleEntityRow item={item} deletedUsers={deletedUsers} />
             ),

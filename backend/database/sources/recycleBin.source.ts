@@ -65,7 +65,7 @@ export default class RecycleBinSource {
           table: 'sessions',
           id: record.id,
           deletedAt: record.deletedAt,
-          record: { ...record, signups: [] },
+          record: { ...record, signups: [], dateVotes: [] },
         })
     }
     for (const record of db
