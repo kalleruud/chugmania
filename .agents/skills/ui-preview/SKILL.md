@@ -9,9 +9,9 @@ Show the real app, not a description of it. Every screenshot comes from the dev 
 
 ## When to show screenshots
 
-- **In chat:** whenever you change, add, or mock up UI. Show the result before you finish or ask for approval. When you change existing UI, show before and after.
+- **In chat:** whenever you change, add, or mock up UI. Show the result before you finish or ask for approval. Show only the result after the change; do not capture or show before screenshots.
 - **On issues:** when an issue is about UI that exists, attach screenshots of the current state.
-- **On PRs:** when a PR changes UI, put before and after screenshots in the description.
+- **On PRs:** when a PR changes UI, put screenshots of the result in the description.
 
 ## 1. Find the dev server
 
@@ -44,12 +44,12 @@ bun run screenshot <route>... [--login admin] [--wait <text>] [--viewport] [--si
 - It takes each route at phone (390×844) and desktop (1280×800) size and prints the file paths. Routes must be paths such as `/sessions`.
 - `--wait <text>` waits until that text is visible. Use it for content that loads late.
 - `--viewport` captures only the first screen instead of the whole page. Use it for long pages.
-- Capture **before** you edit the code (`--out .screenshots/before`), then **after** (`--out .screenshots/after`). The dev server reloads your changes.
+- Capture after you edit the code (`--out .screenshots/after`). The dev server reloads your changes. Do not capture before screenshots.
 - Open every image yourself before you show it. Check both sizes for overflow, clipped text, and spacing.
 
 ## 4. Show
 
-**Chat:** embed the images with their absolute paths, before and after side by side:
+**Chat:** embed the images with their absolute paths:
 
 ```markdown
 ![After, phone](/abs/path/.screenshots/after/1-sessions--phone.png)
@@ -62,7 +62,7 @@ bun run screenshot /sessions --login admin --anonymize --out .screenshots/after
 bun run screenshot --publish pr-123-after --out .screenshots/after
 ```
 
-- PR: add a **Screenshots** section to the description with **Before** and **After**, or post the Markdown with `gh pr comment <number> --body-file .screenshots/after/comment.md`.
+- PR: add a **Screenshots** section to the description, or post the Markdown with `gh pr comment <number> --body-file .screenshots/after/comment.md`.
 - Issue: add the Markdown to the issue body, or comment with `gh issue comment <number> --body-file <dir>/comment.md`. Before the issue exists, use a label such as `issue-sessions-layout`.
 
 ## Privacy

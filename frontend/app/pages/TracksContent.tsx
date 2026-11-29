@@ -132,7 +132,7 @@ function TrackCardList({ tracks }: Readonly<{ tracks: Track[] }>) {
           <TrackCard
             track={track}
             compact
-            className='border transition-colors group-hover/card:border-primary/70 group-focus-visible/card:border-primary/70'
+            className='border transition-colors duration-300 group-hover/card:border-primary/70 group-focus-visible/card:border-primary/70'
           />
         </Link>
       ))}
