@@ -33,7 +33,7 @@ function time(ms: number): string {
 function clock(ms: number): string {
   return DateTime.fromMillis(ms, { zone: DEFAULT_ZONE })
     .setLocale(DEFAULT_LOCALE)
-    .toFormat('HH:mm:ss')
+    .toFormat('HH:mm')
 }
 
 function groupByLap<T>(
@@ -98,7 +98,7 @@ function LapTimeline({ checkpoints }: Readonly<{ checkpoints: Checkpoint[] }>) {
       )}
       {laps.map(lap => (
         <TimelineRow key={lap.lap} label={loc.no.entry.lap(lap.lap)}>
-          <div className='flex h-3 min-w-0'>
+          <div className='flex h-1.5 min-w-0'>
             <div
               className='flex h-full gap-0.5'
               style={{ width: `${(lap.durationMs / longest) * 100}%` }}>

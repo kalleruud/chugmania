@@ -1,5 +1,9 @@
 import CheckpointSplits from '@/components/entry/CheckpointSplits'
-import EntryHero, { FitText, HeroTime } from '@/components/entry/EntryHero'
+import EntryHero, {
+  FitText,
+  HeroChug,
+  HeroTime,
+} from '@/components/entry/EntryHero'
 import MatchHero from '@/components/entry/MatchHero'
 import NowBadge from '@/components/now/NowBadge'
 import { TrackRow } from '@/components/track/TrackRow'
@@ -15,11 +19,9 @@ import type { EntryKind } from '@common/models/activeEntry'
 import type { Match } from '@common/models/match'
 import type { TimeEntry } from '@common/models/timeEntry'
 import { getUserFullName, type UserInfo } from '@common/models/user'
-import { DEFAULT_LOCALE, DEFAULT_ZONE } from '@common/utils/date'
 import { formatTime } from '@common/utils/time'
 import { stageName } from '@common/utils/tournament'
 import { Pencil, SearchX } from 'lucide-react'
-import { DateTime } from 'luxon'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 
@@ -143,6 +145,7 @@ function TimeEntryView({
           max='26vh'
           className='text-primary'
         />
+        <HeroChug durationMs={entry.chugDurationMs} />
       </EntryHero>
 
       <Details>
@@ -154,7 +157,6 @@ function TimeEntryView({
           <Stat label={loc.no.match.form.status}>
             {loc.no.common.status[entry.status]}
           </Stat>
-          <Timestamps entry={entry} />
         </StatGrid>
         <Context track={track} session={session} comment={entry.comment} />
         <Section title={loc.no.entry.checkpoints}>
@@ -249,7 +251,6 @@ function MatchView({
           <Stat label={loc.no.match.form.status}>
             {loc.no.common.status[status]}
           </Stat>
-          <Timestamps entry={match} />
         </StatGrid>
         <Context track={track} session={session} comment={match.comment} />
         <Section title={loc.no.entry.checkpoints}>
@@ -382,25 +383,6 @@ function Stat({
       </dd>
     </div>
   )
-}
-
-function Timestamps({
-  entry,
-}: Readonly<{ entry: { createdAt: Date; updatedAt: Date | null } }>) {
-  return (
-    <>
-      <Stat label={loc.no.entry.created}>{when(entry.createdAt)}</Stat>
-      {entry.updatedAt && (
-        <Stat label={loc.no.entry.updated}>{when(entry.updatedAt)}</Stat>
-      )}
-    </>
-  )
-}
-
-function when(date: Date): string {
-  return DateTime.fromJSDate(new Date(date), { zone: DEFAULT_ZONE })
-    .setLocale(DEFAULT_LOCALE)
-    .toFormat('dd.MM.yy HH:mm')
 }
 
 function Context({

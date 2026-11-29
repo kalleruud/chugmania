@@ -3,7 +3,7 @@ import loc from '@common/locale/locales'
 import type { EntryStatus } from '@common/models/entry'
 import { getTrackName, trackImageUrl, type Track } from '@common/models/track'
 import { formatTime } from '@common/utils/time'
-import { ArrowLeft, ChevronDown } from 'lucide-react'
+import { ArrowLeft, Beer, ChevronDown } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { twMerge } from 'tailwind-merge'
 import FullscreenButton from './FullscreenButton'
@@ -118,6 +118,28 @@ export function FitText({
         }}>
         {children}
       </div>
+    </div>
+  )
+}
+
+export function HeroChug({
+  durationMs,
+  className,
+}: Readonly<{ durationMs: number | null; className?: string }>) {
+  if (durationMs === null) return null
+  return (
+    <div
+      className={twMerge(
+        'flex items-center gap-[0.4em] text-[min(5vh,2.5rem)] leading-none text-muted-foreground',
+        className
+      )}>
+      <Beer className='size-[0.9em] shrink-0 text-primary' />
+      <span className='font-f1-bold text-[0.55em] tracking-widest uppercase'>
+        {loc.no.entry.chug}
+      </span>
+      <span className='font-f1-italic text-foreground tabular-nums'>
+        {formatTime(durationMs, true)}
+      </span>
     </div>
   )
 }
