@@ -21,6 +21,7 @@ import {
   createContext,
   useContext,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react'
@@ -29,8 +30,8 @@ import { useData } from './DataContext'
 
 type TimeEntryInputContextType = {
   state: 'open' | 'closed'
-  open: (editingTimeEntry?: Partial<TimeEntry>) => void
-  openMatch: (editingMatch?: Partial<Match>) => void
+  open: (editingTimeEntry?: Partial<TimeEntry>, onDelete?: () => void) => void
+  openMatch: (editingMatch?: Partial<Match>, onDelete?: () => void) => void
   close: () => void
 }
 
@@ -46,6 +47,7 @@ export default function TimeEntryInputProvider({
     {}
   )
   const [editingMatch, setEditingMatch] = useState<Partial<Match>>({})
+  const onDeleted = useRef<() => void>(undefined)
   const { loggedInUser, isLoggedIn } = useAuth()
   const { socket } = useConnection()
   const { matches, timeEntries, tournaments } = useData()
@@ -118,21 +120,30 @@ export default function TimeEntryInputProvider({
           (isLoggedIn && loggedInUser.role !== 'user'))
 
   function open(
-    editingTimeEntry: Parameters<TimeEntryInputContextType['open']>[0] = {}
+    editingTimeEntry: Parameters<TimeEntryInputContextType['open']>[0] = {},
+    onDelete?: () => void
   ) {
+    onDeleted.current = onDelete
     setEditingTimeEntry(editingTimeEntry)
     setMode('timeEntry')
   }
 
   function openMatch(
-    editingMatch: Parameters<TimeEntryInputContextType['openMatch']>[0] = {}
+    editingMatch: Parameters<TimeEntryInputContextType['openMatch']>[0] = {},
+    onDelete?: () => void
   ) {
+    onDeleted.current = onDelete
     setEditingMatch(editingMatch)
     setMode('match')
   }
 
   function close() {
     setMode('closed')
+  }
+
+  function deleted() {
+    close()
+    onDeleted.current?.()
   }
 
   function handleDelete() {
@@ -145,7 +156,7 @@ export default function TimeEntryInputProvider({
             id: editingMatch.id,
           })
           .then(r => {
-            if (r.success) close()
+            if (r.success) deleted()
             else throw new Error(r.message)
             return r
           }),
@@ -165,7 +176,7 @@ export default function TimeEntryInputProvider({
           deletedAt: new Date(),
         })
         .then(r => {
-          if (r.success) close()
+          if (r.success) deleted()
           else throw new Error(r.message)
           return r
         }),

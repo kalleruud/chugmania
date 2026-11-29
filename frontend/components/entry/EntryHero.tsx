@@ -82,12 +82,17 @@ export default function EntryHero({
         {children}
       </div>
 
-      <a
-        href='#details'
+      <button
+        type='button'
+        onClick={() =>
+          document
+            .getElementById('details')
+            ?.scrollIntoView({ behavior: 'smooth' })
+        }
         className='mx-auto mb-safe-or-6 flex flex-col items-center gap-1 text-xs tracking-widest text-muted-foreground uppercase transition-colors hover:text-foreground'>
         {loc.no.entry.details}
         <ChevronDown className='size-5 motion-safe:animate-bounce' />
-      </a>
+      </button>
     </section>
   )
 }
@@ -130,16 +135,17 @@ export function HeroTime({
   className?: string
 }>) {
   const label = timeLabel(duration, status)
-  const hasTime = duration !== null && duration !== undefined
+  const hasTime =
+    !isPending(status) && duration !== null && duration !== undefined
   return (
     <FitText
       length={Math.max(label.length, 7)}
       ratio={135}
       max={max}
       className={twMerge(
-        'font-f1-italic tabular-nums',
-        !hasTime && 'text-muted-foreground',
-        className
+        'font-f1-italic uppercase tabular-nums',
+        className,
+        !hasTime && 'text-muted-foreground'
       )}>
       {status === 'in_progress' && (
         <span className='mr-[0.25em] inline-block size-[0.3em] -translate-y-[0.1em] rounded-full bg-primary align-middle motion-safe:animate-pulse' />
@@ -149,10 +155,17 @@ export function HeroTime({
   )
 }
 
+function isPending(status: EntryStatus): boolean {
+  return (
+    status === 'planned' || status === 'in_progress' || status === 'cancelled'
+  )
+}
+
 function timeLabel(
   duration: number | null | undefined,
   status: EntryStatus
 ): string {
+  if (isPending(status)) return loc.no.common.status[status]
   if (duration !== null && duration !== undefined)
     return formatTime(duration).replace(/^0/, '')
   if (status === 'completed') return loc.no.timeEntry.dnf

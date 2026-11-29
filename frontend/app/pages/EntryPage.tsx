@@ -1,5 +1,6 @@
 import CheckpointSplits from '@/components/entry/CheckpointSplits'
 import EntryHero, { FitText, HeroTime } from '@/components/entry/EntryHero'
+import MatchHero from '@/components/entry/MatchHero'
 import NowBadge from '@/components/now/NowBadge'
 import { TrackRow } from '@/components/track/TrackRow'
 import { Badge } from '@/components/ui/badge'
@@ -11,18 +12,16 @@ import { useTimeEntryInput } from '@/contexts/TimeEntryInputContext'
 import { useActiveEntries } from '@/hooks/useActiveEntries'
 import loc from '@common/locale/locales'
 import type { EntryKind } from '@common/models/activeEntry'
-import type { EntryStatus } from '@common/models/entry'
 import type { Match } from '@common/models/match'
 import type { TimeEntry } from '@common/models/timeEntry'
 import { getUserFullName, type UserInfo } from '@common/models/user'
 import { DEFAULT_LOCALE, DEFAULT_ZONE } from '@common/utils/date'
 import { formatTime } from '@common/utils/time'
 import { stageName } from '@common/utils/tournament'
-import { Pencil, SearchX, Trophy } from 'lucide-react'
+import { Pencil, SearchX } from 'lucide-react'
 import { DateTime } from 'luxon'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
-import { twMerge } from 'tailwind-merge'
 
 type Entry =
   { kind: 'match'; entry: Match } | { kind: 'timeEntry'; entry: TimeEntry }
@@ -60,7 +59,6 @@ export default function EntryPage({ kind }: Readonly<{ kind: EntryKind }>) {
 
   useEffect(() => {
     if (found) fallback.current = parentPath(found.entry)
-    else if (fallback.current) goBack()
   }, [found])
 
   if (isLoadingData)
@@ -136,7 +134,7 @@ function TimeEntryView({
         track={track}
         sessionName={session?.name}
         badges={<StatusBadges now={now} />}
-        actions={canEdit && <EditButton onClick={() => open(entry)} />}
+        actions={canEdit && <EditButton onClick={() => open(entry, onBack)} />}
         onBack={onBack}>
         <PlayerName user={user} max='20vh' ratio={118} />
         <HeroTime
@@ -191,8 +189,6 @@ function MatchView({
   const track = tracks?.find(t => t.id === match.track) ?? null
   const session = sessions?.find(s => s.id === match.session)
   const canEdit = loggedInUser?.role !== 'user' && !match.tournament?.readOnly
-  const isCompleted =
-    match.status === 'completed' || !!match.tournament?.awarded
   const status = match.tournament?.awarded ? 'completed' : match.status
   const margin =
     match.user1DurationMs !== null && match.user2DurationMs !== null
@@ -217,8 +213,6 @@ function MatchView({
       chug: match.user2ChugDurationMs,
     },
   ]
-  const winner = (user: UserInfo | undefined) =>
-    !!user && !!match.winner && match.winner === user.id
 
   return (
     <>
@@ -233,26 +227,11 @@ function MatchView({
             )}
           </StatusBadges>
         }
-        actions={canEdit && <EditButton onClick={() => openMatch(match)} />}
+        actions={
+          canEdit && <EditButton onClick={() => openMatch(match, onBack)} />
+        }
         onBack={onBack}>
-        <div className='grid gap-[4vh] md:grid-cols-[1fr_auto_1fr] md:items-center md:gap-[3vw]'>
-          <MatchSeat
-            {...seats[0]}
-            status={status}
-            isWinner={winner(seats[0].user)}
-            isLoser={isCompleted && !winner(seats[0].user)}
-            className='md:items-end md:text-right'
-          />
-          <span className='font-f1-italic self-center text-[min(10vh,4rem)] leading-none font-black text-primary md:text-[min(14vh,8rem)]'>
-            {loc.no.match.vs}
-          </span>
-          <MatchSeat
-            {...seats[1]}
-            status={status}
-            isWinner={winner(seats[1].user)}
-            isLoser={isCompleted && !winner(seats[1].user)}
-          />
-        </div>
+        <MatchHero match={match} />
       </EntryHero>
 
       <Details>
@@ -287,63 +266,6 @@ function MatchView({
         </Section>
       </Details>
     </>
-  )
-}
-
-function MatchSeat({
-  user,
-  slot,
-  duration,
-  status,
-  isWinner,
-  isLoser,
-  className,
-}: Readonly<{
-  user: UserInfo | undefined
-  slot: string | undefined
-  duration: number | null
-  status: EntryStatus
-  isWinner: boolean
-  isLoser: boolean
-  className?: string
-}>) {
-  const name = user
-    ? (user.shortName ?? user.lastName ?? user.firstName)
-    : slot || loc.no.match.unknownUser
-  return (
-    <div
-      className={twMerge(
-        'flex min-w-0 flex-col gap-[1vh] transition-opacity',
-        isLoser && 'opacity-45',
-        className
-      )}>
-      <span
-        className={twMerge(
-          'font-f1-bold flex min-h-6 items-center gap-2 truncate text-sm tracking-widest text-muted-foreground uppercase sm:text-lg',
-          isWinner && 'text-primary'
-        )}>
-        {isWinner && <Trophy className='size-4 shrink-0 sm:size-5' />}
-        {[user && getUserFullName(user), user && slot]
-          .filter(Boolean)
-          .join(' · ')}
-      </span>
-      <FitText
-        length={Math.max(name.length, 4)}
-        max='22vh'
-        ratio={118}
-        className={twMerge(
-          'font-f1-black uppercase',
-          !user && 'text-muted-foreground'
-        )}>
-        {name}
-      </FitText>
-      <HeroTime
-        duration={duration}
-        status={status}
-        max='13vh'
-        className={twMerge(isWinner && 'text-primary')}
-      />
-    </div>
   )
 }
 
