@@ -19,6 +19,7 @@ import RatingManager from './rating.manager'
 import TimeEntryManager from './timeEntry.manager'
 import { seatWinner } from './tournament/tournament'
 import TournamentManager from './tournament/tournament.manager'
+import WebhookManager from './webhook.manager'
 
 export default class MatchManager {
   private static validateMatchState(
@@ -52,13 +53,18 @@ export default class MatchManager {
       match.webhookCapture &&
       !request.winner
     ) {
+      const [finished1, finished2] = WebhookManager.finishers(
+        match.webhookCapture
+      )
+      const stored1 = finished1 ? match.user1DurationMs : null
+      const stored2 = finished2 ? match.user2DurationMs : null
       const first =
         request.user1DurationMs === undefined
-          ? match.user1DurationMs
+          ? stored1
           : request.user1DurationMs
       const second =
         request.user2DurationMs === undefined
-          ? match.user2DurationMs
+          ? stored2
           : request.user2DurationMs
       const user1 = request.user1 === undefined ? match.user1 : request.user1
       const user2 = request.user2 === undefined ? match.user2 : request.user2

@@ -767,6 +767,50 @@ test('webhook matches create tracks by uid and complete through normal match edi
   assertResponse(imported)
 })
 
+test('a player without a finish cannot win a webhook draft completed by hand', async () => {
+  const admin = await login(createUser('dnf-draft-admin', 'admin'))
+  const finisher = createUser('dnf-draft-finisher')
+  const dnf = createUser('dnf-draft-dnf')
+  const now = new Date('2030-01-17T12:00:00.000Z')
+  const session = await startedSession(admin, now)
+  const { map } = knownMap('dnf-draft-map')
+  const game = capture(now, 2, 'turbo')
+  game.start(map)
+  game.throttle(1, 0, 7014)
+  game.throttle(2, 1, 11772)
+  game.finish(3, 1, 128811, 'checkpoint')
+  game.finish(4, 0, 134294)
+  game.end(5)
+  const live = (await MatchManager.getAllMatches()).find(
+    row => row.session === session
+  )
+  assert(live)
+  expect(live).toMatchObject({
+    status: 'draft',
+    user1: null,
+    user2: null,
+    user1DurationMs: 134294,
+    user2DurationMs: 128811,
+  })
+  assertResponse(
+    await MatchManager.onEditMatch(admin, {
+      type: 'EditMatchRequest',
+      id: live.id,
+      user1: finisher.id,
+      user2: dnf.id,
+      status: 'completed',
+      winner: null,
+    })
+  )
+  expect(
+    (await MatchManager.getAllMatches()).find(row => row.id === live.id)
+  ).toMatchObject({
+    status: 'completed',
+    winner: finisher.id,
+    duration: 134294,
+  })
+})
+
 test('webhook HTTP rejects unsupported counts and invalid rosters without persistence', async () => {
   const admin = await login(createUser('webhook-validation-admin', 'admin'))
   await startedSession(admin, new Date())

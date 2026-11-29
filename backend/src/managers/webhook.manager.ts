@@ -82,6 +82,18 @@ export default class WebhookManager {
     })
   }
 
+  static finishers(capture: string): boolean[] {
+    const events = this.events(capture)
+    return [0, 1].map(playerIndex =>
+      events.some(
+        event =>
+          event.type === 'finish' &&
+          event.player.playerIndex === playerIndex &&
+          event.durationMs > 0
+      )
+    )
+  }
+
   private static derivedTimes(
     events: Event[],
     totalPlayers: number
