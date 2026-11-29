@@ -7,6 +7,7 @@
 - `bun run check` – Drizzle, ESLint, TypeScript, and Prettier checks (run before commits)
 - `bun run test` – run Bun tests with `tests/setup.ts` preloaded
 - `bun run test tests/tournament.test.ts` – run a specific test file
+- `bun run test:external` – run the external tests against the real third-party sites
 - `bun run build` – build frontend + backend
 - `bun run db:gen` – generate Drizzle migration after schema changes
 
@@ -30,6 +31,14 @@
 - Give separate scenarios distinct user names and IDs because the database is shared across the run.
 - Cover the meaningful success path and relevant invalid requests, permissions, or regressions. Use `assertResponse` for successful responses, `assert.rejects` for thrown failures, and verify broadcast payloads when testing reactive changes.
 - Run `bun run test` and `bun run check` before committing test or behavior changes. Formatting and typechecking do not run the tests.
+
+## External Tests
+
+- `tests/external/` checks that the third-party sites the app depends on still behave as the code expects. These tests call the real sites, so `bun run test` skips them and they never block a PR.
+- The External workflow runs them on every PR, on pushes to `main`, daily, and on demand. Keep its job name different from `Run checks`, which the ruleset requires.
+- Add one file per external system, named after its host (for example `turbo.test.ts`), and call the real manager handlers through the helpers in `tests/external/utils.ts`.
+- Pick long-lived public records, assert the exact values the app stores from them, and pass `EXTERNAL_TIMEOUT_MS` to each test.
+- When a test fails, first check whether the site changed or the record was removed before changing the code.
 
 ## Code Style
 
