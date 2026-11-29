@@ -1,5 +1,4 @@
 import { Item, ItemActions, ItemContent, ItemTitle } from '@/components/ui/item'
-import loc from '@common/locale/locales'
 import { getTrackName, type Track } from '@common/models/track'
 import { ChevronRight } from 'lucide-react'
 import { Link } from 'react-router'
@@ -16,7 +15,7 @@ export function TrackRow({
   const content = (
     <>
       <ItemContent className='min-w-0 flex-row items-center justify-between gap-2'>
-        <ItemTitle className='max-w-1/2 min-w-0 shrink-0 items-start font-kh-interface text-2xl tracking-tight tabular-nums'>
+        <ItemTitle className='min-w-0 flex-1 items-start font-kh-interface text-2xl tracking-tight tabular-nums'>
           <span
             className={twMerge(
               'shrink-0 text-primary',
@@ -33,20 +32,13 @@ export function TrackRow({
           )}
         </ItemTitle>
         {track && (
-          <div className='flex min-w-0 flex-1 items-center justify-end gap-2'>
-            {track.author && (
-              <span className='min-w-0 truncate text-sm text-muted-foreground'>
-                {loc.no.tracks.by} {track.author}
-              </span>
+          <div className='flex max-w-1/2 min-w-0 flex-wrap justify-end gap-1.5'>
+            {track.level && (
+              <TrackBadge variant='outline' trackLevel={track.level} />
             )}
-            <div className='flex min-w-0 flex-wrap justify-end gap-1.5'>
-              {track.level && (
-                <TrackBadge variant='outline' trackLevel={track.level} />
-              )}
-              {track.environment && (
-                <TrackBadge variant='outline' environment={track.environment} />
-              )}
-            </div>
+            {track.environment && (
+              <TrackBadge variant='outline' environment={track.environment} />
+            )}
           </div>
         )}
       </ItemContent>
