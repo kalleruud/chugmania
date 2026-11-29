@@ -1,4 +1,5 @@
-import { and, asc, eq, isNull } from 'drizzle-orm'
+import type { CheckpointType } from '@common/models/checkpoint'
+import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm'
 import db from '../database'
 import { matches, timeEntries, webhookCaptures, webhookEvents } from '../schema'
 
@@ -66,6 +67,24 @@ export default class WebhookSource {
       .from(webhookEvents)
       .where(eq(webhookEvents.capture, capture))
       .orderBy(asc(webhookEvents.sequence))
+      .all()
+  }
+  static getCheckpointEvents() {
+    const field = (path: string) =>
+      sql<number>`json_extract(${webhookEvents.rawPayload}, ${path})`
+    return db
+      .select({
+        capture: webhookEvents.capture,
+        type: sql<CheckpointType>`${webhookEvents.type}`,
+        player: field('$.player.playerIndex'),
+        durationMs: field('$.durationMs'),
+        index: field('$.checkpoint.checkpointIndex'),
+        lap: field('$.checkpoint.lapNumber'),
+        lapIndex: field('$.checkpoint.checkpointLapIndex'),
+      })
+      .from(webhookEvents)
+      .where(inArray(webhookEvents.type, ['checkpoint', 'lap', 'finish']))
+      .orderBy(asc(webhookEvents.capture), asc(webhookEvents.sequence))
       .all()
   }
   static findEvent(eventId: string) {
