@@ -572,6 +572,9 @@ const no = {
     title: 'Baner',
     description: 'Oversikt over banetider per bane.',
     customDescription: 'Baner vi har laget selv.',
+    mostPlayedDescription: 'De mest kjørte banene.',
+    otherEnvironment: 'Annet',
+    trackCount: (count: number) => `${count} ${count === 1 ? 'bane' : 'baner'}`,
     receivedUpdate: 'Banene ble oppdatert',
     by: 'av',
     nickname: {
