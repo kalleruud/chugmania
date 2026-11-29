@@ -79,6 +79,7 @@ export default class WebhookSource {
         type: webhookEvents.type,
         occurredAt: webhookEvents.occurredAt,
         player: field('$.player.playerIndex'),
+        totalPlayers: field('$.game.totalPlayers'),
         durationMs: field('$.durationMs'),
         index: optional('$.checkpoint.checkpointIndex'),
         lap: optional('$.checkpoint.lapNumber'),
