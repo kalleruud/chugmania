@@ -1,4 +1,10 @@
-import { Item, ItemActions, ItemContent, ItemTitle } from '@/components/ui/item'
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemMedia,
+  ItemTitle,
+} from '@/components/ui/item'
 import { useTrackImage } from '@/hooks/useTrackImage'
 import { getTrackName, type Track } from '@common/models/track'
 import { ChevronRight } from 'lucide-react'
@@ -6,7 +12,7 @@ import { Link } from 'react-router'
 import { twMerge } from 'tailwind-merge'
 import type { BaseRowProps } from '../row/RowProps'
 import EnvironmentLogo from './EnvironmentLogo'
-import LevelLogo from './LevelLogo'
+import TrackBadge from './TrackBadge'
 
 export function TrackRow({
   item: track,
@@ -18,14 +24,18 @@ export function TrackRow({
 
   const content = (
     <>
-      {imageUrl && (
-        <img
-          src={imageUrl}
-          alt=''
-          loading='lazy'
-          onError={onError}
-          className='pointer-events-none absolute inset-0 -z-10 size-full [mask-image:linear-gradient(to_right,transparent,black)] object-cover object-[center_65%] opacity-15 transition-opacity duration-300 group-hover/item:opacity-25 group-focus-visible/item:opacity-25'
-        />
+      {track && (
+        <ItemMedia className='size-12 overflow-hidden rounded-md bg-muted'>
+          {imageUrl && (
+            <img
+              src={imageUrl}
+              alt=''
+              loading='lazy'
+              onError={onError}
+              className='size-full object-cover'
+            />
+          )}
+        </ItemMedia>
       )}
       <ItemContent className='min-w-0 flex-row items-center justify-between gap-2'>
         <ItemTitle className='min-w-0 flex-1 items-start font-kh-interface text-2xl tracking-tight tabular-nums'>
@@ -46,7 +56,9 @@ export function TrackRow({
         </ItemTitle>
         {track && (
           <div className='flex max-w-1/2 min-w-0 shrink-0 flex-wrap items-center justify-end gap-1.5'>
-            <LevelLogo level={track.level} />
+            {track.level && (
+              <TrackBadge variant='outline' trackLevel={track.level} />
+            )}
             <EnvironmentLogo track={track} />
           </div>
         )}
@@ -60,7 +72,7 @@ export function TrackRow({
   )
 
   const rowClassName = twMerge(
-    'relative isolate overflow-hidden',
+    'gap-3',
     highlight && 'bg-foreground/3',
     className
   )

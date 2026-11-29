@@ -146,7 +146,6 @@ function EnvironmentGroups({ tracks }: Readonly<{ tracks: Track[] }>) {
     <div key={group.key} className='flex flex-col'>
       <PageHeader
         title={group.environment ?? loc.no.tracks.otherEnvironment}
-        description={loc.no.tracks.trackCount(group.tracks.length)}
         icon={
           group.environment && (
             <EnvironmentLogo track={group} className='size-11' />
