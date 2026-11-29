@@ -584,6 +584,8 @@ const no = {
       link: 'Lenke til banen',
       submit: 'Legg til',
       added: (name: string) => `${name} ble lagt til`,
+      updated: (name: string) =>
+        `Manglende informasjon om ${name} ble lagt til`,
       unsupportedLink:
         'Lenken støttes ikke. Bruk en banelenke fra Trackmania Turbo, trackmania.com eller Trackmania Exchange.',
       notFound: 'Fant ikke banen bak lenken.',

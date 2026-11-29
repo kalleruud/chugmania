@@ -206,7 +206,9 @@ export interface ClientToServerEvents {
   ) => void
   import_track: (
     r: ImportTrackRequest,
-    callback: (r: { success: true; track: Track } | ErrorResponse) => void
+    callback: (
+      r: { success: true; track: Track; created: boolean } | ErrorResponse
+    ) => void
   ) => void
 }
 

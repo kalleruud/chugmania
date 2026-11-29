@@ -3,6 +3,7 @@ import type { EventReq, EventRes } from '@common/models/socket.io'
 import {
   isEditTrackRequest,
   MAX_TRACK_NICKNAME_LENGTH,
+  type CreateTrack,
   type Track,
 } from '@common/models/track'
 import TrackSource from '../../database/sources/track.source'
@@ -36,6 +37,19 @@ export default class TrackManager {
     if (!mapId) return
     TrackSource.update(track.id, { mapId })
     broadcast('all_tracks', await TrackManager.getAllTracks())
+  }
+
+  static fillEmpty(
+    track: Track,
+    values: Partial<CreateTrack>
+  ): Track | undefined {
+    const empty = Object.fromEntries(
+      Object.entries(values).filter(
+        ([key, value]) => value !== null && track[key as keyof Track] === null
+      )
+    )
+    if (Object.keys(empty).length === 0) return undefined
+    return TrackSource.update(track.id, empty)
   }
 
   static async onEditTrack(

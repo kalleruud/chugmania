@@ -76,6 +76,7 @@ describe('importing tracks from links', () => {
     )
     assertResponse(response)
 
+    expect(response.created).toBe(true)
     expect(response.track).toMatchObject({
       game: 'next',
       platform: 'pc',
@@ -113,6 +114,38 @@ describe('importing tracks from links', () => {
         'https://trackmania.exchange/maps/372390/carcoaster'
       ),
       { message: loc.no.tracks.import.alreadyExists('CarCoaster') }
+    )
+  })
+
+  test.serial('fills only the empty values of a known track', async () => {
+    const [known] = db
+      .update(tracks)
+      .set({ author: 'Kept author', totalLaps: null, bronzeMedalMs: null })
+      .where(eq(tracks.uid, exchangeMap.MapUid))
+      .returning()
+      .all()
+    serve({
+      'https://trackmania.exchange/api/maps?id=372390': json({
+        Results: [exchangeMap],
+      }),
+    })
+
+    const response = await importTrack(
+      moderator.email,
+      'https://trackmania.exchange/mapshow/372390'
+    )
+    assertResponse(response)
+
+    expect(response.created).toBe(false)
+    expect(response.track).toMatchObject({
+      id: known.id,
+      author: 'Kept author',
+      totalLaps: 6,
+      bronzeMedalMs: 803000,
+    })
+    expect(broadcast).toHaveBeenLastCalledWith(
+      'all_tracks',
+      expect.arrayContaining([response.track])
     )
   })
 

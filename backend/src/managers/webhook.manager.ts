@@ -1,4 +1,4 @@
-import type { Track } from '@common/models/track'
+import type { CreateTrack, Track } from '@common/models/track'
 import { isRecord } from '@common/utils/utils'
 import { DateTime } from 'luxon'
 import MatchSource from '../../database/sources/match.source'
@@ -54,10 +54,10 @@ function trackMetadataFromWebhook(map: Map) {
     uid: map.uid,
     author: map.author,
     environment: map.environment,
-    authorMedalMs: map.medalTimesMs.author,
-    goldMedalMs: map.medalTimesMs.gold,
-    silverMedalMs: map.medalTimesMs.silver,
-    bronzeMedalMs: map.medalTimesMs.bronze,
+    authorMedalMs: map.medalTimesMs.author || null,
+    goldMedalMs: map.medalTimesMs.gold || null,
+    silverMedalMs: map.medalTimesMs.silver || null,
+    bronzeMedalMs: map.medalTimesMs.bronze || null,
     isLaps: map.isLaps,
     totalLaps: map.totalLaps ?? null,
     checkpointsPerLap: map.checkpointsPerLap,
@@ -231,6 +231,7 @@ export default class WebhookManager {
       throw new WebhookError(400, 'INVALID_PLAYER', 'Invalid player index')
     const outcome = TransactionSource.run(() => {
       let createdTrack: Track | undefined
+      let filledTrack: Track | undefined
       const existingEvent = WebhookSource.findEvent(event.eventId)
       if (existingEvent) {
         if (
@@ -328,7 +329,7 @@ export default class WebhookManager {
         return {}
 
       let matchedTrack = start?.map
-        ? TrackSource.findByUid(start.map.uid)
+        ? TrackSource.findByUid(capture.sourceGame, start.map.uid)
         : undefined
       if (
         event.type === 'start' &&
@@ -339,15 +340,22 @@ export default class WebhookManager {
         existingRows = WebhookPlanned.rows(capture)
       const latched = WebhookPlanned.hasPlayers(existingRows)
       if (!latched && (!hasTiming || event.type === 'end')) return {}
-      if (start?.map && !matchedTrack) {
-        matchedTrack = TrackSource.create({
-          ...trackMetadataFromWebhook(start.map),
-          name: start.map.name,
-          mapType: start.map.type,
-          level: trackLevelFromWebhook(start.map.level),
-          game: capture.sourceGame,
-          platform: 'pc',
-        })
+      const metadata: CreateTrack | undefined = start?.map
+        ? {
+            ...trackMetadataFromWebhook(start.map),
+            name: start.map.name,
+            mapType: start.map.type,
+            level: trackLevelFromWebhook(start.map.level),
+            game: capture.sourceGame,
+            platform: 'pc',
+          }
+        : undefined
+      if (metadata && matchedTrack) {
+        filledTrack = TrackManager.fillEmpty(matchedTrack, metadata)
+        matchedTrack = filledTrack ?? matchedTrack
+      }
+      if (metadata && !matchedTrack) {
+        matchedTrack = TrackSource.create(metadata)
         createdTrack = matchedTrack
       }
       if (matchedTrack && existingRows.lap && !existingRows.lap.track)
@@ -374,14 +382,14 @@ export default class WebhookManager {
       this.syncTimes(capture, beforeTimes, afterTimes, all)
       const completed =
         matchedTrack && WebhookPlanned.complete(capture, matchedTrack.id, all)
-      return { createdTrack, completed, latched }
+      return { createdTrack, filledTrack, completed, latched }
     }, true)
     if (outcome.duplicate) return 'Duplicate ignored'
-    const { createdTrack, completed } = outcome
-    if (createdTrack) {
+    const { createdTrack, filledTrack, completed } = outcome
+    if (createdTrack || filledTrack)
       void TrackManager.getAllTracks().then(all => broadcast('all_tracks', all))
+    if (createdTrack)
       TrackManager.resolveNextMapId(createdTrack).catch(console.error)
-    }
     WebhookPlanned.publish(completed, !!outcome.latched)
     this.publishEntries()
     return 'Stored'

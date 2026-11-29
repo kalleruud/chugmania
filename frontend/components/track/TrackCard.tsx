@@ -1,5 +1,4 @@
-import { trackImageUrl } from '@/lib/track-image'
-import { getTrackName, type Track } from '@common/models/track'
+import { getTrackName, trackImageUrl, type Track } from '@common/models/track'
 import { useState, type ComponentProps } from 'react'
 import { twMerge } from 'tailwind-merge'
 import TrackBadge from './TrackBadge'

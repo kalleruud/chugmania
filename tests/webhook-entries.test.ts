@@ -941,6 +941,80 @@ describe('webhook-created track images', () => {
   )
 })
 
+describe('webhook updates to known tracks', () => {
+  test.serial(
+    'fills empty values on a track added by link and keeps the rest',
+    async () => {
+      const admin = await login(createUser('track-fill-admin', 'admin'))
+      const now = new Date('2033-01-07T12:00:00.000Z')
+      await startedSession(admin, now)
+      const linked = TrackSource.create({
+        game: 'turbo',
+        platform: 'ps4',
+        level: 'custom',
+        uid: 'track-fill-turbo',
+        name: '022',
+        author: 'Linked author',
+        goldMedalMs: 13000,
+      })
+      const game = capture(now, 1, 'turbo')
+      game.start({
+        ...trackMap('track-fill-turbo'),
+        isLaps: true,
+        totalLaps: 3,
+        medalTimesMs: { author: 0, gold: 12000, silver: 14000, bronze: 16000 },
+      })
+      game.throttle(1, 0, 1000)
+
+      const track = await findTrack(
+        'track-fill-turbo',
+        t => t.checkpointsPerLap !== null
+      )
+      expect(track).toMatchObject({
+        id: linked.id,
+        platform: 'ps4',
+        name: '022',
+        author: 'Linked author',
+        environment: 'Stadium',
+        mapType: 'Race',
+        authorMedalMs: null,
+        goldMedalMs: 13000,
+        silverMedalMs: 14000,
+        isLaps: true,
+        totalLaps: 3,
+        checkpointsPerLap: 2,
+      })
+      expect(
+        (await TrackManager.getAllTracks()).filter(
+          t => t.uid === 'track-fill-turbo'
+        )
+      ).toHaveLength(1)
+      expect(broadcast).toHaveBeenCalledWith(
+        'all_tracks',
+        expect.arrayContaining([track])
+      )
+    }
+  )
+
+  test.serial('stores unknown medal times as empty', async () => {
+    const admin = await login(createUser('track-medal-admin', 'admin'))
+    const now = new Date('2033-01-09T12:00:00.000Z')
+    await startedSession(admin, now)
+    const game = capture(now, 1, 'turbo')
+    game.start({
+      ...trackMap('track-medal-turbo'),
+      medalTimesMs: { author: 0, gold: 0, silver: 14000, bronze: 16000 },
+    })
+    game.throttle(1, 0, 1000)
+
+    expect(await findTrack('track-medal-turbo', () => true)).toMatchObject({
+      authorMedalMs: null,
+      goldMedalMs: null,
+      silverMedalMs: 14000,
+    })
+  })
+})
+
 test('track CSV round trips preserve webhook UIDs and metadata', async () => {
   const admin = await login(createUser('track-csv-admin', 'admin'))
   assertResponse(

@@ -37,7 +37,12 @@ export default function ImportTrackDialog() {
         url: url.trim(),
       })
       if (!response.success) throw new Error(response.message)
-      toast.success(loc.no.tracks.import.added(getTrackName(response.track)))
+      const name = getTrackName(response.track)
+      toast.success(
+        response.created
+          ? loc.no.tracks.import.added(name)
+          : loc.no.tracks.import.updated(name)
+      )
       setOpen(false)
       void navigate(`/tracks/${response.track.id}`)
     } catch (error) {

@@ -54,15 +54,25 @@ export default class TrackSource {
       .where(and(eq(tracks.id, id), isNull(tracks.deletedAt)))
       .get()
   }
-  static findByUid(uid: string) {
+  static findByUid(game: Game, uid: string) {
     return db
       .select()
       .from(tracks)
-      .where(and(eq(tracks.uid, uid), isNull(tracks.deletedAt)))
+      .where(
+        and(
+          eq(tracks.game, game),
+          eq(tracks.uid, uid),
+          isNull(tracks.deletedAt)
+        )
+      )
       .get()
   }
-  static findByUidIncludingDeleted(uid: string) {
-    return db.select().from(tracks).where(eq(tracks.uid, uid)).get()
+  static findByUidIncludingDeleted(game: Game, uid: string) {
+    return db
+      .select()
+      .from(tracks)
+      .where(and(eq(tracks.game, game), eq(tracks.uid, uid)))
+      .get()
   }
   static findUnlinkedByName(game: Game, name: string) {
     return db

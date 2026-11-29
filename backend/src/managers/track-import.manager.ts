@@ -315,22 +315,39 @@ function fetchTrackFromLink(link: string): Promise<TrackMetadata> {
 }
 
 export default class TrackImportManager {
-  private static saveImported(metadata: TrackMetadata): Track {
-    const existing = TrackSource.findByUidIncludingDeleted(metadata.uid)
-    if (existing && !existing.deletedAt)
-      throw new Error(
-        loc.no.tracks.import.alreadyExists(getTrackName(existing))
-      )
-    if (existing)
-      return TrackSource.update(existing.id, { ...metadata, deletedAt: null })
+  private static saveImported(metadata: TrackMetadata): {
+    track: Track
+    created: boolean
+  } {
+    const existing = TrackSource.findByUidIncludingDeleted(
+      metadata.game,
+      metadata.uid
+    )
+    if (existing?.deletedAt)
+      return {
+        track: TrackSource.update(existing.id, {
+          ...metadata,
+          deletedAt: null,
+        }),
+        created: true,
+      }
+    if (existing) {
+      const track = TrackManager.fillEmpty(existing, metadata)
+      if (!track)
+        throw new Error(
+          loc.no.tracks.import.alreadyExists(getTrackName(existing))
+        )
+      return { track, created: false }
+    }
 
     const unlinked =
       metadata.level === 'custom'
         ? undefined
         : TrackSource.findUnlinkedByName(metadata.game, metadata.name)
-    if (unlinked) return TrackSource.update(unlinked.id, metadata)
+    if (unlinked)
+      return { track: TrackSource.update(unlinked.id, metadata), created: true }
 
-    return TrackSource.create(metadata)
+    return { track: TrackSource.create(metadata), created: true }
   }
 
   static async onImportTrack(
@@ -345,17 +362,17 @@ export default class TrackImportManager {
     await AuthManager.checkAuth(socket, ['admin', 'moderator'])
 
     const metadata = await fetchTrackFromLink(request.url)
-    const track = TrackImportManager.saveImported(metadata)
+    const { track, created } = TrackImportManager.saveImported(metadata)
 
     console.debug(
       new Date().toISOString(),
       socket.id,
-      'Imported track',
+      created ? 'Imported track' : 'Filled empty track values',
       track.name,
       request.url
     )
 
     broadcast('all_tracks', await TrackManager.getAllTracks())
-    return { success: true, track }
+    return { success: true, track, created }
   }
 }
