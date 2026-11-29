@@ -1,0 +1,1 @@
+ALTER TABLE `tracks` ADD `exchange_id` integer;

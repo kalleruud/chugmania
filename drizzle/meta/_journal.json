@@ -183,6 +183,13 @@
       "when": 1795974467360,
       "tag": "0025_track_author_id",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "6",
+      "when": 1795975195324,
+      "tag": "0026_track_exchange_id",
+      "breakpoints": true
     }
   ]
 }

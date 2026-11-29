@@ -17,6 +17,7 @@ describe('trackmania.exchange', () => {
         game: 'next',
         uid: 'rIQJwKkx68wvx8CNoKbsGKpmY0g',
         mapId: 'b59b8cec-ae03-4173-bbc8-b0caf49a32bc',
+        exchangeId: 372390,
         name: 'CarCoaster',
         author: 'TMesports',
         authorId: '133974',

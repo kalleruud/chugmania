@@ -1,5 +1,5 @@
 import loc from '@common/locale/locales'
-import { trackAuthorUrl } from '@common/models/track'
+import { trackAuthorUrl, trackLinks } from '@common/models/track'
 import { describe, expect, test } from 'bun:test'
 import assert from 'node:assert/strict'
 import { assertResponse } from '../utils'
@@ -33,6 +33,13 @@ describe('players.turbo.trackmania.com', () => {
       expect(trackAuthorUrl(response.track)).toBe(
         'https://players.turbo.trackmania.com/pc/profile/xalyvasy-pc56f3ad2b83dc5'
       )
+      const links = trackLinks(response.track)
+      assert(links)
+      expect(links.page).toBe(
+        'https://players.turbo.trackmania.com/pc/maps/AUwUSBPJfTIRYMUo6gKeM3Zp9ig'
+      )
+      const download = await fetch(links.download, { method: 'HEAD' })
+      expect(download.status).toBe(200)
     },
     EXTERNAL_TIMEOUT_MS
   )
