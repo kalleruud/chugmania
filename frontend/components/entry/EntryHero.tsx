@@ -1,8 +1,7 @@
 import { Button } from '@/components/ui/button'
-import { trackImageUrl } from '@/lib/track-image'
 import loc from '@common/locale/locales'
 import type { EntryStatus } from '@common/models/entry'
-import type { Track } from '@common/models/track'
+import { getTrackName, trackImageUrl, type Track } from '@common/models/track'
 import { formatTime } from '@common/utils/time'
 import { ArrowLeft, ChevronDown } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
@@ -58,7 +57,7 @@ export default function EntryHero({
         <div className='flex min-w-0 flex-1 flex-col'>
           <span className='truncate font-kh-interface text-lg tracking-tight tabular-nums sm:text-2xl'>
             <span className='text-primary'>#</span>
-            {track?.name ?? '000'}
+            {track ? getTrackName(track) : '000'}
           </span>
           {sessionName && (
             <span className='truncate text-xs text-muted-foreground sm:text-sm'>
