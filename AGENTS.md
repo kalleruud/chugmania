@@ -34,8 +34,8 @@
 
 ## External Tests
 
-- `tests/external/` checks that the third-party sites the app depends on still behave as the code expects. These tests call the real sites, so `bun run test` skips them and they never block a PR.
-- The External workflow runs them on every PR, on pushes to `main`, daily, and on demand. Keep its job name different from `Run checks`, which the ruleset requires.
+- `tests/external/` checks that the third-party sites the app depends on still behave as the code expects. These tests call the real sites, so `bun run test` skips them and they never run on PRs.
+- The External workflow runs them daily and on demand. When a run fails, it opens an issue labelled `external-failure`, or comments on the open one. Close the issue once the tests pass again.
 - Add one file per external system, named after its host (for example `turbo.test.ts`), and call the real manager handlers through the helpers in `tests/external/utils.ts`.
 - Pick long-lived public records, assert the exact values the app stores from them, and pass `EXTERNAL_TIMEOUT_MS` to each test.
 - When a test fails, first check whether the site changed or the record was removed before changing the code.

@@ -1,15 +1,13 @@
 name: External
 
 on:
-  push:
-    branches: [main]
-  pull_request:
   schedule:
     - cron: '0 6 * * *'
   workflow_dispatch:
 
 permissions:
   contents: read
+  issues: write
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -23,8 +21,6 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-        with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
@@ -42,3 +38,27 @@ jobs:
 
       - name: Run external tests
         run: bun run test:external
+
+      - name: Report failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          LABEL: external-failure
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          issue="$(gh issue list --label "$LABEL" --state open --limit 1 --json number --jq '.[0].number // empty')"
+
+          if [ -n "$issue" ]; then
+            gh issue comment "$issue" --body "Still failing: $RUN_URL"
+            exit 0
+          fi
+
+          gh label create "$LABEL" --color B60205 --description 'External tests are failing' --force
+          gh issue create \
+            --title 'External tests are failing' \
+            --label "$LABEL" \
+            --assignee '${{ github.repository_owner }}' \
+            --body "The daily external tests failed: $RUN_URL
+
+          A site the app depends on may have changed, or a track the tests use may have been removed. Close this issue once the tests pass again."
