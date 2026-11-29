@@ -190,6 +190,7 @@ async function Connect(s: TypedSocket) {
   setup(s, 'create_match', MatchManager.onCreateMatch)
   setup(s, 'edit_match', MatchManager.onEditMatch)
   setup(s, 'delete_match', MatchManager.onDeleteMatch)
+  setup(s, 'swap_match_seats', MatchManager.onSwapMatchSeats)
   setup(s, 'set_active_entry', ActiveEntryManager.onSetActiveEntry)
 
   setup(s, 'import_csv', AdminManager.onImportCsv)

@@ -8,6 +8,7 @@ import { getTournamentStages } from '@common/utils/tournament'
 import { beforeAll, describe, expect, test } from 'bun:test'
 import { and, eq, sql } from 'drizzle-orm'
 import assert from 'node:assert/strict'
+import { randomUUID } from 'node:crypto'
 import {
   matches,
   tournamentMatches,
@@ -16,6 +17,7 @@ import {
   type MatchStage,
 } from '../backend/database/schema'
 import TournamentSource from '../backend/database/sources/tournament.source'
+import WebhookSource from '../backend/database/sources/webhook.source'
 import MatchManager from '../backend/src/managers/match.manager'
 import RatingManager from '../backend/src/managers/rating.manager'
 import SessionManager from '../backend/src/managers/session.manager'
@@ -32,6 +34,7 @@ import {
 } from './utils'
 
 type TestMatch = {
+  id: string
   stage: MatchStage | null
   user1: string | null
   user2: string | null
@@ -41,6 +44,7 @@ type TestMatch = {
   setWinner(name: string): Promise<void>
   reopen(): Promise<void>
   setPlayers(players: Partial<Pick<Match, 'user1' | 'user2'>>): Promise<void>
+  swapSeats(): Promise<void>
 }
 
 test('Match stages accept named rounds and valid extended bracket sizes', () => {
@@ -124,6 +128,7 @@ async function CreateTournament(options: {
     return details.matches
       .filter(match => match.stage === stage)
       .map(match => ({
+        id: match.id,
         stage: match.stage,
         user1: match.user1,
         user2: match.user2,
@@ -154,6 +159,12 @@ async function CreateTournament(options: {
             type: 'EditMatchRequest',
             id: match.id,
             ...players,
+          }).then(assertResponse)
+        },
+        async swapSeats(): Promise<void> {
+          await MatchManager.onSwapMatchSeats(socket, {
+            type: 'SwapMatchSeatsRequest',
+            id: match.id,
           }).then(assertResponse)
         },
       }))
@@ -198,6 +209,23 @@ async function CreateTournament(options: {
       return group
     },
   }
+}
+
+function attachCapture(matchId: string, session: string): void {
+  const capture = randomUUID()
+  WebhookSource.createCapture({
+    id: capture,
+    gameId: capture,
+    session,
+    totalPlayers: 2,
+    sourceGame: 'turbo',
+    pluginName: 'TM Webhooks',
+    pluginVersion: '1.0.0',
+  })
+  db.update(matches)
+    .set({ webhookCapture: capture })
+    .where(eq(matches.id, matchId))
+    .run()
 }
 
 async function setWinners(
@@ -323,6 +351,67 @@ describe('Complete simple tournament', () => {
     expect(await tournament.getState()).toMatchObject({
       completed: false,
       progress: { decided: 6 },
+    })
+  })
+
+  test.serial(
+    'Swapping a captured group match keeps decided semis',
+    async () => {
+      // Arrange
+      const [group] = await tournament.getMatches('group')
+      attachCapture(group.id, tournament.session.id)
+
+      // Act
+      await group.swapSeats()
+
+      // Assert
+      expect((await tournament.getMatches('group'))[0]).toMatchObject({
+        user1: group.user2,
+        user2: group.user1,
+        winner: 'alice',
+      })
+      expect(await tournament.getMatches('semi')).toMatchObject([
+        { user1: 'alice', user2: 'daniel', winner: 'alice' },
+        { user1: 'bob', user2: 'charlie', winner: 'bob' },
+      ])
+    }
+  )
+
+  test.serial(
+    'Swapping a captured semi moves the winner to the seat',
+    async () => {
+      // Arrange
+      const [semi] = await tournament.getMatches('semi')
+      attachCapture(semi.id, tournament.session.id)
+
+      // Act
+      await semi.swapSeats()
+
+      // Assert
+      expect((await tournament.getMatches('semi'))[0]).toMatchObject({
+        user1: 'daniel',
+        user2: 'alice',
+        winner: 'daniel',
+      })
+      expect(await tournament.getMatch('final')).toMatchObject({
+        user1: 'daniel',
+        user2: 'bob',
+      })
+      await (await tournament.getMatches('semi'))[0].swapSeats()
+      expect(await tournament.getMatch('final')).toMatchObject({
+        user1: 'alice',
+        user2: 'bob',
+      })
+    }
+  )
+
+  test.serial('Blocked edits name the dependent match', async () => {
+    // Arrange
+    const [group] = await tournament.getMatches('group')
+
+    // Act & Assert
+    await assert.rejects(group.reopen(), {
+      message: loc.no.tournament.downstream + 'SF01, SF02',
     })
   })
 
@@ -591,6 +680,21 @@ describe('Complete double elimination tournament with a manual tie-break', () =>
       user1: null,
       user2: null,
       winner: null,
+    })
+  })
+
+  test.serial('Swap grand final seats', async () => {
+    // Arrange
+    const grandFinal = await tournament.getMatch('grand_final')
+
+    // Act
+    await grandFinal.swapSeats()
+
+    // Assert
+    expect(await tournament.getMatch('grand_final')).toMatchObject({
+      user1: 'ben',
+      user2: 'amy',
+      status: 'planned',
     })
   })
 

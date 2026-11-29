@@ -183,20 +183,18 @@ export function resolveTournament(state: TournamentState): TournamentState {
     if (slot.kind === 'match_winner') return match.winner
     return match.winner === match.user1 ? match.user2 : match.user1
   }
-  const grandFinal = result.fixtures.find(
-    f => f.match.stage === 'grand_final'
-  )?.match
+  const grandFinal = result.fixtures.find(f => f.match.stage === 'grand_final')
   for (let pass = 0; pass <= result.fixtures.length; pass++) {
     let changed = false
     for (const fixture of result.fixtures) {
       const inactive =
         fixture.match.stage === 'grand_final_reset' &&
         (!grandFinal ||
-          !decided(grandFinal) ||
-          grandFinal.winner !== grandFinal.user2)
+          !decided(grandFinal.match) ||
+          grandFinal.match.winner !== lowerBracketPlayer(result, grandFinal))
       if (inactive) {
         const status =
-          grandFinal && decided(grandFinal) ? 'cancelled' : 'planned'
+          grandFinal && decided(grandFinal.match) ? 'cancelled' : 'planned'
         if (fixture.match.status !== status || fixture.match.winner)
           changed = true
         fixture.match.status = status
@@ -220,12 +218,23 @@ export function resolveTournament(state: TournamentState): TournamentState {
   throw new Error(loc.no.tournament.invalid)
 }
 
-export function protectResults(
+function lowerBracketPlayer(
+  state: TournamentState,
+  fixture: TournamentFixture
+): string | null {
+  const slot = fixture.slot1
+  const fromLower =
+    slot.kind === 'match_winner' &&
+    state.fixtures.find(f => f.id === slot.matchId)?.bracket === 'lower'
+  return fromLower ? fixture.match.user1 : fixture.match.user2
+}
+
+function affectedResults(
   before: TournamentState,
   after: TournamentState,
   editing?: string
-): void {
-  const affected = before.fixtures.filter(
+): TournamentFixture[] {
+  return before.fixtures.filter(
     f =>
       f.id !== editing &&
       (decided(f.match) || isLiveCapture(f.match)) &&
@@ -237,14 +246,18 @@ export function protectResults(
             next.match.status !== f.match.status)
       )
   )
+}
+
+export function protectResults(
+  before: TournamentState,
+  after: TournamentState,
+  editing?: string
+): void {
+  const affected = affectedResults(before, after, editing)
   if (affected.length)
     throw new Error(
       loc.no.tournament.downstream +
-        affected
-          .map(
-            f => f.match.tournament?.label ?? `${f.match.stage} ${f.order + 1}`
-          )
-          .join(', ')
+        affected.map(f => fixtureLabel(before, f)).join(', ')
     )
 }
 
@@ -461,6 +474,38 @@ export function editTournamentMatch(
   if (!match) throw new Error(loc.no.tournament.invalid)
   applyMatchResult(match, request)
   const resolved = resolveTournament(resolvedPlayers)
+  protectResults(before, resolved, fixture.id)
+  return resolved
+}
+
+export function seatWinner(match: Match): string | null {
+  if (!match.webhookCapture || !match.winner) return match.winner
+  return match.winner === match.user1 ? match.user2 : match.user1
+}
+
+export function swapTournamentSeats(
+  state: TournamentState,
+  id: string
+): TournamentState {
+  if (state.cancelled) throw new Error(loc.no.tournament.session)
+  if (state.notReadyReason) throw new Error(loc.no.tournament.roster)
+  const before = state
+  state = structuredClone(state)
+  const fixture = state.fixtures.find(f => f.match.id === id)
+  if (!fixture || !state.frozenAt) throw new Error(loc.no.tournament.invalid)
+  if (isInactiveFinalReset(fixture.match))
+    throw new Error(loc.no.tournament.result)
+  fixture.match.updatedAt = new Date()
+  ;[fixture.slot1, fixture.slot2] = [fixture.slot2, fixture.slot1]
+  const moved = structuredClone(state)
+  const winner = seatWinner(fixture.match)
+  const movedFixture = moved.fixtures.find(f => f.id === fixture.id)
+  if (movedFixture && winner !== fixture.match.winner) {
+    movedFixture.match.winner = winner
+    const resolved = resolveTournament(moved)
+    if (!affectedResults(before, resolved, fixture.id).length) return resolved
+  }
+  const resolved = resolveTournament(state)
   protectResults(before, resolved, fixture.id)
   return resolved
 }

@@ -77,3 +77,15 @@ export function isDeleteMatchRequest(
   if (!isRecord(data)) return false
   return data.type === 'DeleteMatchRequest' && typeof data.id === 'string'
 }
+
+export type SwapMatchSeatsRequest = {
+  type: 'SwapMatchSeatsRequest'
+  id: Match['id']
+}
+
+export function isSwapMatchSeatsRequest(
+  data: unknown
+): data is SwapMatchSeatsRequest {
+  if (!isRecord(data)) return false
+  return data.type === 'SwapMatchSeatsRequest' && typeof data.id === 'string'
+}

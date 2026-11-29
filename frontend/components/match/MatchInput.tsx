@@ -37,6 +37,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '../ui/select'
+import SwapSeatsButton from './SwapSeatsButton'
 
 type MatchInputProps = {
   inputMatch: Partial<Match>
@@ -143,6 +144,39 @@ export default function MatchInput({
     )
   }
 
+  const canSwapSeats =
+    !disabled && !!user1 && !!user2 && (isCreating || !hasUnsavedChanges())
+
+  function hasUnsavedChanges() {
+    return (
+      user1?.id !== initialUser1?.id ||
+      user2?.id !== initialUser2?.id ||
+      track?.id !== initialTrack?.id ||
+      session?.id !== initialSession?.id ||
+      winner !== initialWinner ||
+      status !== initialStatus ||
+      stage !== initialStage ||
+      comment !== (inputMatch.comment ?? '')
+    )
+  }
+
+  function handleSwapSeats() {
+    const id = inputMatch.id
+    if (!id) {
+      setUser1(user2)
+      setUser2(user1)
+      return
+    }
+    toast.promise(
+      socket
+        .emitWithAck('swap_match_seats', { type: 'SwapMatchSeatsRequest', id })
+        .then(r => {
+          if (!r.success) throw new Error(r.message)
+        }),
+      loc.no.match.toast.swap
+    )
+  }
+
   function handleSetWinner(userId: string) {
     if (!userId || userId === 'none') {
       setWinner('none')
@@ -185,9 +219,12 @@ export default function MatchInput({
           )}
         </div>
 
-        <h1 className='text-center font-kh-interface text-2xl font-bold'>
-          {loc.no.match.vs}
-        </h1>
+        <div className='flex items-center justify-center gap-2'>
+          <h1 className='font-kh-interface text-2xl font-bold'>
+            {loc.no.match.vs}
+          </h1>
+          {canSwapSeats && <SwapSeatsButton onClick={handleSwapSeats} />}
+        </div>
 
         <div>
           {users && (

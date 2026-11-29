@@ -12,6 +12,7 @@ import type {
   DeleteMatchRequest,
   EditMatchRequest,
   Match,
+  SwapMatchSeatsRequest,
 } from './match'
 import type {
   CreateSessionRequest,
@@ -194,6 +195,10 @@ export interface ClientToServerEvents {
   ) => void
   delete_match: (
     r: DeleteMatchRequest,
+    callback: (r: SuccessResponse | ErrorResponse) => void
+  ) => void
+  swap_match_seats: (
+    r: SwapMatchSeatsRequest,
     callback: (r: SuccessResponse | ErrorResponse) => void
   ) => void
   set_active_entry: (
