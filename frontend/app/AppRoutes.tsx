@@ -1,5 +1,12 @@
-import { lazy, Suspense } from 'react'
-import { Navigate, Route, Routes } from 'react-router'
+import { lazy, Suspense, useEffect } from 'react'
+import {
+  Navigate,
+  NavigationType,
+  Route,
+  Routes,
+  useLocation,
+  useNavigationType,
+} from 'react-router'
 import { Spinner } from '../components/ui/spinner'
 import Layout from './Layout'
 
@@ -15,6 +22,18 @@ const TracksPage = lazy(() => import('./pages/TracksPage'))
 const UserPage = lazy(() => import('./pages/UserPage'))
 const UsersPage = lazy(() => import('./pages/UsersPage'))
 
+function ScrollToTop() {
+  const { pathname } = useLocation()
+  const navigationType = useNavigationType()
+
+  useEffect(() => {
+    if (navigationType !== NavigationType.Pop)
+      window.scrollTo({ top: 0, behavior: 'instant' })
+  }, [pathname])
+
+  return null
+}
+
 export default function AppRoutes() {
   return (
     <Suspense
@@ -23,6 +42,7 @@ export default function AppRoutes() {
           <Spinner />
         </main>
       }>
+      <ScrollToTop />
       <Routes>
         <Route element={<Layout />}>
           <Route index element={<Home />} />

@@ -1,12 +1,19 @@
 import loc from '@common/locale/locales'
 import type { Checkpoint } from '@common/models/checkpoint'
+import { DEFAULT_LOCALE, DEFAULT_ZONE } from '@common/utils/date'
 import { formatTime } from '@common/utils/time'
 import { Flag, Timer } from 'lucide-react'
+import { DateTime } from 'luxon'
+import type { ReactNode } from 'react'
 import { twMerge } from 'tailwind-merge'
 
 type Player = { name: string; checkpoints: Checkpoint[] }
 
 type Row = { index: number; lap: number; cells: (Checkpoint | undefined)[] }
+
+function isRacing(checkpoint: Checkpoint): boolean {
+  return checkpoint.type !== 'start' && checkpoint.type !== 'chug'
+}
 
 function segmentLap(checkpoint: Checkpoint): number {
   return checkpoint.type === 'lap' ? checkpoint.lap - 1 : checkpoint.lap
@@ -14,6 +21,7 @@ function segmentLap(checkpoint: Checkpoint): number {
 
 function label(checkpoint: Checkpoint): string {
   if (checkpoint.type === 'finish') return loc.no.entry.finish
+  if (checkpoint.type === 'chug') return loc.no.entry.chug
   if (checkpoint.type === 'lap') return loc.no.entry.lap(checkpoint.lap - 1)
   return loc.no.entry.checkpoint(checkpoint.lapIndex)
 }
@@ -22,10 +30,133 @@ function time(ms: number): string {
   return formatTime(ms).replace(/^0/, '')
 }
 
+function clock(ms: number): string {
+  return DateTime.fromMillis(ms, { zone: DEFAULT_ZONE })
+    .setLocale(DEFAULT_LOCALE)
+    .toFormat('HH:mm:ss')
+}
+
+function groupByLap<T>(
+  items: T[],
+  lapOf: (item: T) => number
+): [number, T[]][] {
+  const laps = new Map<number, T[]>()
+  for (const item of items) {
+    const lap = lapOf(item)
+    laps.set(lap, [...(laps.get(lap) ?? []), item])
+  }
+  return [...laps.entries()]
+}
+
+export default function CheckpointSplits({
+  players,
+}: Readonly<{ players: Player[] }>) {
+  if (!players.some(player => player.checkpoints.length > 0))
+    return (
+      <div className='flex items-center gap-3 rounded-lg border border-dashed p-6 text-muted-foreground'>
+        <Timer className='size-5 shrink-0' />
+        {loc.no.entry.noCheckpoints}
+      </div>
+    )
+  if (players.length === 1)
+    return <LapTimeline checkpoints={players[0].checkpoints} />
+  return <DuelSplits players={players} />
+}
+
+function LapTimeline({ checkpoints }: Readonly<{ checkpoints: Checkpoint[] }>) {
+  const start = checkpoints.find(c => c.type === 'start')
+  const chug = checkpoints.find(c => c.type === 'chug')
+  const finish = checkpoints.find(c => c.type === 'finish')
+  const laps = groupByLap(checkpoints.filter(isRacing), segmentLap).map(
+    ([lap, segments]) => ({
+      lap,
+      segments,
+      durationMs: segments.reduce((sum, c) => sum + c.splitMs, 0),
+      complete: segments.at(-1)?.type !== 'checkpoint',
+    })
+  )
+  const longest = Math.max(...laps.map(lap => lap.durationMs), 1)
+
+  return (
+    <ol className='flex flex-col gap-1'>
+      {start && (
+        <TimelineRow label={loc.no.entry.start} marker>
+          <span className='col-span-2 text-right'>
+            {clock(start.occurredAt)}
+          </span>
+        </TimelineRow>
+      )}
+      {chug && (
+        <TimelineRow label={loc.no.entry.chug}>
+          <span className='col-span-2 text-right'>
+            {formatTime(chug.durationMs, true)}
+          </span>
+        </TimelineRow>
+      )}
+      {laps.map(lap => (
+        <TimelineRow key={lap.lap} label={loc.no.entry.lap(lap.lap)}>
+          <div className='flex h-3 min-w-0'>
+            <div
+              className='flex h-full gap-0.5'
+              style={{ width: `${(lap.durationMs / longest) * 100}%` }}>
+              {lap.segments.map((segment, i) => (
+                <span
+                  key={segment.index}
+                  title={`${label(segment)} +${formatTime(segment.splitMs, true)}`}
+                  className={twMerge(
+                    'h-full min-w-0.5 first:rounded-l-full last:rounded-r-full',
+                    i % 2 === 0 ? 'bg-primary' : 'bg-primary/55',
+                    !lap.complete && 'opacity-50'
+                  )}
+                  style={{ flexGrow: segment.splitMs }}
+                />
+              ))}
+            </div>
+          </div>
+          <span
+            className={twMerge(
+              'text-right',
+              !lap.complete && 'text-muted-foreground'
+            )}>
+            {time(lap.durationMs)}
+          </span>
+        </TimelineRow>
+      ))}
+      {finish && (
+        <TimelineRow label={loc.no.entry.finish} marker>
+          <span className='col-span-2 text-right text-xl text-primary sm:text-2xl'>
+            {time(finish.durationMs)}
+          </span>
+        </TimelineRow>
+      )}
+    </ol>
+  )
+}
+
+function TimelineRow({
+  label,
+  marker,
+  children,
+}: Readonly<{ label: string; marker?: boolean; children: ReactNode }>) {
+  return (
+    <li className='font-f1-italic grid grid-cols-[5rem_1fr_6.5rem] items-center gap-x-4 rounded-md px-3 py-3 text-lg tabular-nums odd:bg-foreground/3 sm:grid-cols-[7rem_1fr_8rem]'>
+      <span
+        className={twMerge(
+          'flex items-center gap-1.5 font-kh-interface text-sm text-muted-foreground not-italic',
+          marker && 'text-foreground'
+        )}>
+        {marker && <Flag className='size-3.5 shrink-0 text-primary' />}
+        <span className='truncate'>{label}</span>
+      </span>
+      {children}
+    </li>
+  )
+}
+
 function buildRows(players: Player[]): Row[] {
   const byIndex = new Map<number, Row>()
   players.forEach((player, seat) => {
-    for (const checkpoint of player.checkpoints) {
+    for (const checkpoint of player.checkpoints.filter(isRacing)) {
       const row = byIndex.get(checkpoint.index) ?? {
         index: checkpoint.index,
         lap: segmentLap(checkpoint),
@@ -38,62 +169,40 @@ function buildRows(players: Player[]): Row[] {
   return [...byIndex.values()].sort((a, b) => a.index - b.index)
 }
 
-function groupByLap(rows: Row[]): [number, Row[]][] {
-  const laps = new Map<number, Row[]>()
-  for (const row of rows) laps.set(row.lap, [...(laps.get(row.lap) ?? []), row])
-  return [...laps.entries()]
-}
-
-export default function CheckpointSplits({
-  players,
-}: Readonly<{ players: Player[] }>) {
+function DuelSplits({ players }: Readonly<{ players: Player[] }>) {
   const rows = buildRows(players)
-  if (rows.length === 0)
-    return (
-      <div className='flex items-center gap-3 rounded-lg border border-dashed p-6 text-muted-foreground'>
-        <Timer className='size-5 shrink-0' />
-        {loc.no.entry.noCheckpoints}
-      </div>
-    )
-
-  const laps = groupByLap(rows)
+  const chugs = players.map(p => p.checkpoints.find(c => c.type === 'chug'))
+  const laps = groupByLap(rows, row => row.lap)
   const showLaps = laps.length > 1
-  const isDuel = players.length === 2
   const widest = Math.max(...rows.map(row => Math.abs(gapOf(row) ?? 0)), 1)
 
   return (
     <div className='flex flex-col gap-6'>
-      {isDuel && <DuelHeader players={players} />}
+      <DuelHeader players={players} />
+      {chugs.some(Boolean) && (
+        <DuelRows rows={[{ index: 0, lap: 0, cells: chugs }]} widest={widest} />
+      )}
       {laps.map(([lap, lapRows]) => (
         <div key={lap} className='flex flex-col gap-1'>
           {showLaps && (
             <div
               className={twMerge(
-                'font-f1-bold items-center gap-x-3 px-3 pb-2 text-sm whitespace-nowrap text-muted-foreground uppercase',
-                isDuel ? DUEL_GRID : 'flex justify-between'
+                DUEL_GRID,
+                'font-f1-bold items-center gap-x-3 px-3 pb-2 text-sm whitespace-nowrap text-muted-foreground uppercase'
               )}>
               <span className='flex items-center gap-3'>
                 <span className='h-4 w-1 -skew-x-12 bg-primary' />
-                <span className={twMerge(isDuel && 'hidden sm:inline')}>
+                <span className='hidden sm:inline'>
                   {loc.no.entry.lap(lap)}
                 </span>
-                {isDuel && <span className='sm:hidden'>R{lap}</span>}
+                <span className='sm:hidden'>R{lap}</span>
               </span>
               {players.map((_, seat) => (
-                <LapTime
-                  key={seat}
-                  rows={lapRows}
-                  seat={seat}
-                  isDuel={isDuel}
-                />
+                <LapTime key={seat} rows={lapRows} seat={seat} />
               ))}
             </div>
           )}
-          {isDuel ? (
-            <DuelRows rows={lapRows} widest={widest} />
-          ) : (
-            <SoloRows rows={lapRows} />
-          )}
+          <DuelRows rows={lapRows} widest={widest} />
         </div>
       ))}
     </div>
@@ -107,11 +216,7 @@ function gapOf({ cells: [a, b] }: Row): number | undefined {
 const DUEL_GRID =
   'grid grid-cols-[4.25rem_1fr_5rem_1fr] sm:grid-cols-[6rem_1fr_10rem_1fr]'
 
-function LapTime({
-  rows,
-  seat,
-  isDuel,
-}: Readonly<{ rows: Row[]; seat: number; isDuel: boolean }>) {
+function LapTime({ rows, seat }: Readonly<{ rows: Row[]; seat: number }>) {
   const cells = rows.flatMap(row => row.cells[seat] ?? [])
   const complete = cells.at(-1)?.type !== 'checkpoint'
   const total = cells.reduce((sum, cell) => sum + cell.splitMs, 0)
@@ -120,8 +225,7 @@ function LapTime({
     <span
       className={twMerge(
         'font-f1-italic tracking-normal text-foreground normal-case tabular-nums',
-        isDuel && seat === 0 && 'col-start-2 text-right',
-        isDuel && seat === 1 && 'col-start-4'
+        seat === 0 ? 'col-start-2 text-right' : 'col-start-4'
       )}>
       {text}
     </span>
@@ -141,30 +245,6 @@ function DuelHeader({ players }: Readonly<{ players: Player[] }>) {
       <span className='truncate'>{players[1].name}</span>
     </div>
   )
-}
-
-function SoloRows({ rows }: Readonly<{ rows: Row[] }>) {
-  const checkpoints = rows.flatMap(row => row.cells[0] ?? [])
-  const slowest = Math.max(...checkpoints.map(c => c.splitMs), 1)
-  return checkpoints.map(checkpoint => (
-    <div
-      key={checkpoint.index}
-      className='grid grid-cols-[4.5rem_1fr_auto] items-center gap-x-4 rounded-md px-3 py-2.5 odd:bg-foreground/3 sm:grid-cols-[6rem_1fr_6rem_8rem]'>
-      <CheckpointLabel checkpoint={checkpoint} />
-      <div className='h-1.5 overflow-hidden rounded-full bg-foreground/10'>
-        <div
-          className='h-full rounded-full bg-linear-to-r from-primary/40 to-primary'
-          style={{ width: `${(checkpoint.splitMs / slowest) * 100}%` }}
-        />
-      </div>
-      <span className='font-f1-italic hidden text-right text-sm text-muted-foreground tabular-nums sm:block'>
-        +{formatTime(checkpoint.splitMs, true)}
-      </span>
-      <span className='font-f1-italic text-right text-lg tabular-nums'>
-        {time(checkpoint.durationMs)}
-      </span>
-    </div>
-  ))
 }
 
 function DuelRows({ rows, widest }: Readonly<{ rows: Row[]; widest: number }>) {
@@ -201,7 +281,7 @@ function isFaster(
 }
 
 function CheckpointLabel({ checkpoint }: Readonly<{ checkpoint: Checkpoint }>) {
-  const isEnd = checkpoint.type !== 'checkpoint'
+  const isEnd = checkpoint.type === 'lap' || checkpoint.type === 'finish'
   return (
     <span
       className={twMerge(

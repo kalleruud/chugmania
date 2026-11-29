@@ -1,3 +1,4 @@
+import type { Checkpoint, CheckpointType } from '@common/models/checkpoint'
 import type { TournamentConfig } from '@common/models/tournament'
 import type { Track } from '@common/models/track'
 import { getTournamentStages } from '@common/utils/tournament'
@@ -1543,8 +1544,25 @@ describe('webhook entries expose checkpoint splits', () => {
     checkpointLapIndex: lapIndex,
     lapNumber,
   })
+  const point = (
+    now: Date,
+    type: CheckpointType,
+    index: number,
+    lap: number,
+    lapIndex: number,
+    durationMs: number,
+    splitMs: number
+  ): Checkpoint => ({
+    type,
+    index,
+    lap,
+    lapIndex,
+    durationMs,
+    splitMs,
+    occurredAt: now.getTime(),
+  })
 
-  test('a lap time lists its checkpoints with splits and skips respawns', async () => {
+  test('a lap time lists start, chug and checkpoints with splits from the chug', async () => {
     const admin = await login(createUser('checkpoint-lap-admin', 'admin'))
     const now = new Date('2036-03-01T12:00:00Z')
     await startedSession(admin, now)
@@ -1561,38 +1579,12 @@ describe('webhook entries expose checkpoint splits', () => {
     )
     assert(entry)
     expect(entry.checkpoints).toEqual([
-      {
-        type: 'checkpoint',
-        index: 1,
-        lap: 1,
-        lapIndex: 1,
-        durationMs: 5000,
-        splitMs: 5000,
-      },
-      {
-        type: 'checkpoint',
-        index: 2,
-        lap: 1,
-        lapIndex: 2,
-        durationMs: 9000,
-        splitMs: 4000,
-      },
-      {
-        type: 'lap',
-        index: 3,
-        lap: 2,
-        lapIndex: 0,
-        durationMs: 10500,
-        splitMs: 1500,
-      },
-      {
-        type: 'finish',
-        index: 4,
-        lap: 2,
-        lapIndex: 3,
-        durationMs: 12000,
-        splitMs: 1500,
-      },
+      point(now, 'start', 0, 1, 0, 0, 0),
+      point(now, 'chug', 0, 1, 0, 2500, 2500),
+      point(now, 'checkpoint', 1, 1, 1, 5000, 2500),
+      point(now, 'checkpoint', 2, 1, 2, 9000, 4000),
+      point(now, 'lap', 3, 2, 0, 10500, 1500),
+      point(now, 'finish', 4, 2, 3, 12000, 1500),
     ])
     await Bun.sleep(5)
     expect(broadcast).toHaveBeenCalledWith(
@@ -1620,32 +1612,13 @@ describe('webhook entries expose checkpoint splits', () => {
     )
     assert(match)
     expect(match.user1Checkpoints).toEqual([
-      {
-        type: 'checkpoint',
-        index: 1,
-        lap: 1,
-        lapIndex: 1,
-        durationMs: 4200,
-        splitMs: 4200,
-      },
-      {
-        type: 'finish',
-        index: 2,
-        lap: 1,
-        lapIndex: 2,
-        durationMs: 8000,
-        splitMs: 3800,
-      },
+      point(now, 'start', 0, 1, 0, 0, 0),
+      point(now, 'checkpoint', 1, 1, 1, 4200, 4200),
+      point(now, 'finish', 2, 1, 2, 8000, 3800),
     ])
     expect(match.user2Checkpoints).toEqual([
-      {
-        type: 'checkpoint',
-        index: 1,
-        lap: 1,
-        lapIndex: 1,
-        durationMs: 4000,
-        splitMs: 4000,
-      },
+      point(now, 'start', 0, 1, 0, 0, 0),
+      point(now, 'checkpoint', 1, 1, 1, 4000, 4000),
     ])
     await Bun.sleep(5)
     expect(broadcast).toHaveBeenCalledWith(

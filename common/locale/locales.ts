@@ -426,6 +426,7 @@ const no = {
       'Ingen sjekkpunktdata. Bare tider fra spillet har sjekkpunkter.',
     checkpoint: (index: number) => `CP ${index}`,
     lap: (lap: number) => `Runde ${lap}`,
+    start: 'Start',
     finish: 'Mål',
     split: 'Splitt',
     time: 'Tid',
