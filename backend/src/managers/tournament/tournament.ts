@@ -229,12 +229,12 @@ function lowerBracketPlayer(
   return fromLower ? fixture.match.user1 : fixture.match.user2
 }
 
-export function protectResults(
+function affectedResults(
   before: TournamentState,
   after: TournamentState,
   editing?: string
-): void {
-  const affected = before.fixtures.filter(
+): TournamentFixture[] {
+  return before.fixtures.filter(
     f =>
       f.id !== editing &&
       (decided(f.match) || isLiveCapture(f.match)) &&
@@ -246,14 +246,18 @@ export function protectResults(
             next.match.status !== f.match.status)
       )
   )
+}
+
+export function protectResults(
+  before: TournamentState,
+  after: TournamentState,
+  editing?: string
+): void {
+  const affected = affectedResults(before, after, editing)
   if (affected.length)
     throw new Error(
       loc.no.tournament.downstream +
-        affected
-          .map(
-            f => f.match.tournament?.label ?? `${f.match.stage} ${f.order + 1}`
-          )
-          .join(', ')
+        affected.map(f => fixtureLabel(before, f)).join(', ')
     )
 }
 
@@ -491,9 +495,16 @@ export function swapTournamentSeats(
   if (!fixture || !state.frozenAt) throw new Error(loc.no.tournament.invalid)
   if (isInactiveFinalReset(fixture.match))
     throw new Error(loc.no.tournament.result)
-  fixture.match.winner = seatWinner(fixture.match)
   fixture.match.updatedAt = new Date()
   ;[fixture.slot1, fixture.slot2] = [fixture.slot2, fixture.slot1]
+  const moved = structuredClone(state)
+  const winner = seatWinner(fixture.match)
+  const movedFixture = moved.fixtures.find(f => f.id === fixture.id)
+  if (movedFixture && winner !== fixture.match.winner) {
+    movedFixture.match.winner = winner
+    const resolved = resolveTournament(moved)
+    if (!affectedResults(before, resolved, fixture.id).length) return resolved
+  }
   const resolved = resolveTournament(state)
   protectResults(before, resolved, fixture.id)
   return resolved
