@@ -5,6 +5,7 @@ import Layout from './Layout'
 
 const AdminPage = lazy(() => import('./pages/AdminPage'))
 const ChugsPage = lazy(() => import('./pages/ChugsPage'))
+const EntryPage = lazy(() => import('./pages/EntryPage'))
 const Home = lazy(() => import('./pages/HomePage'))
 const SessionPage = lazy(() => import('./pages/SessionPage'))
 const SessionsPage = lazy(() => import('./pages/SessionsPage'))
@@ -38,6 +39,13 @@ export default function AppRoutes() {
           <Route path='sessions/:id' element={<SessionPage />} />
           <Route path='admin' element={<AdminPage />} />
           <Route path='*' element={<Navigate to='/' replace />} />
+        </Route>
+        <Route element={<Layout fullscreen />}>
+          <Route path='matches/:id' element={<EntryPage kind='match' />} />
+          <Route
+            path='time-entries/:id'
+            element={<EntryPage kind='timeEntry' />}
+          />
         </Route>
       </Routes>
     </Suspense>
