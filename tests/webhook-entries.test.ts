@@ -83,12 +83,12 @@ function capture(now: Date, totalPlayers: number, game: Source['game']) {
       expect(send(event)).toBe('Stored')
       expect(send(event)).toBe('Duplicate ignored')
     },
-    start: (map: Map | null = null) =>
+    start: (map: Map | null = null, sequence = 0) =>
       send({
         ...base,
         eventId: randomUUID(),
         type: 'start',
-        sequence: 0,
+        sequence,
         durationMs: 0,
         players: Array.from({ length: totalPlayers }, (_, i) => player(i)),
         map,
@@ -1620,6 +1620,25 @@ describe('webhook entries expose checkpoint splits', () => {
     assert(entry)
     expect(entry).toMatchObject({ status: 'in_progress' })
     expect(entry.checkpoints).toEqual([point(now, 'start', 0, 1, 0, 0, 0)])
+  })
+
+  test('a start that arrives after timing events keeps them', async () => {
+    const admin = await login(createUser('checkpoint-late-start', 'admin'))
+    const now = new Date('2036-03-05T12:00:00Z')
+    await startedSession(admin, now)
+    const game = capture(now, 1, 'turbo')
+    game.finish(0, 0, 5000, 'checkpoint', cp(1))
+    game.start(null, 1)
+    game.finish(2, 0, 9000, 'finish', cp(2))
+    const entry = (await TimeEntryManager.getAllTimeEntries()).find(
+      row => row.webhookCapture === game.id
+    )
+    assert(entry)
+    expect(entry.checkpoints).toEqual([
+      point(now, 'start', 0, 1, 0, 0, 0),
+      point(now, 'checkpoint', 1, 1, 1, 5000, 5000),
+      point(now, 'finish', 2, 1, 2, 9000, 4000),
+    ])
   })
 
   test('a match keeps each seat on its own checkpoint list', async () => {

@@ -44,9 +44,13 @@ export default class CheckpointManager {
           splitMs: 0,
           occurredAt: event.occurredAt.getTime(),
         }
+        const players = captures.get(event.capture) ?? []
         captures.set(
           event.capture,
-          Array.from({ length: event.totalPlayers }, () => [start])
+          Array.from({ length: event.totalPlayers }, (_, i) => [
+            start,
+            ...(players[i] ?? []),
+          ])
         )
         continue
       }
