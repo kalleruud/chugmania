@@ -96,7 +96,7 @@ const FIELDS = [
   'Medals.Bronze',
 ].join(',')
 
-type Author = Pick<TrackMetadata, 'author' | 'authorUrl'>
+type Author = Pick<TrackMetadata, 'author' | 'authorId'>
 
 function exchangeAuthor(user: unknown): Author | undefined {
   if (!isRecord(user)) return undefined
@@ -105,7 +105,7 @@ function exchangeAuthor(user: unknown): Author | undefined {
   const id = num(user.UserId)
   return {
     author,
-    authorUrl: id ? `https://trackmania.exchange/usershow/${id}` : null,
+    authorId: id ? String(id) : null,
   }
 }
 
@@ -114,7 +114,7 @@ function mapAuthor(map: Record<string, unknown>): Author {
   const [first] = authors
   return (
     exchangeAuthor(isRecord(first) ? first.User : undefined) ??
-    exchangeAuthor(map.Uploader) ?? { author: null, authorUrl: null }
+    exchangeAuthor(map.Uploader) ?? { author: null, authorId: null }
   )
 }
 
@@ -275,7 +275,7 @@ function parseTurboMap(
 ): TrackMetadata | undefined {
   const title = /Track #(\d+) by (.+)$/.exec(meta(html, 'og:title') ?? '')
   if (!title) return undefined
-  const profile = /<small>by\s*<a href="(\/\w+\/profile\/[^"]+)"/.exec(html)
+  const profile = /<small>by\s*<a href="\/\w+\/profile\/([^"/]+)"/.exec(html)
   const number = Number(title[1])
   const description = meta(html, 'og:description') ?? ''
   const environment = ENVIRONMENTS.find(env =>
@@ -289,9 +289,7 @@ function parseTurboMap(
     uid,
     name: sanitizeTrackName(String(number)),
     author: title[2].trim(),
-    authorUrl: profile
-      ? `https://players.turbo.trackmania.com${profile[1]}`
-      : null,
+    authorId: profile?.[1] ?? null,
     environment: environment ?? null,
     authorMedalMs: medalMs(html, 'author'),
     goldMedalMs: medalMs(html, 'gold'),
@@ -355,7 +353,7 @@ export default class TrackImportManager {
         existing.author === null || existing.author === metadata.author
       const track = TrackManager.fillEmpty(existing, {
         ...metadata,
-        authorUrl: sameAuthor ? metadata.authorUrl : null,
+        authorId: sameAuthor ? metadata.authorId : null,
       })
       if (!track)
         throw new Error(

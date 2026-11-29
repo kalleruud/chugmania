@@ -62,7 +62,7 @@ export const tracks = sqliteTable('tracks', {
   name: text().notNull(),
   nickname: text(),
   author: text(),
-  authorUrl: text('author_url'),
+  authorId: text('author_id'),
   environment: text(),
   authorMedalMs: integer('author_medal_ms'),
   goldMedalMs: integer('gold_medal_ms'),

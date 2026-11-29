@@ -52,6 +52,16 @@ export function trackImageUrl(
   return undefined
 }
 
+export function trackAuthorUrl(
+  track: Pick<Track, 'game' | 'platform' | 'authorId'>
+): string | undefined {
+  if (!track.authorId) return undefined
+  const id = encodeURIComponent(track.authorId)
+  if (track.game === 'turbo')
+    return `https://players.turbo.trackmania.com/${track.platform ?? 'pc'}/profile/${id}`
+  return `https://trackmania.exchange/usershow/${id}`
+}
+
 export function sanitizeTrackName(name: string): string {
   return /^\d{1,2}$/.test(name) ? name.padStart(3, '0') : name
 }

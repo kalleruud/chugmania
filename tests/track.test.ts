@@ -2,6 +2,7 @@ import loc from '@common/locale/locales'
 import {
   getTrackName,
   MAX_TRACK_NICKNAME_LENGTH,
+  trackAuthorUrl,
   type Track,
 } from '@common/models/track'
 import { afterEach, describe, expect, mock, spyOn, test } from 'bun:test'
@@ -86,7 +87,7 @@ describe('importing tracks from links', () => {
       mapId: exchangeMap.OnlineMapId,
       name: 'CarCoaster',
       author: 'TMesports',
-      authorUrl: 'https://trackmania.exchange/usershow/133974',
+      authorId: '133974',
       mapType: 'TrackMania\\TM_Race',
       authorMedalMs: 534719,
       goldMedalMs: 567000,
@@ -96,6 +97,9 @@ describe('importing tracks from links', () => {
       totalLaps: 6,
     })
     expect(storedTrack(response.track.id)).toEqual(response.track)
+    expect(trackAuthorUrl(response.track)).toBe(
+      'https://trackmania.exchange/usershow/133974'
+    )
     expect(broadcast).toHaveBeenLastCalledWith(
       'all_tracks',
       expect.arrayContaining([response.track])
@@ -123,7 +127,7 @@ describe('importing tracks from links', () => {
       .update(tracks)
       .set({
         author: 'Kept author',
-        authorUrl: null,
+        authorId: null,
         totalLaps: null,
         bronzeMedalMs: null,
       })
@@ -146,7 +150,7 @@ describe('importing tracks from links', () => {
     expect(response.track).toMatchObject({
       id: known.id,
       author: 'Kept author',
-      authorUrl: null,
+      authorId: null,
       totalLaps: 6,
       bronzeMedalMs: 803000,
     })
@@ -228,7 +232,7 @@ describe('importing tracks from links', () => {
       uid,
       name: 'Fall 2026 - 01',
       author: 'Nadeo',
-      authorUrl: null,
+      authorId: null,
       authorMedalMs: 23001,
       bronzeMedalMs: 35000,
     })

@@ -1,5 +1,10 @@
 import loc from '@common/locale/locales'
-import { getTrackName, trackImageUrl, type Track } from '@common/models/track'
+import {
+  getTrackName,
+  trackAuthorUrl,
+  trackImageUrl,
+  type Track,
+} from '@common/models/track'
 import { useState, type ComponentProps } from 'react'
 import { twMerge } from 'tailwind-merge'
 import TrackBadge from './TrackBadge'
@@ -87,12 +92,13 @@ export default function TrackCard({
 }
 
 function TrackAuthor({ track }: Readonly<{ track: Track }>) {
+  const authorUrl = trackAuthorUrl(track)
   return (
     <p className='min-w-0 text-sm [overflow-wrap:anywhere] text-muted-foreground'>
       {loc.no.tracks.by}{' '}
-      {track.authorUrl ? (
+      {authorUrl ? (
         <a
-          href={track.authorUrl}
+          href={authorUrl}
           target='_blank'
           rel='noopener noreferrer'
           className='rounded-sm font-medium text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-primary'>

@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "894f8dd0-80c2-441d-80a7-0918ff7ccaab",
+  "id": "f6fcec27-1904-4211-9018-643f591bce74",
   "prevId": "bf542eb0-1378-466a-bad4-c15fc1127e37",
   "tables": {
     "matches": {
@@ -1524,8 +1524,8 @@
           "notNull": false,
           "autoincrement": false
         },
-        "author_url": {
-          "name": "author_url",
+        "author_id": {
+          "name": "author_id",
           "type": "text",
           "primaryKey": false,
           "notNull": false,
