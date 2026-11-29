@@ -95,10 +95,7 @@ export default function TrackCard({
       <div className='flex min-w-0 shrink-0 items-center justify-between gap-4'>
         {!compact && (track.author ? <TrackAuthor track={track} /> : <span />)}
         <div className='flex min-w-0 flex-wrap items-center justify-end gap-1.5'>
-          <LevelLogo
-            level={track.level}
-            className={compact ? 'h-8' : 'h-12'}
-          />
+          <LevelLogo level={track.level} className={compact ? 'h-6' : 'h-8'} />
           <EnvironmentLogo
             track={track}
             className={compact ? 'size-13' : 'size-22'}

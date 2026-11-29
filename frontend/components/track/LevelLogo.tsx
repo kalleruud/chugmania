@@ -18,7 +18,7 @@ export default function LevelLogo({
       alt={level}
       title={level}
       className={twMerge(
-        'h-6 w-auto shrink-0 drop-shadow-[0_1px_2px_rgb(0_0_0/0.85)]',
+        'h-5 w-auto shrink-0 drop-shadow-[0_1px_2px_rgb(0_0_0/0.85)]',
         level === 'black' && 'drop-shadow-[0_0_2px_rgb(255_255_255/0.6)]',
         className
       )}
