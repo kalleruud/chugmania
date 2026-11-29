@@ -10,7 +10,6 @@ import {
 } from '@common/models/track'
 import { tryCatchAsync } from '@common/utils/try-catch'
 import { isRecord } from '@common/utils/utils'
-import type { TrackLevel } from '../../database/schema'
 import TrackSource from '../../database/sources/track.source'
 import { broadcast, type TypedSocket } from '../server'
 import AuthManager from './auth.manager'
@@ -214,8 +213,6 @@ const trackmania: TrackLinkFetcher = {
   },
 }
 
-const CAMPAIGN_LEVELS: TrackLevel[] = ['white', 'green', 'blue', 'red', 'black']
-const TRACKS_PER_LEVEL = 40
 const ENVIRONMENTS = ['Canyon', 'Valley', 'Lagoon', 'Stadium']
 const PLATFORMS: Platform[] = ['pc', 'ps4', 'xb1']
 
@@ -264,12 +261,6 @@ function medalMs(html: string, medal: string): number | null {
   return Number.isFinite(seconds) ? Math.round(seconds * 1000) : null
 }
 
-function campaignLevel(number: number): TrackLevel {
-  return (
-    CAMPAIGN_LEVELS[Math.floor((number - 1) / TRACKS_PER_LEVEL)] ?? 'custom'
-  )
-}
-
 function parseTurboMap(
   html: string,
   uid: string,
@@ -287,7 +278,7 @@ function parseTurboMap(
   return {
     game: 'turbo',
     platform,
-    level: isCampaign ? campaignLevel(number) : 'custom',
+    level: isCampaign ? TrackManager.campaignLevel(number) : 'custom',
     uid,
     name: sanitizeTrackName(String(number)),
     author: title[2].trim(),

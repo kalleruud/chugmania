@@ -6,10 +6,14 @@ import {
   type CreateTrack,
   type Track,
 } from '@common/models/track'
+import type { TrackLevel } from '../../database/schema'
 import TrackSource from '../../database/sources/track.source'
 import { broadcast, type TypedSocket } from '../server'
 import { fetchNextMapId } from '../utils/trackmania-io'
 import AuthManager from './auth.manager'
+
+const CAMPAIGN_LEVELS: TrackLevel[] = ['white', 'green', 'blue', 'red', 'black']
+const TRACKS_PER_LEVEL = 40
 
 export default class TrackManager {
   static readonly table = TrackSource.table
@@ -29,6 +33,12 @@ export default class TrackManager {
     }
 
     return data
+  }
+
+  static campaignLevel(number: number): TrackLevel {
+    return (
+      CAMPAIGN_LEVELS[Math.floor((number - 1) / TRACKS_PER_LEVEL)] ?? 'custom'
+    )
   }
 
   static async resolveNextMapId(track: Track) {

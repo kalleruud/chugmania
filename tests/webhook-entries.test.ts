@@ -1068,6 +1068,63 @@ describe('webhook updates to known tracks', () => {
     })
   })
 
+  test.serial('classifies Nadeo turbo tracks by campaign number', async () => {
+    const admin = await login(createUser('track-campaign-admin', 'admin'))
+    const now = new Date('2033-01-13T12:00:00.000Z')
+    await startedSession(admin, now)
+    const campaign = capture(now, 1, 'turbo')
+    campaign.start({
+      ...trackMap('track-campaign-turbo'),
+      name: '094',
+      author: 'Nadeo',
+    })
+    campaign.throttle(1, 0, 1000)
+    const community = capture(now, 1, 'turbo')
+    community.start({ ...trackMap('track-community-turbo'), name: '095' })
+    community.throttle(1, 0, 1000)
+
+    expect(await findTrack('track-campaign-turbo', () => true)).toMatchObject({
+      name: '094',
+      level: 'blue',
+    })
+    expect(await findTrack('track-community-turbo', () => true)).toMatchObject({
+      name: '095',
+      level: 'custom',
+    })
+  })
+
+  test.serial(
+    'links Nadeo turbo tracks to the unlinked campaign track',
+    async () => {
+      const admin = await login(createUser('track-link-admin', 'admin'))
+      const now = new Date('2033-01-15T12:00:00.000Z')
+      await startedSession(admin, now)
+      const seeded = TrackSource.create({
+        game: 'turbo',
+        level: 'black',
+        name: '163',
+      })
+      const game = capture(now, 1, 'turbo')
+      game.start({
+        ...trackMap('track-link-turbo'),
+        name: '163',
+        author: 'Nadeo',
+      })
+      game.throttle(1, 0, 1000)
+
+      expect(await findTrack('track-link-turbo', () => true)).toMatchObject({
+        id: seeded.id,
+        level: 'black',
+        author: 'Nadeo',
+      })
+      expect(
+        (await TrackManager.getAllTracks()).filter(
+          t => t.game === 'turbo' && t.name === '163'
+        )
+      ).toHaveLength(1)
+    }
+  )
+
   test.serial('stores unknown medal times as empty', async () => {
     const admin = await login(createUser('track-medal-admin', 'admin'))
     const now = new Date('2033-01-09T12:00:00.000Z')
