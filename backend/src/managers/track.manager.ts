@@ -1,8 +1,15 @@
 import loc from '@common/locale/locales'
-import type { Track } from '@common/models/track'
+import type { EventReq, EventRes } from '@common/models/socket.io'
+import {
+  isEditTrackRequest,
+  MAX_TRACK_NICKNAME_LENGTH,
+  type CreateTrack,
+  type Track,
+} from '@common/models/track'
 import TrackSource from '../../database/sources/track.source'
-import { broadcast } from '../server'
+import { broadcast, type TypedSocket } from '../server'
 import { fetchNextMapId } from '../utils/trackmania-io'
+import AuthManager from './auth.manager'
 
 export default class TrackManager {
   static readonly table = TrackSource.table
@@ -30,5 +37,38 @@ export default class TrackManager {
     if (!mapId) return
     TrackSource.update(track.id, { mapId })
     broadcast('all_tracks', await TrackManager.getAllTracks())
+  }
+
+  static fillEmpty(
+    track: Track,
+    values: Partial<CreateTrack>
+  ): Track | undefined {
+    const empty = Object.fromEntries(
+      Object.entries(values).filter(
+        ([key, value]) => value !== null && track[key as keyof Track] === null
+      )
+    )
+    if (Object.keys(empty).length === 0) return undefined
+    return TrackSource.update(track.id, empty)
+  }
+
+  static async onEditTrack(
+    socket: TypedSocket,
+    request: EventReq<'edit_track'>
+  ): Promise<EventRes<'edit_track'>> {
+    if (!isEditTrackRequest(request))
+      throw new Error(loc.no.error.messages.invalid_request('EditTrackRequest'))
+
+    await AuthManager.checkAuth(socket, ['admin', 'moderator'])
+
+    const nickname = request.nickname?.trim() || null
+    if (nickname && nickname.length > MAX_TRACK_NICKNAME_LENGTH)
+      throw new Error(loc.no.tracks.nickname.tooLong(MAX_TRACK_NICKNAME_LENGTH))
+    if (!TrackSource.getActiveById(request.id))
+      throw new Error(loc.no.error.messages.not_in_db(request.id))
+
+    const track = TrackSource.update(request.id, { nickname })
+    broadcast('all_tracks', await TrackManager.getAllTracks())
+    return { success: true, track }
   }
 }

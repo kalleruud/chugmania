@@ -1,2 +1,3 @@
 [test]
 coveragePathIgnorePatterns = ["tests/**"]
+pathIgnorePatterns = ["tests/external/**"]

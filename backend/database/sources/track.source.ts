@@ -1,17 +1,24 @@
-import type { Track } from '@common/models/track'
+import { sanitizeTrackName, type Game, type Track } from '@common/models/track'
 import { tryCatchAsync } from '@common/utils/try-catch'
-import { and, asc, eq, isNull } from 'drizzle-orm'
+import { and, asc, eq, isNull, ne } from 'drizzle-orm'
 import db from '../database'
 import { timeEntries, tracks } from '../schema'
+
+function withSanitizedName<T extends { name?: string }>(track: T): T {
+  return track.name === undefined
+    ? track
+    : { ...track, name: sanitizeTrackName(track.name) }
+}
 
 export default class TrackSource {
   static readonly table = tracks
 
   static async import(data: (typeof TrackSource.table.$inferInsert)[]) {
-    const tasks = data.map(d =>
+    const rows = data.map(withSanitizedName)
+    const tasks = rows.map(d =>
       db
         .insert(TrackSource.table)
-        .values(data)
+        .values(rows)
         .onConflictDoUpdate({ target: TrackSource.table.id, set: d })
         .returning()
     )
@@ -54,17 +61,50 @@ export default class TrackSource {
       .where(and(eq(tracks.id, id), isNull(tracks.deletedAt)))
       .get()
   }
-  static findByUid(uid: string) {
+  static findByUid(game: Game, uid: string) {
     return db
       .select()
       .from(tracks)
-      .where(and(eq(tracks.uid, uid), isNull(tracks.deletedAt)))
+      .where(
+        and(
+          eq(tracks.game, game),
+          eq(tracks.uid, uid),
+          isNull(tracks.deletedAt)
+        )
+      )
+      .get()
+  }
+  static findByUidIncludingDeleted(game: Game, uid: string) {
+    return db
+      .select()
+      .from(tracks)
+      .where(and(eq(tracks.game, game), eq(tracks.uid, uid)))
+      .get()
+  }
+  static findUnlinkedByName(game: Game, name: string) {
+    return db
+      .select()
+      .from(tracks)
+      .where(
+        and(
+          eq(tracks.game, game),
+          eq(tracks.name, sanitizeTrackName(name)),
+          ne(tracks.level, 'custom'),
+          isNull(tracks.uid),
+          isNull(tracks.deletedAt)
+        )
+      )
       .get()
   }
   static create(track: typeof tracks.$inferInsert) {
-    return db.insert(tracks).values(track).returning().get()
+    return db.insert(tracks).values(withSanitizedName(track)).returning().get()
   }
   static update(id: string, updates: Partial<typeof tracks.$inferInsert>) {
-    db.update(tracks).set(updates).where(eq(tracks.id, id)).run()
+    return db
+      .update(tracks)
+      .set(withSanitizedName(updates))
+      .where(eq(tracks.id, id))
+      .returning()
+      .get()
   }
 }

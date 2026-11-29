@@ -9,6 +9,7 @@
     "dev": "bun --watch backend/src/server.ts",
     "check": "bun scripts/check.js",
     "test": "bun test --preload ./tests/setup.ts",
+    "test:external": "bun test --preload ./tests/setup.ts --path-ignore-patterns 'node_modules/**' ./tests/external",
     "fix": "bun --bun eslint . --cache --fix && bun --bun prettier -w .",
     "build": "bun run build:frontend && bun run build:backend",
     "build:frontend": "bun --bun vite build",
