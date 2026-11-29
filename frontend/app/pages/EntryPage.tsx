@@ -400,7 +400,7 @@ function Timestamps({
 function when(date: Date): string {
   return DateTime.fromJSDate(new Date(date), { zone: DEFAULT_ZONE })
     .setLocale(DEFAULT_LOCALE)
-    .toFormat('dd.MM.yyyy HH:mm')
+    .toFormat('dd.MM.yy HH:mm')
 }
 
 function Context({

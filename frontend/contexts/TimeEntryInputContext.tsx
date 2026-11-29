@@ -141,12 +141,12 @@ export default function TimeEntryInputProvider({
     setMode('closed')
   }
 
-  function deleted() {
-    close()
-    onDeleted.current?.()
-  }
-
   function handleDelete() {
+    const onDelete = onDeleted.current
+    const deleted = () => {
+      close()
+      onDelete?.()
+    }
     if (mode === 'match') {
       if (!editingMatch.id) return
       toast.promise(
