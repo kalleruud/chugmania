@@ -351,7 +351,8 @@ export default class TrackImportManager {
         created: true,
       }
     if (existing) {
-      const sameAuthor = !existing.author || existing.author === metadata.author
+      const sameAuthor =
+        existing.author === null || existing.author === metadata.author
       const track = TrackManager.fillEmpty(existing, {
         ...metadata,
         authorUrl: sameAuthor ? metadata.authorUrl : null,
