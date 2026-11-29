@@ -996,6 +996,19 @@ describe('webhook updates to known tracks', () => {
     }
   )
 
+  test.serial('pads short numeric track names to three digits', async () => {
+    const admin = await login(createUser('track-name-admin', 'admin'))
+    const now = new Date('2033-01-11T12:00:00.000Z')
+    await startedSession(admin, now)
+    const game = capture(now, 1, 'turbo')
+    game.start({ ...trackMap('track-name-turbo'), name: '7' })
+    game.throttle(1, 0, 1000)
+
+    expect(await findTrack('track-name-turbo', () => true)).toMatchObject({
+      name: '007',
+    })
+  })
+
   test.serial('stores unknown medal times as empty', async () => {
     const admin = await login(createUser('track-medal-admin', 'admin'))
     const now = new Date('2033-01-09T12:00:00.000Z')

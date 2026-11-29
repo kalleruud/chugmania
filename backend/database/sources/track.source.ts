@@ -1,17 +1,24 @@
-import type { Game, Track } from '@common/models/track'
+import { sanitizeTrackName, type Game, type Track } from '@common/models/track'
 import { tryCatchAsync } from '@common/utils/try-catch'
 import { and, asc, eq, isNull, ne } from 'drizzle-orm'
 import db from '../database'
 import { timeEntries, tracks } from '../schema'
 
+function withSanitizedName<T extends { name?: string }>(track: T): T {
+  return track.name === undefined
+    ? track
+    : { ...track, name: sanitizeTrackName(track.name) }
+}
+
 export default class TrackSource {
   static readonly table = tracks
 
   static async import(data: (typeof TrackSource.table.$inferInsert)[]) {
-    const tasks = data.map(d =>
+    const rows = data.map(withSanitizedName)
+    const tasks = rows.map(d =>
       db
         .insert(TrackSource.table)
-        .values(data)
+        .values(rows)
         .onConflictDoUpdate({ target: TrackSource.table.id, set: d })
         .returning()
     )
@@ -81,7 +88,7 @@ export default class TrackSource {
       .where(
         and(
           eq(tracks.game, game),
-          eq(tracks.name, name),
+          eq(tracks.name, sanitizeTrackName(name)),
           ne(tracks.level, 'custom'),
           isNull(tracks.uid),
           isNull(tracks.deletedAt)
@@ -90,12 +97,12 @@ export default class TrackSource {
       .get()
   }
   static create(track: typeof tracks.$inferInsert) {
-    return db.insert(tracks).values(track).returning().get()
+    return db.insert(tracks).values(withSanitizedName(track)).returning().get()
   }
   static update(id: string, updates: Partial<typeof tracks.$inferInsert>) {
     return db
       .update(tracks)
-      .set(updates)
+      .set(withSanitizedName(updates))
       .where(eq(tracks.id, id))
       .returning()
       .get()

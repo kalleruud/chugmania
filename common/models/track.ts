@@ -51,3 +51,7 @@ export function trackImageUrl(
     return `https://core.trackmania.nadeo.live/maps/${track.mapId}/thumbnail.jpg`
   return undefined
 }
+
+export function sanitizeTrackName(name: string): string {
+  return /^\d{1,2}$/.test(name) ? name.padStart(3, '0') : name
+}

@@ -3,6 +3,7 @@ import type { EventReq, EventRes } from '@common/models/socket.io'
 import {
   getTrackName,
   isImportTrackRequest,
+  sanitizeTrackName,
   type CreateTrack,
   type Platform,
   type Track,
@@ -271,7 +272,7 @@ function parseTurboMap(
     platform,
     level: isCampaign ? campaignLevel(number) : 'custom',
     uid,
-    name: String(number).padStart(3, '0'),
+    name: sanitizeTrackName(String(number)),
     author: title[2].trim(),
     environment: environment ?? null,
     authorMedalMs: medalMs(html, 'author'),
