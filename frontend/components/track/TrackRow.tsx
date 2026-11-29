@@ -14,8 +14,8 @@ export function TrackRow({
 }: Readonly<BaseRowProps<Track | null | undefined>>) {
   const content = (
     <>
-      <ItemContent className='min-w-0 gap-2 sm:flex-row sm:items-center sm:justify-between'>
-        <ItemTitle className='max-w-full items-start font-kh-interface text-2xl tracking-tight tabular-nums'>
+      <ItemContent className='min-w-0 flex-row items-center justify-between gap-2'>
+        <ItemTitle className='min-w-0 flex-1 items-start font-kh-interface text-2xl tracking-tight tabular-nums'>
           <span
             className={twMerge(
               'shrink-0 text-primary',
@@ -32,7 +32,7 @@ export function TrackRow({
           )}
         </ItemTitle>
         {track && (
-          <div className='flex max-w-full min-w-0 flex-wrap gap-1.5 sm:max-w-1/2 sm:justify-end'>
+          <div className='flex max-w-1/2 min-w-0 flex-wrap justify-end gap-1.5'>
             {track.level && (
               <TrackBadge variant='outline' trackLevel={track.level} />
             )}

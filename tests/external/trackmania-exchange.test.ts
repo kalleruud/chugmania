@@ -19,6 +19,7 @@ describe('trackmania.exchange', () => {
         mapId: 'b59b8cec-ae03-4173-bbc8-b0caf49a32bc',
         name: 'CarCoaster',
         author: 'TMesports',
+        authorId: '133974',
         mapType: 'TrackMania\\TM_Race',
         authorMedalMs: 534719,
         goldMedalMs: 567000,

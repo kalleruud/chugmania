@@ -1,4 +1,5 @@
 import loc from '@common/locale/locales'
+import { trackAuthorUrl } from '@common/models/track'
 import { describe, expect, test } from 'bun:test'
 import assert from 'node:assert/strict'
 import { assertResponse } from '../utils'
@@ -21,6 +22,7 @@ describe('players.turbo.trackmania.com', () => {
         level: 'custom',
         name: '022',
         author: 'Tante-satyre',
+        authorId: 'xalyvasy-pc56f3ad2b83dc5',
         environment: 'Canyon',
         authorMedalMs: 132636,
         goldMedalMs: 141000,
@@ -28,6 +30,9 @@ describe('players.turbo.trackmania.com', () => {
         bronzeMedalMs: 199000,
         isLaps: true,
       })
+      expect(trackAuthorUrl(response.track)).toBe(
+        'https://players.turbo.trackmania.com/pc/profile/xalyvasy-pc56f3ad2b83dc5'
+      )
     },
     EXTERNAL_TIMEOUT_MS
   )
@@ -45,6 +50,7 @@ describe('players.turbo.trackmania.com', () => {
         level: 'blue',
         name: '085',
         author: 'Nadeo',
+        authorId: 'Nadeo',
         environment: 'Canyon',
         authorMedalMs: null,
         goldMedalMs: 177924,

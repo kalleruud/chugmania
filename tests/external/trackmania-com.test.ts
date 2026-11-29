@@ -18,6 +18,7 @@ describe('trackmania.com', () => {
         uid: 'a22v0nplKvkZ7pRNLYekEz4C14m',
         name: 'Mount Stratos',
         author: 'Laku27',
+        authorId: '55340',
         authorMedalMs: 56531,
         bronzeMedalMs: 85000,
         isLaps: false,

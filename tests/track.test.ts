@@ -2,6 +2,7 @@ import loc from '@common/locale/locales'
 import {
   getTrackName,
   MAX_TRACK_NICKNAME_LENGTH,
+  trackAuthorUrl,
   type Track,
 } from '@common/models/track'
 import { afterEach, describe, expect, mock, spyOn, test } from 'bun:test'
@@ -86,6 +87,7 @@ describe('importing tracks from links', () => {
       mapId: exchangeMap.OnlineMapId,
       name: 'CarCoaster',
       author: 'TMesports',
+      authorId: '133974',
       mapType: 'TrackMania\\TM_Race',
       authorMedalMs: 534719,
       goldMedalMs: 567000,
@@ -95,6 +97,9 @@ describe('importing tracks from links', () => {
       totalLaps: 6,
     })
     expect(storedTrack(response.track.id)).toEqual(response.track)
+    expect(trackAuthorUrl(response.track)).toBe(
+      'https://trackmania.exchange/usershow/133974'
+    )
     expect(broadcast).toHaveBeenLastCalledWith(
       'all_tracks',
       expect.arrayContaining([response.track])
@@ -120,7 +125,12 @@ describe('importing tracks from links', () => {
   test.serial('fills only the empty values of a known track', async () => {
     const [known] = db
       .update(tracks)
-      .set({ author: 'Kept author', totalLaps: null, bronzeMedalMs: null })
+      .set({
+        author: 'Kept author',
+        authorId: null,
+        totalLaps: null,
+        bronzeMedalMs: null,
+      })
       .where(eq(tracks.uid, exchangeMap.MapUid))
       .returning()
       .all()
@@ -140,6 +150,7 @@ describe('importing tracks from links', () => {
     expect(response.track).toMatchObject({
       id: known.id,
       author: 'Kept author',
+      authorId: null,
       totalLaps: 6,
       bronzeMedalMs: 803000,
     })
@@ -221,6 +232,7 @@ describe('importing tracks from links', () => {
       uid,
       name: 'Fall 2026 - 01',
       author: 'Nadeo',
+      authorId: null,
       authorMedalMs: 23001,
       bronzeMedalMs: 35000,
     })
