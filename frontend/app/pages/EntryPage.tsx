@@ -377,7 +377,7 @@ function Stat({
       <dt className='truncate text-xs tracking-widest text-muted-foreground uppercase'>
         {label}
       </dt>
-      <dd className='font-f1-italic truncate text-base tabular-nums sm:text-xl'>
+      <dd className='font-f1-italic text-base wrap-break-word tabular-nums sm:text-xl'>
         {children}
       </dd>
     </div>
