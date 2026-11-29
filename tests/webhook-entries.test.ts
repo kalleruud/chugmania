@@ -1598,6 +1598,30 @@ describe('webhook entries expose checkpoint splits', () => {
     )
   })
 
+  test('a lap that has only started lists its start', async () => {
+    const driver = createUser('checkpoint-start-driver', 'admin')
+    const socket = await login(driver)
+    const now = new Date('2036-03-04T12:00:00Z')
+    const session = await startedSession(socket, now)
+    const { map, track } = knownMap('checkpoint-start-only')
+    await planLap(
+      socket,
+      'checkpoint-start-lap',
+      driver.id,
+      session,
+      track.id,
+      new Date(1)
+    )
+    const game = capture(now, 1, 'turbo')
+    game.start(map)
+    const entry = (await TimeEntryManager.getAllTimeEntries()).find(
+      row => row.id === 'checkpoint-start-lap'
+    )
+    assert(entry)
+    expect(entry).toMatchObject({ status: 'in_progress' })
+    expect(entry.checkpoints).toEqual([point(now, 'start', 0, 1, 0, 0, 0)])
+  })
+
   test('a match keeps each seat on its own checkpoint list', async () => {
     const admin = await login(createUser('checkpoint-match-admin', 'admin'))
     const now = new Date('2036-03-02T12:00:00Z')

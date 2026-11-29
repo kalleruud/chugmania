@@ -51,7 +51,10 @@ function groupByLap<T>(
 export default function CheckpointSplits({
   players,
 }: Readonly<{ players: Player[] }>) {
-  if (!players.some(player => player.checkpoints.length > 0))
+  const isDuel = players.length === 2
+  const visible = (checkpoint: Checkpoint) =>
+    !isDuel || checkpoint.type !== 'start'
+  if (!players.some(player => player.checkpoints.some(visible)))
     return (
       <div className='flex items-center gap-3 rounded-lg border border-dashed p-6 text-muted-foreground'>
         <Timer className='size-5 shrink-0' />
@@ -174,14 +177,16 @@ function DuelSplits({ players }: Readonly<{ players: Player[] }>) {
   const chugs = players.map(p => p.checkpoints.find(c => c.type === 'chug'))
   const laps = groupByLap(rows, row => row.lap)
   const showLaps = laps.length > 1
-  const widest = Math.max(...rows.map(row => Math.abs(gapOf(row) ?? 0)), 1)
+  const chugRow: Row = { index: 0, lap: 0, cells: chugs }
+  const widest = Math.max(
+    ...[chugRow, ...rows].map(row => Math.abs(gapOf(row) ?? 0)),
+    1
+  )
 
   return (
     <div className='flex flex-col gap-6'>
       <DuelHeader players={players} />
-      {chugs.some(Boolean) && (
-        <DuelRows rows={[{ index: 0, lap: 0, cells: chugs }]} widest={widest} />
-      )}
+      {chugs.some(Boolean) && <DuelRows rows={[chugRow]} widest={widest} />}
       {laps.map(([lap, lapRows]) => (
         <div key={lap} className='flex flex-col gap-1'>
           {showLaps && (

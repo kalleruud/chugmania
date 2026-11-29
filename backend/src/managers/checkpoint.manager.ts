@@ -33,10 +33,9 @@ function checkpointType(
 export default class CheckpointManager {
   private static byCapture(): Map<string, Checkpoint[][]> {
     const captures = new Map<string, Checkpoint[][]>()
-    const starts = new Map<string, Checkpoint>()
     for (const event of WebhookSource.getCheckpointEvents()) {
       if (event.type === 'start') {
-        starts.set(event.capture, {
+        const start: Checkpoint = {
           type: 'start',
           index: 0,
           lap: 1,
@@ -44,12 +43,15 @@ export default class CheckpointManager {
           durationMs: 0,
           splitMs: 0,
           occurredAt: event.occurredAt.getTime(),
-        })
+        }
+        captures.set(
+          event.capture,
+          Array.from({ length: event.totalPlayers }, () => [start])
+        )
         continue
       }
       const players = captures.get(event.capture) ?? []
-      const start = starts.get(event.capture)
-      const checkpoints = players[event.player] ?? (start ? [start] : [])
+      const checkpoints = players[event.player] ?? []
       const type = checkpointType(event, checkpoints)
       if (!type) continue
       const previous = checkpoints.at(-1)?.durationMs ?? 0
