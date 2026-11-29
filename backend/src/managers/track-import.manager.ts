@@ -351,7 +351,11 @@ export default class TrackImportManager {
         created: true,
       }
     if (existing) {
-      const track = TrackManager.fillEmpty(existing, metadata)
+      const sameAuthor = !existing.author || existing.author === metadata.author
+      const track = TrackManager.fillEmpty(existing, {
+        ...metadata,
+        authorUrl: sameAuthor ? metadata.authorUrl : null,
+      })
       if (!track)
         throw new Error(
           loc.no.tracks.import.alreadyExists(getTrackName(existing))

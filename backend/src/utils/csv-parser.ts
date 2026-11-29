@@ -6,7 +6,6 @@ export default class CsvParser {
     'name',
     'uid',
     'author',
-    'authorUrl',
     'environment',
     'mapType',
   ])

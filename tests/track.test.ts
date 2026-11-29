@@ -121,7 +121,12 @@ describe('importing tracks from links', () => {
   test.serial('fills only the empty values of a known track', async () => {
     const [known] = db
       .update(tracks)
-      .set({ author: 'Kept author', totalLaps: null, bronzeMedalMs: null })
+      .set({
+        author: 'Kept author',
+        authorUrl: null,
+        totalLaps: null,
+        bronzeMedalMs: null,
+      })
       .where(eq(tracks.uid, exchangeMap.MapUid))
       .returning()
       .all()
@@ -141,6 +146,7 @@ describe('importing tracks from links', () => {
     expect(response.track).toMatchObject({
       id: known.id,
       author: 'Kept author',
+      authorUrl: null,
       totalLaps: 6,
       bronzeMedalMs: 803000,
     })
