@@ -86,6 +86,7 @@ describe('importing tracks from links', () => {
       mapId: exchangeMap.OnlineMapId,
       name: 'CarCoaster',
       author: 'TMesports',
+      authorUrl: 'https://trackmania.exchange/usershow/133974',
       mapType: 'TrackMania\\TM_Race',
       authorMedalMs: 534719,
       goldMedalMs: 567000,
@@ -221,6 +222,7 @@ describe('importing tracks from links', () => {
       uid,
       name: 'Fall 2026 - 01',
       author: 'Nadeo',
+      authorUrl: null,
       authorMedalMs: 23001,
       bronzeMedalMs: 35000,
     })

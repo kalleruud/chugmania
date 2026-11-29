@@ -87,6 +87,7 @@ const FIELDS = [
   'Name',
   'Authors',
   'Uploader.Name',
+  'Uploader.UserId',
   'MapType',
   'Laps',
   'Medals.Author',
@@ -95,13 +96,26 @@ const FIELDS = [
   'Medals.Bronze',
 ].join(',')
 
-function authorName(map: Record<string, unknown>): string | null {
+type Author = Pick<TrackMetadata, 'author' | 'authorUrl'>
+
+function exchangeAuthor(user: unknown): Author | undefined {
+  if (!isRecord(user)) return undefined
+  const author = str(user.Name)
+  if (!author) return undefined
+  const id = num(user.UserId)
+  return {
+    author,
+    authorUrl: id ? `https://trackmania.exchange/usershow/${id}` : null,
+  }
+}
+
+function mapAuthor(map: Record<string, unknown>): Author {
   const authors: unknown[] = Array.isArray(map.Authors) ? map.Authors : []
   const [first] = authors
-  const author =
-    isRecord(first) && isRecord(first.User) ? str(first.User.Name) : null
-  const uploader = isRecord(map.Uploader) ? str(map.Uploader.Name) : null
-  return author ?? uploader
+  return (
+    exchangeAuthor(isRecord(first) ? first.User : undefined) ??
+    exchangeAuthor(map.Uploader) ?? { author: null, authorUrl: null }
+  )
 }
 
 function toMetadata(map: unknown): TrackMetadata | undefined {
@@ -120,7 +134,7 @@ function toMetadata(map: unknown): TrackMetadata | undefined {
     uid,
     mapId: str(map.OnlineMapId),
     name: stripFormatting(name),
-    author: authorName(map),
+    ...mapAuthor(map),
     mapType: mapType && `TrackMania\\${mapType}`,
     authorMedalMs: num(medals.Author),
     goldMedalMs: num(medals.Gold),
@@ -261,6 +275,7 @@ function parseTurboMap(
 ): TrackMetadata | undefined {
   const title = /Track #(\d+) by (.+)$/.exec(meta(html, 'og:title') ?? '')
   if (!title) return undefined
+  const profile = /<small>by\s*<a href="(\/\w+\/profile\/[^"]+)"/.exec(html)
   const number = Number(title[1])
   const description = meta(html, 'og:description') ?? ''
   const environment = ENVIRONMENTS.find(env =>
@@ -274,6 +289,9 @@ function parseTurboMap(
     uid,
     name: sanitizeTrackName(String(number)),
     author: title[2].trim(),
+    authorUrl: profile
+      ? `https://players.turbo.trackmania.com${profile[1]}`
+      : null,
     environment: environment ?? null,
     authorMedalMs: medalMs(html, 'author'),
     goldMedalMs: medalMs(html, 'gold'),

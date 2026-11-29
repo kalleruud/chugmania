@@ -573,6 +573,7 @@ const no = {
     description: 'Oversikt over banetider per bane.',
     customDescription: 'Baner vi har laget selv.',
     receivedUpdate: 'Banene ble oppdatert',
+    by: 'av',
     nickname: {
       title: 'Kallenavn',
       add: 'Gi kallenavn',

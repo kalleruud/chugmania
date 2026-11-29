@@ -1,3 +1,4 @@
+import loc from '@common/locale/locales'
 import { getTrackName, trackImageUrl, type Track } from '@common/models/track'
 import { useState, type ComponentProps } from 'react'
 import { twMerge } from 'tailwind-merge'
@@ -66,6 +67,7 @@ export default function TrackCard({
             {'#' + track.name}
           </p>
         )}
+        {track.author && <TrackAuthor track={track} />}
       </div>
 
       <div className='flex max-w-1/3 min-w-0 flex-wrap justify-end gap-1.5'>
@@ -77,5 +79,24 @@ export default function TrackCard({
         )}
       </div>
     </div>
+  )
+}
+
+function TrackAuthor({ track }: Readonly<{ track: Track }>) {
+  return (
+    <p className='mt-1 text-sm [overflow-wrap:anywhere] text-muted-foreground'>
+      {loc.no.tracks.by}{' '}
+      {track.authorUrl ? (
+        <a
+          href={track.authorUrl}
+          target='_blank'
+          rel='noopener noreferrer'
+          className='rounded-sm font-medium text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-primary'>
+          {track.author}
+        </a>
+      ) : (
+        <span className='font-medium text-foreground'>{track.author}</span>
+      )}
+    </p>
   )
 }

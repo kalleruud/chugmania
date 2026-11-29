@@ -21,6 +21,8 @@ describe('players.turbo.trackmania.com', () => {
         level: 'custom',
         name: '022',
         author: 'Tante-satyre',
+        authorUrl:
+          'https://players.turbo.trackmania.com/pc/profile/xalyvasy-pc56f3ad2b83dc5',
         environment: 'Canyon',
         authorMedalMs: 132636,
         goldMedalMs: 141000,
@@ -45,6 +47,7 @@ describe('players.turbo.trackmania.com', () => {
         level: 'blue',
         name: '085',
         author: 'Nadeo',
+        authorUrl: 'https://players.turbo.trackmania.com/pc/profile/Nadeo',
         environment: 'Canyon',
         authorMedalMs: null,
         goldMedalMs: 177924,
