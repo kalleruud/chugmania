@@ -39,7 +39,7 @@ export function TrackRow({
                 {loc.no.tracks.by} {track.author}
               </span>
             )}
-            <div className='flex shrink-0 flex-wrap justify-end gap-1.5'>
+            <div className='flex min-w-0 flex-wrap justify-end gap-1.5'>
               {track.level && (
                 <TrackBadge variant='outline' trackLevel={track.level} />
               )}
