@@ -9,6 +9,7 @@ import NowBadge from '@/components/now/NowBadge'
 import { TrackRow } from '@/components/track/TrackRow'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Item, ItemActions, ItemContent, ItemTitle } from '@/components/ui/item'
 import { Spinner } from '@/components/ui/spinner'
 import { useAuth } from '@/contexts/AuthContext'
 import { useData } from '@/contexts/DataContext'
@@ -21,7 +22,7 @@ import type { TimeEntry } from '@common/models/timeEntry'
 import { getUserFullName, type UserInfo } from '@common/models/user'
 import { formatTime } from '@common/utils/time'
 import { stageName } from '@common/utils/tournament'
-import { Pencil, SearchX } from 'lucide-react'
+import { ChevronRight, Pencil, SearchX } from 'lucide-react'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 
@@ -400,16 +401,23 @@ function Context({
         <TrackRow item={track} className='h-full' />
       </div>
       {session && (
-        <Link
-          to={`/sessions/${session.id}`}
-          className='flex flex-col justify-center gap-1 rounded-lg border bg-background-secondary/60 p-4 transition-colors hover:bg-foreground/5'>
-          <span className='text-xs tracking-widest text-muted-foreground uppercase'>
-            {loc.no.entry.session}
-          </span>
-          <span className='font-f1-bold truncate text-lg uppercase'>
-            {session.name}
-          </span>
-        </Link>
+        <div className='rounded-lg border bg-background-secondary/60'>
+          <Item className='h-full' asChild>
+            <Link to={`/sessions/${session.id}`}>
+              <ItemContent className='min-w-0 gap-1'>
+                <span className='text-xs tracking-widest text-muted-foreground uppercase'>
+                  {loc.no.entry.session}
+                </span>
+                <ItemTitle className='font-f1-bold block truncate text-lg uppercase'>
+                  {session.name}
+                </ItemTitle>
+              </ItemContent>
+              <ItemActions>
+                <ChevronRight className='size-4' />
+              </ItemActions>
+            </Link>
+          </Item>
+        </div>
       )}
       {comment && (
         <blockquote className='rounded-lg border-l-4 border-primary bg-background-secondary/60 p-4 whitespace-pre-wrap md:col-span-2'>
