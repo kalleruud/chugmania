@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/breadcrumb'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useAuth } from '@/contexts/AuthContext'
 import { useConnection } from '@/contexts/ConnectionContext'
 import loc from '@common/locale/locales'
@@ -65,21 +66,32 @@ export default function AdminPage() {
         Icon={ShieldExclamationIcon}
       />
 
-      <RecycleBin />
-
-      <div className='grid gap-2'>
-        <PageSubheader
-          title={loc.no.admin.tableManagement}
-          description={`${tableNames.length}`}
-        />
-        {tableNames.map(t => (
-          <div
-            key={t}
-            className='flex flex-col rounded-sm border bg-background-secondary'>
-            <TableRow table={t} />
-          </div>
-        ))}
-      </div>
+      <Tabs defaultValue={loc.no.admin.recycleBin.title}>
+        <TabsList className='mb-2 w-full bg-background-secondary'>
+          <TabsTrigger value={loc.no.admin.recycleBin.title}>
+            {loc.no.admin.recycleBin.title}
+          </TabsTrigger>
+          <TabsTrigger value={loc.no.admin.importExport}>
+            {loc.no.admin.importExport}
+          </TabsTrigger>
+        </TabsList>
+        <TabsContent value={loc.no.admin.recycleBin.title}>
+          <RecycleBin />
+        </TabsContent>
+        <TabsContent className='grid gap-2' value={loc.no.admin.importExport}>
+          <PageSubheader
+            title={loc.no.admin.tableManagement}
+            description={`${tableNames.length}`}
+          />
+          {tableNames.map(t => (
+            <div
+              key={t}
+              className='flex flex-col rounded-sm border bg-background-secondary'>
+              <TableRow table={t} />
+            </div>
+          ))}
+        </TabsContent>
+      </Tabs>
     </div>
   )
 }

@@ -59,6 +59,7 @@ const no = {
     export: 'Eksporter',
     selectFiles: 'Velg filer',
     tableManagement: 'Tabeller',
+    importExport: 'Import/eksport',
     recycleBin: {
       title: 'Papirkurv',
       details: 'Vis alle felt',
