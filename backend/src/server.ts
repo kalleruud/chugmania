@@ -209,6 +209,8 @@ type SocketCallback<Ev extends keyof ClientToServerEvents> = (
   response: EventRes<Ev> | ErrorResponse
 ) => void
 
+const READ_ONLY_EVENTS = new Set<string>(['login', 'register', 'export_csv'])
+
 function setup<Ev extends keyof ClientToServerEvents>(
   s: TypedSocket,
   event: Ev,
@@ -233,9 +235,8 @@ function setup<Ev extends keyof ClientToServerEvents>(
           typeof response === 'object' &&
           'success' in response &&
           response.success &&
-          event !== 'get_recycle_bin' &&
-          event !== 'get_user_data' &&
-          !event.startsWith('get_')
+          !event.startsWith('get_') &&
+          !READ_ONLY_EVENTS.has(event)
         ) {
           for (const recipient of io.sockets.sockets.values()) {
             try {

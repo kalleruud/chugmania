@@ -262,6 +262,7 @@ export default class RecycleBinSource {
           for (const fk of getTableConfig(candidate).foreignKeys) {
             const reference = fk.reference()
             if (reference.foreignTable !== table) continue
+            if (fk.onDelete === 'cascade' && !isRecyclable(candidate)) continue
             const referenced = db
               .select({ id: candidate.id })
               .from(candidate)
@@ -389,6 +390,10 @@ export default class RecycleBinSource {
     }
   }
 }
+function isRecyclable(table: unknown) {
+  return recycleTables.some(name => tables[name] === table)
+}
+
 function slotParent(
   kind: typeof tables.tournamentMatchSlots.$inferSelect.kind
 ) {

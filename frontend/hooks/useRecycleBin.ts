@@ -59,6 +59,7 @@ export function useRecycleBin() {
   const [details, setDetails] = useState<RecycleDetails>()
   const loaded = useRef(0)
   const loading = useRef(false)
+  const generation = useRef(0)
   const mutations = useRef(0)
   const selected = useRef<RecycleItem>(undefined)
 
@@ -103,6 +104,7 @@ export function useRecycleBin() {
   )
 
   const reload = useCallback(async () => {
+    const run = ++generation.current
     loading.current = true
     setIsLoading(true)
     try {
@@ -111,25 +113,30 @@ export function useRecycleBin() {
         RECYCLE_MAX_PAGE_SIZE
       )
       const page = await fetchPage(0, limit)
+      if (run !== generation.current) return
       loaded.current = page.items.length
       setItems(page.items)
       setTotal(page.total)
       setError(undefined)
     } catch (error) {
-      setError(errorMessage(error))
+      if (run === generation.current) setError(errorMessage(error))
     } finally {
-      loading.current = false
-      setIsLoading(false)
+      if (run === generation.current) {
+        loading.current = false
+        setIsLoading(false)
+      }
     }
   }, [fetchPage])
 
   const loadMore = useCallback(async () => {
     if (loading.current || (total !== undefined && loaded.current >= total))
       return
+    const run = generation.current
     loading.current = true
     setIsLoading(true)
     try {
       const page = await fetchPage(loaded.current, RECYCLE_PAGE_SIZE)
+      if (run !== generation.current) return
       setItems(previous => {
         const keys = new Set(previous.map(recycleKey))
         const next = [
@@ -142,10 +149,12 @@ export function useRecycleBin() {
       setTotal(page.total)
       setError(undefined)
     } catch (error) {
-      setError(errorMessage(error))
+      if (run === generation.current) setError(errorMessage(error))
     } finally {
-      loading.current = false
-      setIsLoading(false)
+      if (run === generation.current) {
+        loading.current = false
+        setIsLoading(false)
+      }
     }
   }, [fetchPage, total])
 

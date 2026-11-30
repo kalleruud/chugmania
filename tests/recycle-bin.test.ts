@@ -641,3 +641,33 @@ test('pages through deleted records newest first', async () => {
   ])
     await assert.rejects(() => AdminManager.onGetRecycleBin(admin, request))
 })
+
+test('permanently deletes a session that has date votes', async () => {
+  const admin = await login(createUser('recycle-vote-admin', 'admin'))
+  const voter = createUser('recycle-vote-voter')
+  const session = db
+    .insert(sessions)
+    .values({ name: 'Voted session', deletedAt: new Date() })
+    .returning()
+    .get()
+  db.insert(schema.sessionDateVotes)
+    .values({ session: session.id, user: voter.id, dates: [Date.now()] })
+    .run()
+  assertResponse(
+    await AdminManager.onMutateRecycleBin(admin, {
+      table: 'sessions',
+      id: session.id,
+      action: 'delete',
+    })
+  )
+  expect(
+    db.select().from(sessions).where(eq(sessions.id, session.id)).get()
+  ).toBeUndefined()
+  expect(
+    db
+      .select()
+      .from(schema.sessionDateVotes)
+      .where(eq(schema.sessionDateVotes.session, session.id))
+      .all()
+  ).toEqual([])
+})
