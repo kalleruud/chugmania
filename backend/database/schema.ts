@@ -59,6 +59,7 @@ export const tracks = sqliteTable('tracks', {
   platform: text().$type<Platform>(),
   uid: text().unique(),
   mapId: text('map_id'),
+  exchangeId: integer('exchange_id'),
   name: text().notNull(),
   nickname: text(),
   author: text(),

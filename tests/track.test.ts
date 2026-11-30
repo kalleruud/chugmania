@@ -3,6 +3,7 @@ import {
   getTrackName,
   MAX_TRACK_NICKNAME_LENGTH,
   trackAuthorUrl,
+  trackLinks,
   type Track,
 } from '@common/models/track'
 import { afterEach, describe, expect, mock, spyOn, test } from 'bun:test'
@@ -21,6 +22,7 @@ type Routes = Record<string, () => Response>
 const json = (body: unknown) => () => Response.json(body)
 
 const exchangeMap = {
+  MapId: 372390,
   MapUid: 'rIQJwKkx68wvx8CNoKbsGKpmY0g',
   OnlineMapId: 'b59b8cec-ae03-4173-bbc8-b0caf49a32bc',
   Name: 'CarCoaster',
@@ -85,6 +87,7 @@ describe('importing tracks from links', () => {
       environment: 'Stadium',
       uid: exchangeMap.MapUid,
       mapId: exchangeMap.OnlineMapId,
+      exchangeId: 372390,
       name: 'CarCoaster',
       author: 'TMesports',
       authorId: '133974',
@@ -100,6 +103,11 @@ describe('importing tracks from links', () => {
     expect(trackAuthorUrl(response.track)).toBe(
       'https://trackmania.exchange/usershow/133974'
     )
+    expect(trackLinks(response.track)).toEqual({
+      page: 'https://trackmania.exchange/mapshow/372390',
+      viewer: 'https://3d.gbx.tools/view/map?mx=TM2020&id=372390',
+      download: 'https://trackmania.exchange/mapgbx/372390',
+    })
     expect(broadcast).toHaveBeenLastCalledWith(
       'all_tracks',
       expect.arrayContaining([response.track])
@@ -128,6 +136,7 @@ describe('importing tracks from links', () => {
       .set({
         author: 'Kept author',
         authorId: null,
+        exchangeId: null,
         totalLaps: null,
         bronzeMedalMs: null,
       })
@@ -151,6 +160,7 @@ describe('importing tracks from links', () => {
       id: known.id,
       author: 'Kept author',
       authorId: null,
+      exchangeId: 372390,
       totalLaps: 6,
       bronzeMedalMs: 803000,
     })
@@ -233,6 +243,7 @@ describe('importing tracks from links', () => {
       name: 'Fall 2026 - 01',
       author: 'Nadeo',
       authorId: null,
+      exchangeId: null,
       authorMedalMs: 23001,
       bronzeMedalMs: 35000,
     })

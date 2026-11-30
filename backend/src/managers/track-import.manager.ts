@@ -82,6 +82,7 @@ function unsupported(): Error {
 }
 
 const FIELDS = [
+  'MapId',
   'MapUid',
   'OnlineMapId',
   'Name',
@@ -133,6 +134,7 @@ function toMetadata(map: unknown): TrackMetadata | undefined {
     environment: 'Stadium',
     uid,
     mapId: str(map.OnlineMapId),
+    exchangeId: num(map.MapId),
     name: stripFormatting(name),
     ...mapAuthor(map),
     mapType: mapType && `TrackMania\\${mapType}`,

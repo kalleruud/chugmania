@@ -62,6 +62,37 @@ export function trackAuthorUrl(
   return `https://trackmania.exchange/usershow/${id}`
 }
 
+export type TrackLinks = {
+  page: string
+  viewer: string
+  download: string
+}
+
+type TrackLinkFields = Pick<Track, 'game' | 'platform' | 'uid' | 'exchangeId'>
+
+export function trackLinks(track: TrackLinkFields): TrackLinks | undefined {
+  if (track.game === 'turbo' && track.uid) {
+    const platform = track.platform ?? 'pc'
+    const uid = encodeURIComponent(track.uid)
+    const viewer = new URLSearchParams({
+      mapuid: track.uid,
+      platform: platform.toUpperCase(),
+    })
+    return {
+      page: `https://players.turbo.trackmania.com/${platform}/maps/${uid}`,
+      viewer: `https://3d.gbx.tools/view/map?${viewer}`,
+      download: `https://tmturbo-prod-${platform}-maps.s3.eu-west-1.amazonaws.com/${uid}.Map.Gbx`,
+    }
+  }
+  if (track.game === 'next' && track.exchangeId)
+    return {
+      page: `https://trackmania.exchange/mapshow/${track.exchangeId}`,
+      viewer: `https://3d.gbx.tools/view/map?mx=TM2020&id=${track.exchangeId}`,
+      download: `https://trackmania.exchange/mapgbx/${track.exchangeId}`,
+    }
+  return undefined
+}
+
 export function sanitizeTrackName(name: string): string {
   return /^\d{1,2}$/.test(name) ? name.padStart(3, '0') : name
 }

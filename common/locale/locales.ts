@@ -576,6 +576,10 @@ const no = {
     otherEnvironment: 'Annet',
     receivedUpdate: 'Banene ble oppdatert',
     by: 'av',
+    links: {
+      viewer: 'Vis i 3D',
+      download: 'Last ned',
+    },
     nickname: {
       title: 'Kallenavn',
       add: 'Gi kallenavn',
