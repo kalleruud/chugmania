@@ -232,6 +232,13 @@ export default class RecycleBinSource {
     return relations
   }
 
+  static getSignature() {
+    const [{ count, sum }] = db.all<{ count: number; sum: number | null }>(
+      sql`select count(*) as "count", sum("deletedAt") as "sum" from (${deletedRows()})`
+    )
+    return `${count}:${sum ?? 0}`
+  }
+
   static getPage({ offset, limit }: RecyclePageRequest): RecyclePage {
     const rows = db.all<DeletedRow>(
       sql`select * from (${deletedRows()}) order by "deletedAt" desc, "table", "id" limit ${limit} offset ${offset}`

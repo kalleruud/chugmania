@@ -209,8 +209,6 @@ type SocketCallback<Ev extends keyof ClientToServerEvents> = (
   response: EventRes<Ev> | ErrorResponse
 ) => void
 
-const READ_ONLY_EVENTS = new Set<string>(['login', 'register', 'export_csv'])
-
 function setup<Ev extends keyof ClientToServerEvents>(
   s: TypedSocket,
   event: Ev,
@@ -226,17 +224,16 @@ function setup<Ev extends keyof ClientToServerEvents>(
         listener: (r: EventReq<Ev>, callback: SocketCallback<Ev>) => void
       ) => void
     }
-  ).on(event, (r, callback) =>
-    Promise.resolve(handler(s, r))
+  ).on(event, (r, callback) => {
+    const before = event.startsWith('get_')
+      ? undefined
+      : AdminManager.getRecycleSignature()
+    return Promise.resolve(handler(s, r))
       .then(async response => {
         callback(response)
         if (
-          response &&
-          typeof response === 'object' &&
-          'success' in response &&
-          response.success &&
-          !event.startsWith('get_') &&
-          !READ_ONLY_EVENTS.has(event)
+          before !== undefined &&
+          before !== AdminManager.getRecycleSignature()
         ) {
           for (const recipient of io.sockets.sockets.values()) {
             try {
@@ -253,5 +250,5 @@ function setup<Ev extends keyof ClientToServerEvents>(
         console.warn(message)
         callback({ success: false, message })
       })
-  )
+  })
 }

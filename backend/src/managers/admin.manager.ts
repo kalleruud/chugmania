@@ -37,6 +37,10 @@ export default class AdminManager {
     return { success: true, ...RecycleBinSource.getRecord(request) }
   }
 
+  static getRecycleSignature() {
+    return RecycleBinSource.getSignature()
+  }
+
   static async onGetRecycleBin(
     socket: TypedSocket,
     request: EventReq<'get_recycle_bin'>
