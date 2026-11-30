@@ -73,7 +73,7 @@ export default function TrackCard({
       <div className='flex min-w-0 flex-1 flex-col'>
         <div
           className={twMerge(
-            'flex min-w-0 items-baseline gap-2 font-kh-interface leading-tight font-black tracking-tighter tabular-nums',
+            'flex min-w-0 items-baseline gap-2 font-kh-interface leading-tight font-black tracking-tighter uppercase tabular-nums',
             nameClassName(compact, name)
           )}>
           <span className='shrink-0 text-primary'>#</span>
@@ -84,10 +84,10 @@ export default function TrackCard({
         {track.nickname && (
           <p
             className={twMerge(
-              'font-kh-interface text-lg font-bold tracking-tight [overflow-wrap:anywhere] text-muted-foreground tabular-nums',
+              'font-kh-interface text-lg font-bold tracking-tight [overflow-wrap:anywhere] text-muted-foreground uppercase tabular-nums',
               compact && 'text-sm'
             )}>
-            {'#' + track.name}
+            {'# ' + track.name}
           </p>
         )}
         {!compact && track.author && <TrackAuthor track={track} />}
