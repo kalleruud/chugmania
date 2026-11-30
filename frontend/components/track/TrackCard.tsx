@@ -87,7 +87,7 @@ export default function TrackCard({
               'font-kh-interface text-lg font-bold tracking-tight [overflow-wrap:anywhere] text-muted-foreground uppercase tabular-nums',
               compact && 'text-sm'
             )}>
-            {'# ' + track.name}
+            {'#\u2009' + track.name}
           </p>
         )}
         {!compact && track.author && <TrackAuthor track={track} />}
