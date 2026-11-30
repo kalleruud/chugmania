@@ -5,6 +5,7 @@ import CollectionValue from './CollectionValue'
 import DateValue from './DateValue'
 import EmptyValue from './EmptyValue'
 import JsonValue from './JsonValue'
+import LinkValue from './LinkValue'
 import NumberValue from './NumberValue'
 import StringValue from './StringValue'
 
@@ -12,15 +13,21 @@ export default function ObjectValue({
   value,
   fieldName = '',
   ancestors,
+  href,
+  links,
   expanded = false,
 }: Readonly<{
   value: unknown
   fieldName?: string
   ancestors: object[]
+  href?: string
+  links?: Record<string, string>
   expanded?: boolean
 }>) {
   if (value === null || value === undefined || value === '')
     return <EmptyValue value={value} />
+  if (href && typeof value === 'string')
+    return <LinkValue value={value} href={href} />
   if (value instanceof Date) {
     const date = DateTime.fromJSDate(value)
     if (date.isValid) return <DateValue value={date} />
@@ -56,6 +63,7 @@ export default function ObjectValue({
       <CollectionValue
         value={value}
         ancestors={ancestors}
+        links={links}
         expanded={expanded}
       />
     )

@@ -5,8 +5,14 @@ import ObjectValue from './ObjectValue'
 export default function CollectionValue({
   value,
   ancestors,
+  links,
   expanded = false,
-}: Readonly<{ value: object; ancestors: object[]; expanded?: boolean }>) {
+}: Readonly<{
+  value: object
+  ancestors: object[]
+  links?: Record<string, string>
+  expanded?: boolean
+}>) {
   const [open, setOpen] = useState(false)
   if (ancestors.includes(value))
     return (
@@ -26,7 +32,7 @@ export default function CollectionValue({
       {entries.map(([key, entry]) => (
         <div
           key={key}
-          className='grid min-w-0 gap-2 p-3 sm:grid-cols-[minmax(8rem,1fr)_minmax(0,3fr)] sm:gap-4'>
+          className='grid min-w-0 gap-1 px-4 py-2.5 sm:grid-cols-[minmax(8rem,1fr)_minmax(0,3fr)] sm:items-center sm:gap-4'>
           <dt
             title={key}
             className='text-xs font-medium tracking-wide break-words text-muted-foreground'>
@@ -36,6 +42,7 @@ export default function CollectionValue({
             <ObjectValue
               value={entry}
               fieldName={key}
+              href={links?.[key]}
               ancestors={[...ancestors, value]}
             />
           </dd>

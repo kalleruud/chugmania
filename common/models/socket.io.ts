@@ -15,7 +15,9 @@ import type {
   SwapMatchSeatsRequest,
 } from './match'
 import type {
-  RecycleItem,
+  RecyclePage,
+  RecyclePageRequest,
+  RecycleRecord,
   RecycleRecordRequest,
   RecycleRequest,
 } from './recycleBin'
@@ -90,15 +92,12 @@ export interface ClientToServerEvents {
   get_recycle_record: (
     request: RecycleRecordRequest,
     callback: (
-      response:
-        { success: true; record: Record<string, unknown> } | ErrorResponse
+      response: ({ success: true } & RecycleRecord) | ErrorResponse
     ) => void
   ) => void
   get_recycle_bin: (
-    request: undefined,
-    callback: (
-      r: { success: true; items: RecycleItem[] } | ErrorResponse
-    ) => void
+    request: RecyclePageRequest,
+    callback: (r: ({ success: true } & RecyclePage) | ErrorResponse) => void
   ) => void
   mutate_recycle_bin: (
     request: RecycleRequest,

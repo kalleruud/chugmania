@@ -40,7 +40,6 @@ const no = {
     } as Record<Game, string>,
   },
   objectViewer: {
-    notSet: 'Ikke satt',
     yes: 'Ja',
     no: 'Nei',
     circular: 'Sirkulær referanse',
@@ -62,16 +61,20 @@ const no = {
     importExport: 'Import/eksport',
     recycleBin: {
       title: 'Papirkurv',
-      details: 'Vis alle felt',
-      detailsDescription: 'Alle lagrede felt for denne slettede posten.',
+      count: (count: number) =>
+        `${count} ${count === 1 ? 'slettet post' : 'slettede poster'}`,
+      empty: 'Papirkurven er tom',
+      emptyDescription: 'Poster som slettes havner her.',
+      details: 'Vis detaljer',
       updated: 'Papirkurven er oppdatert',
       retry: 'Prøv igjen',
       deleted: 'Slettet',
       restore: 'Gjenopprett',
       delete: 'Slett permanent',
-      confirm: 'Bekreft sletting',
+      deleteTitle: 'Slette permanent?',
+      deleteDescription: (title: string) =>
+        `«${title}» slettes for godt. Dette kan ikke angres.`,
       cancel: 'Avbryt',
-      warning: 'Dette kan ikke angres.',
       restored: 'Posten er gjenopprettet',
       removed: 'Posten er permanent slettet',
       missing: 'Fant ikke den slettede posten',

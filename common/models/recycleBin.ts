@@ -1,9 +1,4 @@
 import { isRecord } from '../utils/utils'
-import type { Match } from './match'
-import type { SessionWithSignups } from './session'
-import type { TimeEntry } from './timeEntry'
-import type { Track } from './track'
-import type { UserInfo } from './user'
 
 export const recycleTables: RecycleTable[] = [
   'users',
@@ -38,21 +33,31 @@ export type RecycleTable =
   | 'webhookCaptures'
   | 'webhookEvents'
 
-type Entity =
-  | { table: 'users'; record: UserInfo }
-  | { table: 'tracks'; record: Track }
-  | { table: 'sessions'; record: SessionWithSignups }
-  | { table: 'timeEntries'; record: TimeEntry }
-  | { table: 'matches'; record: Match }
-  | {
-      table: Exclude<
-        RecycleTable,
-        'users' | 'tracks' | 'sessions' | 'timeEntries' | 'matches'
-      >
-      record: { id: string; label: string }
-    }
+export const RECYCLE_PAGE_SIZE = 50
+export const RECYCLE_MAX_PAGE_SIZE = 200
 
-export type RecycleItem = Entity & { id: string; deletedAt: Date }
+export type RecycleItem = {
+  table: RecycleTable
+  id: string
+  title: string
+  deletedAt: Date
+}
+
+export type RecyclePage = {
+  items: RecycleItem[]
+  total: number
+}
+
+export type RecycleRecord = {
+  record: Record<string, unknown>
+  relations: Record<string, RecycleTable>
+}
+
+export type RecyclePageRequest = {
+  offset: number
+  limit: number
+}
+
 export type RecycleRequest = {
   table: RecycleTable
   id: string
@@ -60,6 +65,19 @@ export type RecycleRequest = {
 }
 
 export type RecycleRecordRequest = Pick<RecycleRequest, 'table' | 'id'>
+
+export function isRecyclePageRequest(
+  value: unknown
+): value is RecyclePageRequest {
+  return (
+    isRecord(value) &&
+    Number.isInteger(value.offset) &&
+    Number.isInteger(value.limit) &&
+    Number(value.offset) >= 0 &&
+    Number(value.limit) > 0 &&
+    Number(value.limit) <= RECYCLE_MAX_PAGE_SIZE
+  )
+}
 
 export function isRecycleRecordRequest(
   value: unknown

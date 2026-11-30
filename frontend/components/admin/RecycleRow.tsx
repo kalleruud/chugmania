@@ -1,126 +1,73 @@
-import type { BaseRowProps } from '@/components/row/RowProps'
+import RelativeDate from '@/components/RelativeDate'
 import { Button } from '@/components/ui/button'
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog'
-import { useConnection } from '@/contexts/ConnectionContext'
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@/components/ui/tooltip'
 import loc from '@common/locale/locales'
-import type { RecycleItem, RecycleRequest } from '@common/models/recycleBin'
-import { DEFAULT_LOCALE, DEFAULT_ZONE } from '@common/utils/date'
-import { DateTime } from 'luxon'
-import { useState } from 'react'
-import { toast } from 'sonner'
-import RecycleRecordDetails from './RecycleRecordDetails'
+import type { RecycleItem } from '@common/models/recycleBin'
+import { RotateCcw, Trash2 } from 'lucide-react'
+import RecycleDeleteButton from './RecycleDeleteButton'
+import RecycleIcon from './RecycleIcon'
+
+type RecycleRowProps = {
+  item: RecycleItem
+  pending: boolean
+  onOpen: () => void
+  onRestore: () => void
+  onRemove: () => void
+}
 
 export default function RecycleRow({
   item,
-  children,
-}: Readonly<BaseRowProps<RecycleItem>>) {
-  const { socket } = useConnection()
-  const [detailsOpen, setDetailsOpen] = useState(false)
-  const [pending, setPending] = useState(false)
-  const [confirmDelete, setConfirmDelete] = useState(false)
-  async function mutate(action: RecycleRequest['action']) {
-    setPending(true)
-    try {
-      const response = await socket.emitWithAck('mutate_recycle_bin', {
-        table: item.table,
-        id: item.id,
-        action,
-      })
-      if (!response.success) throw new Error(response.message)
-      toast.success(
-        action === 'restore'
-          ? loc.no.admin.recycleBin.restored
-          : loc.no.admin.recycleBin.removed
-      )
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : String(error))
-    } finally {
-      setPending(false)
-      setConfirmDelete(false)
-    }
-  }
-  const date = DateTime.fromJSDate(item.deletedAt)
-    .setZone(DEFAULT_ZONE)
-    .setLocale(DEFAULT_LOCALE)
-    .toLocaleString(DateTime.DATETIME_MED)
+  pending,
+  onOpen,
+  onRestore,
+  onRemove,
+}: Readonly<RecycleRowProps>) {
   return (
-    <article className='relative rounded-sm border bg-background-secondary p-2'>
-      <Dialog open={detailsOpen} onOpenChange={setDetailsOpen}>
-        <DialogTrigger asChild>
-          <button
-            type='button'
-            className='absolute inset-0 z-0 cursor-pointer rounded-sm transition-colors hover:bg-accent/30 focus-visible:outline-2 focus-visible:outline-ring'
-            aria-label={`${loc.no.admin.recycleBin.details}: ${loc.no.admin.tables[item.table]}`}
-            aria-haspopup='dialog'
-          />
-        </DialogTrigger>
-        <DialogContent className='max-h-[85dvh] overflow-y-auto sm:max-w-3xl'>
-          <DialogHeader>
-            <DialogTitle>{loc.no.admin.tables[item.table]}</DialogTitle>
-            <DialogDescription>
-              {loc.no.admin.recycleBin.detailsDescription}
-            </DialogDescription>
-          </DialogHeader>
-          {detailsOpen && (
-            <RecycleRecordDetails
-              key={`${item.table}:${item.id}`}
-              table={item.table}
-              id={item.id}
-            />
-          )}
-        </DialogContent>
-      </Dialog>
-      <div className='pointer-events-none relative'>{children}</div>
-      <div className='flex flex-wrap items-center justify-between gap-2 p-2'>
-        <span className='pointer-events-none relative text-sm text-muted-foreground'>
-          {loc.no.admin.recycleBin.deleted}{' '}
-          <time dateTime={item.deletedAt.toISOString()}>{date}</time>
+    <div className='group/row flex h-full items-center gap-1 rounded-lg pr-1 transition-colors hover:bg-accent/40 has-[button:disabled]:opacity-60'>
+      <button
+        type='button'
+        onClick={onOpen}
+        aria-label={`${loc.no.admin.recycleBin.details}: ${item.title}`}
+        className='flex h-full min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-lg px-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/50'>
+        <RecycleIcon table={item.table} />
+        <span className='flex min-w-0 flex-1 flex-col gap-0.5'>
+          <span className='truncate text-sm font-medium'>{item.title}</span>
+          <span className='truncate font-code text-xs text-muted-foreground'>
+            {item.table}
+          </span>
         </span>
-        <div className='relative z-10 flex flex-wrap gap-2'>
+      </button>
+      <RelativeDate
+        date={item.deletedAt}
+        className='mr-1 shrink-0 text-xs text-muted-foreground'
+      />
+      <Tooltip>
+        <TooltipTrigger asChild>
           <Button
-            size='sm'
-            variant='outline'
+            variant='ghost'
+            size='icon-sm'
             disabled={pending}
-            onClick={() => mutate('restore')}>
-            {loc.no.admin.recycleBin.restore}
+            aria-label={loc.no.admin.recycleBin.restore}
+            onClick={onRestore}>
+            <RotateCcw />
           </Button>
-          {!confirmDelete && (
-            <Button
-              size='sm'
-              variant='destructive'
-              disabled={pending}
-              onClick={() => setConfirmDelete(true)}>
-              {loc.no.admin.recycleBin.delete}
-            </Button>
-          )}
-          {confirmDelete && (
-            <>
-              <span className='text-sm'>{loc.no.admin.recycleBin.warning}</span>
-              <Button
-                size='sm'
-                variant='destructive'
-                disabled={pending}
-                onClick={() => mutate('delete')}>
-                {loc.no.admin.recycleBin.confirm}
-              </Button>
-              <Button
-                size='sm'
-                variant='outline'
-                disabled={pending}
-                onClick={() => setConfirmDelete(false)}>
-                {loc.no.admin.recycleBin.cancel}
-              </Button>
-            </>
-          )}
-        </div>
-      </div>
-    </article>
+        </TooltipTrigger>
+        <TooltipContent>{loc.no.admin.recycleBin.restore}</TooltipContent>
+      </Tooltip>
+      <RecycleDeleteButton item={item} onConfirm={onRemove}>
+        <Button
+          variant='ghost'
+          size='icon-sm'
+          disabled={pending}
+          aria-label={loc.no.admin.recycleBin.delete}
+          className='text-muted-foreground hover:bg-destructive/15 hover:text-destructive'>
+          <Trash2 />
+        </Button>
+      </RecycleDeleteButton>
+    </div>
   )
 }

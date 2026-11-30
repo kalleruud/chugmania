@@ -5,6 +5,7 @@ import {
   type ExportCsvRequest,
 } from '@common/models/importCsv'
 import {
+  isRecyclePageRequest,
   isRecycleRecordRequest,
   isRecycleRequest,
 } from '@common/models/recycleBin'
@@ -33,14 +34,19 @@ export default class AdminManager {
       throw new Error(
         loc.no.error.messages.invalid_request('RecycleRecordRequest')
       )
-    return { success: true, record: RecycleBinSource.getRecord(request) }
+    return { success: true, ...RecycleBinSource.getRecord(request) }
   }
 
   static async onGetRecycleBin(
-    socket: TypedSocket
+    socket: TypedSocket,
+    request: EventReq<'get_recycle_bin'>
   ): Promise<EventRes<'get_recycle_bin'>> {
     await AuthManager.checkAuth(socket, ['admin'])
-    return { success: true, items: RecycleBinSource.getItems() }
+    if (!isRecyclePageRequest(request))
+      throw new Error(
+        loc.no.error.messages.invalid_request('RecyclePageRequest')
+      )
+    return { success: true, ...RecycleBinSource.getPage(request) }
   }
 
   static async onMutateRecycleBin(

@@ -167,6 +167,8 @@
 }
 
 @theme {
+  --font-code:
+    ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
   --color-primary-background: oklch(21.098% 15% 28.698);
   --color-secondary: oklch(41.098% 0.16466 28.698);
 

@@ -1,11 +1,17 @@
 import loc from '@common/locale/locales'
-import type {
-  RecycleItem,
-  RecycleRecordRequest,
-  RecycleRequest,
-  RecycleTable,
+import {
+  recycleTables,
+  type RecycleItem,
+  type RecyclePage,
+  type RecyclePageRequest,
+  type RecycleRecord,
+  type RecycleRecordRequest,
+  type RecycleRequest,
+  type RecycleTable,
 } from '@common/models/recycleBin'
-import { and, eq, inArray, isNotNull, sql } from 'drizzle-orm'
+import { getTrackName } from '@common/models/track'
+import { formatTime } from '@common/utils/time'
+import { and, eq, getTableColumns, inArray, isNotNull, sql } from 'drizzle-orm'
 import { getTableConfig } from 'drizzle-orm/sqlite-core'
 import db from '../database'
 import * as schema from '../schema'
@@ -13,8 +19,189 @@ import TransactionSource from './transaction.source'
 
 const tables = { ...schema }
 
+type DeletedRow = { table: RecycleTable; id: string; deletedAt: number }
+
+function deletedRows() {
+  return sql.join(
+    recycleTables.map(name => {
+      const table = tables[name]
+      return sql`select ${name} as "table", ${table.id} as "id", ${table.deletedAt} as "deletedAt" from ${table} where ${table.deletedAt} is not null`
+    }),
+    sql` union all `
+  )
+}
+
+function userName(id: string | null | undefined) {
+  if (!id) return undefined
+  const user = db
+    .select()
+    .from(tables.users)
+    .where(eq(tables.users.id, id))
+    .get()
+  if (!user) return undefined
+  return [user.firstName, user.lastName].filter(Boolean).join(' ')
+}
+
+function trackName(id: string | null | undefined) {
+  if (!id) return undefined
+  const track = db
+    .select()
+    .from(tables.tracks)
+    .where(eq(tables.tracks.id, id))
+    .get()
+  return track ? `#${getTrackName(track)}` : undefined
+}
+
+function sessionName(id: string | null | undefined) {
+  if (!id) return undefined
+  return db
+    .select({ name: tables.sessions.name })
+    .from(tables.sessions)
+    .where(eq(tables.sessions.id, id))
+    .get()?.name
+}
+
+function tournamentName(id: string) {
+  const tournament = db
+    .select({ session: tables.tournaments.session })
+    .from(tables.tournaments)
+    .where(eq(tables.tournaments.id, id))
+    .get()
+  return sessionName(tournament?.session)
+}
+
+function duration(ms: number | null | undefined) {
+  return ms === null || ms === undefined ? undefined : formatTime(ms, true)
+}
+
+function titleParts(table: RecycleTable, id: string): (string | undefined)[] {
+  switch (table) {
+    case 'users':
+      return [userName(id)]
+    case 'tracks':
+      return [trackName(id)]
+    case 'sessions':
+      return [sessionName(id)]
+    case 'timeEntries': {
+      const entry = db
+        .select()
+        .from(tables.timeEntries)
+        .where(eq(tables.timeEntries.id, id))
+        .get()
+      if (!entry) return []
+      const result = [
+        trackName(entry.track),
+        duration(entry.duration) ?? entry.status,
+      ]
+      const user = userName(entry.user)
+      if (user) return [user, ...result]
+      return [...result, sessionName(entry.session)]
+    }
+    case 'matches': {
+      const match = db
+        .select()
+        .from(tables.matches)
+        .where(eq(tables.matches.id, id))
+        .get()
+      if (!match) return []
+      const players = [userName(match.user1), userName(match.user2)]
+        .filter(Boolean)
+        .join(' vs ')
+      return [players, trackName(match.track)]
+    }
+    case 'sessionSignups': {
+      const signup = db
+        .select()
+        .from(tables.sessionSignups)
+        .where(eq(tables.sessionSignups.id, id))
+        .get()
+      return [userName(signup?.user), sessionName(signup?.session)]
+    }
+    case 'tournaments': {
+      const tournament = db
+        .select()
+        .from(tables.tournaments)
+        .where(eq(tables.tournaments.id, id))
+        .get()
+      return [sessionName(tournament?.session)]
+    }
+    case 'tournamentStages': {
+      const stage = db
+        .select()
+        .from(tables.tournamentStages)
+        .where(eq(tables.tournamentStages.id, id))
+        .get()
+      if (!stage) return []
+      return [tournamentName(stage.tournament), stage.stage]
+    }
+    case 'tournamentGroups': {
+      const group = db
+        .select()
+        .from(tables.tournamentGroups)
+        .where(eq(tables.tournamentGroups.id, id))
+        .get()
+      if (!group) return []
+      return [tournamentName(group.tournament), group.name]
+    }
+    case 'tournamentPlayers': {
+      const player = db
+        .select()
+        .from(tables.tournamentPlayers)
+        .where(eq(tables.tournamentPlayers.id, id))
+        .get()
+      if (!player) return []
+      return [userName(player.user), tournamentName(player.tournament)]
+    }
+    case 'tournamentMatches': {
+      const match = db
+        .select()
+        .from(tables.tournamentMatches)
+        .where(eq(tables.tournamentMatches.id, id))
+        .get()
+      if (!match) return []
+      return [
+        tournamentName(match.tournament),
+        `${match.bracket} ${match.round}.${match.order}`,
+      ]
+    }
+    case 'tournamentMatchSlots': {
+      const slot = db
+        .select()
+        .from(tables.tournamentMatchSlots)
+        .where(eq(tables.tournamentMatchSlots.id, id))
+        .get()
+      if (!slot) return []
+      const holder =
+        slot.kind === 'player' ? userName(slot.slotHolderId) : slot.kind
+      return [holder, `#${slot.position}`]
+    }
+    case 'webhookCaptures': {
+      const capture = db
+        .select()
+        .from(tables.webhookCaptures)
+        .where(eq(tables.webhookCaptures.id, id))
+        .get()
+      if (!capture) return []
+      return [sessionName(capture.session), capture.gameId]
+    }
+    case 'webhookEvents': {
+      const event = db
+        .select()
+        .from(tables.webhookEvents)
+        .where(eq(tables.webhookEvents.id, id))
+        .get()
+      if (!event) return []
+      return [event.type, `#${event.sequence}`]
+    }
+  }
+}
+
+function getTitle(table: RecycleTable, id: string) {
+  return titleParts(table, id).filter(Boolean).join(' · ') || id
+}
+
 export default class RecycleBinSource {
-  static getRecord(request: RecycleRecordRequest): Record<string, unknown> {
+  static getRecord(request: RecycleRecordRequest): RecycleRecord {
     const table = tables[request.table]
     const record = db
       .select()
@@ -24,124 +211,41 @@ export default class RecycleBinSource {
     if (!record) throw new Error(loc.no.admin.recycleBin.missing)
     const details: Record<string, unknown> = { ...record }
     delete details.passwordHash
-    return details
+    return { record: details, relations: RecycleBinSource.relations(request) }
   }
 
-  static getItems(): RecycleItem[] {
-    const items: RecycleItem[] = []
-    for (const record of db
-      .select()
-      .from(tables.users)
-      .where(isNotNull(tables.users.deletedAt))
-      .all()) {
-      if (record.deletedAt)
-        items.push({
-          table: 'users',
-          id: record.id,
-          deletedAt: record.deletedAt,
-          record: { ...record, passwordHash: undefined },
-        })
+  private static relations({ table: name }: RecycleRecordRequest) {
+    const table = tables[name]
+    const columns = Object.entries(getTableColumns(table))
+    const relations: Record<string, RecycleTable> = {}
+    for (const fk of getTableConfig(table).foreignKeys) {
+      const reference = fk.reference()
+      if (reference.columns.length !== 1) continue
+      const field = columns.find(
+        ([, column]) => column === reference.columns[0]
+      )?.[0]
+      const target = recycleTables.find(
+        candidate => tables[candidate] === reference.foreignTable
+      )
+      if (field && target) relations[field] = target
     }
-    for (const record of db
-      .select()
-      .from(tables.tracks)
-      .where(isNotNull(tables.tracks.deletedAt))
-      .all()) {
-      if (record.deletedAt)
-        items.push({
-          table: 'tracks',
-          id: record.id,
-          deletedAt: record.deletedAt,
-          record,
-        })
-    }
-    for (const record of db
-      .select()
-      .from(tables.sessions)
-      .where(isNotNull(tables.sessions.deletedAt))
-      .all()) {
-      if (record.deletedAt)
-        items.push({
-          table: 'sessions',
-          id: record.id,
-          deletedAt: record.deletedAt,
-          record: { ...record, signups: [], dateVotes: [] },
-        })
-    }
-    for (const record of db
-      .select()
-      .from(tables.timeEntries)
-      .where(isNotNull(tables.timeEntries.deletedAt))
-      .all()) {
-      if (record.deletedAt)
-        items.push({
-          table: 'timeEntries',
-          id: record.id,
-          deletedAt: record.deletedAt,
-          record,
-        })
-    }
-    for (const record of db
-      .select()
-      .from(tables.matches)
-      .where(isNotNull(tables.matches.deletedAt))
-      .all()) {
-      if (record.deletedAt)
-        items.push({
-          table: 'matches',
-          id: record.id,
-          deletedAt: record.deletedAt,
-          record,
-        })
-    }
-    const otherTables = {
-      sessionSignups: tables.sessionSignups,
-      tournaments: tables.tournaments,
-      tournamentStages: tables.tournamentStages,
-      tournamentGroups: tables.tournamentGroups,
-      tournamentPlayers: tables.tournamentPlayers,
-      tournamentMatches: tables.tournamentMatches,
-      tournamentMatchSlots: tables.tournamentMatchSlots,
-      webhookCaptures: tables.webhookCaptures,
-      webhookEvents: tables.webhookEvents,
-    }
-    for (const [name, table] of Object.entries(otherTables)) {
-      for (const record of db
-        .select()
-        .from(table)
-        .where(isNotNull(table.deletedAt))
-        .all()) {
-        if (record.deletedAt) {
-          let label = record.id
-          if ('name' in record) label = record.name
-          else if ('gameId' in record) label = record.gameId
-          else if ('eventId' in record)
-            label = `${record.type}: ${record.eventId}`
-          else if ('stage' in record) label = record.stage
-          else if ('kind' in record)
-            label = `${record.kind}: ${record.slotHolderId}`
-          else if ('user' in record) {
-            const user = db
-              .select()
-              .from(tables.users)
-              .where(eq(tables.users.id, record.user))
-              .get()
-            if (user)
-              label = [user.firstName, user.lastName].filter(Boolean).join(' ')
-          }
-          if ('session' in record) {
-            const session = db
-              .select()
-              .from(tables.sessions)
-              .where(eq(tables.sessions.id, record.session))
-              .get()
-            if (session) label = `${session.name} · ${label}`
-          }
-          items.push(makeOtherItem(name, record.id, record.deletedAt, label))
-        }
-      }
-    }
-    return items.sort((a, b) => b.deletedAt.getTime() - a.deletedAt.getTime())
+    return relations
+  }
+
+  static getPage({ offset, limit }: RecyclePageRequest): RecyclePage {
+    const rows = db.all<DeletedRow>(
+      sql`select * from (${deletedRows()}) order by "deletedAt" desc, "table", "id" limit ${limit} offset ${offset}`
+    )
+    const [{ total }] = db.all<{ total: number }>(
+      sql`select count(*) as "total" from (${deletedRows()})`
+    )
+    const items: RecycleItem[] = rows.map(row => ({
+      table: row.table,
+      id: row.id,
+      title: getTitle(row.table, row.id),
+      deletedAt: new Date(row.deletedAt),
+    }))
+    return { items, total }
   }
 
   static mutate(request: RecycleRequest, reconcile: () => void) {
@@ -285,29 +389,6 @@ export default class RecycleBinSource {
     }
   }
 }
-
-function makeOtherItem(
-  table: string,
-  id: string,
-  deletedAt: Date,
-  label: string
-): RecycleItem {
-  switch (table) {
-    case 'sessionSignups':
-    case 'tournaments':
-    case 'tournamentStages':
-    case 'tournamentGroups':
-    case 'tournamentPlayers':
-    case 'tournamentMatches':
-    case 'tournamentMatchSlots':
-    case 'webhookCaptures':
-    case 'webhookEvents':
-      return { table, id, deletedAt, record: { id, label } }
-    default:
-      throw new Error('Unknown recycle table')
-  }
-}
-
 function slotParent(
   kind: typeof tables.tournamentMatchSlots.$inferSelect.kind
 ) {

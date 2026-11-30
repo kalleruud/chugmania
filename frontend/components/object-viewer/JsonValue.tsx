@@ -4,7 +4,7 @@ export default function JsonValue({ value }: Readonly<{ value: object }>) {
   const formatted = JSON.stringify(value, null, 2)
   return (
     <details className='min-w-0 rounded-md border bg-background'>
-      <summary className='cursor-pointer px-3 py-2 font-mono text-xs text-muted-foreground'>
+      <summary className='cursor-pointer px-3 py-2 font-code text-xs text-muted-foreground'>
         JSON
       </summary>
       <div className='flex justify-end border-t px-2 pt-1'>

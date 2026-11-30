@@ -1,5 +1,8 @@
 import ObjectValue from './ObjectValue'
 
-export default function ObjectViewer({ value }: Readonly<{ value: unknown }>) {
-  return <ObjectValue value={value} ancestors={[]} expanded />
+export default function ObjectViewer({
+  value,
+  links,
+}: Readonly<{ value: unknown; links?: Record<string, string> }>) {
+  return <ObjectValue value={value} ancestors={[]} links={links} expanded />
 }

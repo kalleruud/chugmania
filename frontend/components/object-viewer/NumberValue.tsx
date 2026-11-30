@@ -9,7 +9,7 @@ export default function NumberValue({
   value,
 }: Readonly<{ value: number | bigint }>) {
   return (
-    <span className='font-mono break-all tabular-nums'>
+    <span className='font-code break-all tabular-nums'>
       {typeof value === 'bigint'
         ? integerFormatter.format(value)
         : formatter.format(value)}

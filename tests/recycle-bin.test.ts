@@ -2,7 +2,9 @@ import AdminManager from '@backend/src/managers/admin.manager'
 import {
   isRecycleRecordRequest,
   isRecycleRequest,
+  RECYCLE_MAX_PAGE_SIZE,
   recycleTables,
+  type RecycleItem,
 } from '@common/models/recycleBin'
 import { describe, expect, test } from 'bun:test'
 import { eq } from 'drizzle-orm'
@@ -17,6 +19,21 @@ import {
 import { db } from './setup'
 import { assertResponse, createTracks, createUser, login } from './utils'
 
+type Socket = Awaited<ReturnType<typeof login>>
+
+async function getAllItems(admin: Socket) {
+  const items: RecycleItem[] = []
+  for (;;) {
+    const response = await AdminManager.onGetRecycleBin(admin, {
+      offset: items.length,
+      limit: RECYCLE_MAX_PAGE_SIZE,
+    })
+    assertResponse(response)
+    items.push(...response.items)
+    if (items.length >= response.total) return items
+  }
+}
+
 describe('Admin recycle bin', () => {
   test('lists deleted entities without password hashes and restores them', async () => {
     const admin = await login(createUser('recycle-admin', 'admin'))
@@ -25,14 +42,15 @@ describe('Admin recycle bin', () => {
     const deletedAt = new Date('2026-01-02T12:00:00Z')
     db.update(users).set({ deletedAt }).where(eq(users.id, user.id)).run()
     db.update(tracks).set({ deletedAt }).where(eq(tracks.id, track.id)).run()
-    const response = await AdminManager.onGetRecycleBin(admin)
-    assertResponse(response)
-    const item = response.items.find(item => item.id === user.id)
+    const items = await getAllItems(admin)
+    const item = items.find(item => item.id === user.id)
     assert(item?.table === 'users')
     expect(item.deletedAt).toEqual(deletedAt)
-    expect(item.record.passwordHash).toBeUndefined()
-    expect(JSON.stringify(item)).not.toContain('passwordHash')
-    expect(response.items.some(item => item.id === track.id)).toBe(true)
+    expect(item.title).toBe(user.firstName)
+    expect(JSON.stringify(items)).not.toContain('passwordHash')
+    expect(items.find(item => item.id === track.id)?.title).toBe(
+      `#${track.name}`
+    )
     assertResponse(
       await AdminManager.onMutateRecycleBin(admin, {
         table: 'users',
@@ -43,9 +61,8 @@ describe('Admin recycle bin', () => {
     expect(
       db.select().from(users).where(eq(users.id, user.id)).get()?.deletedAt
     ).toBeNull()
-    const after = await AdminManager.onGetRecycleBin(admin)
-    assertResponse(after)
-    expect(after.items.some(item => item.id === user.id)).toBe(false)
+    const after = await getAllItems(admin)
+    expect(after.some(item => item.id === user.id)).toBe(false)
     assertResponse(
       await AdminManager.onMutateRecycleBin(admin, {
         table: 'tracks',
@@ -60,7 +77,9 @@ describe('Admin recycle bin', () => {
 
   test('rejects non-admins, invalid requests, and operations on active or missing records', async () => {
     const socket = await login(createUser('recycle-permissions'))
-    await assert.rejects(() => AdminManager.onGetRecycleBin(socket))
+    await assert.rejects(() =>
+      AdminManager.onGetRecycleBin(socket, { offset: 0, limit: 10 })
+    )
     await assert.rejects(() =>
       AdminManager.onMutateRecycleBin(socket, {
         table: 'users',
@@ -255,12 +274,11 @@ test('recycle bin includes every soft-deletable table without webhook payloads',
       deletedAt,
     })
     .run()
-  const response = await AdminManager.onGetRecycleBin(admin)
-  assertResponse(response)
-  expect([...new Set(response.items.map(item => item.table))].sort()).toEqual(
+  const items = await getAllItems(admin)
+  expect([...new Set(items.map(item => item.table))].sort()).toEqual(
     [...recycleTables].sort()
   )
-  expect(JSON.stringify(response)).not.toContain('private-webhook-sentinel')
+  expect(JSON.stringify(items)).not.toContain('private-webhook-sentinel')
   db.insert(schema.tournaments).values({ session: session.id }).run()
   db.update(sessions)
     .set({ deletedAt: null })
@@ -571,6 +589,10 @@ test('record details expose complete deleted records only to admins and never in
   assertResponse(signupDetails)
   expect(signupDetails.record.response).toBe('maybe')
   expect(signupDetails.record.session).toBe(session.id)
+  expect(signupDetails.relations).toEqual({
+    session: 'sessions',
+    user: 'users',
+  })
   await assert.rejects(() =>
     AdminManager.onGetRecycleRecord(regular, { table: 'users', id: deleted.id })
   )
@@ -582,4 +604,40 @@ test('record details expose complete deleted records only to admins and never in
   )
   const invalid: unknown = { table: '__proto__', id: 'invalid' }
   expect(isRecycleRecordRequest(invalid)).toBe(false)
+})
+
+test('pages through deleted records newest first', async () => {
+  const admin = await login(createUser('recycle-page-admin', 'admin'))
+  const deleted = ['recycle-page-a', 'recycle-page-b', 'recycle-page-c'].map(
+    (name, index) => {
+      const user = createUser(name)
+      db.update(users)
+        .set({ deletedAt: new Date(Date.UTC(2100, 0, 3 - index)) })
+        .where(eq(users.id, user.id))
+        .run()
+      return user
+    }
+  )
+  const first = await AdminManager.onGetRecycleBin(admin, {
+    offset: 0,
+    limit: 2,
+  })
+  assertResponse(first)
+  const second = await AdminManager.onGetRecycleBin(admin, {
+    offset: 2,
+    limit: 1,
+  })
+  assertResponse(second)
+  expect(first.total).toBe(second.total)
+  expect([...first.items, ...second.items].map(item => item.id)).toEqual(
+    deleted.map(user => user.id)
+  )
+  expect(first.items[0].title).toBe(deleted[0].firstName)
+  for (const request of [
+    { offset: -1, limit: 10 },
+    { offset: 0, limit: 0 },
+    { offset: 0, limit: RECYCLE_MAX_PAGE_SIZE + 1 },
+    { offset: 0.5, limit: 10 },
+  ])
+    await assert.rejects(() => AdminManager.onGetRecycleBin(admin, request))
 })

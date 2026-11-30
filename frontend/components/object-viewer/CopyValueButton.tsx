@@ -19,7 +19,7 @@ export default function CopyValueButton({
       type='button'
       variant='ghost'
       size='icon-sm'
-      className='shrink-0 text-muted-foreground'
+      className='size-7 shrink-0 text-muted-foreground'
       aria-label={loc.no.objectViewer.copy}
       onClick={copy}>
       <Copy />
