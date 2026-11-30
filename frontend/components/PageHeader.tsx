@@ -8,6 +8,7 @@ type PageHeaderProps = {
   description?: string | null
   to?: string
   Icon?: (typeof HeroIcons)[keyof typeof HeroIcons]
+  icon?: ReactNode
   iconClassName?: string
 } & ComponentProps<'div'>
 
@@ -15,6 +16,7 @@ export function PageHeader({
   title,
   description,
   Icon,
+  icon,
   to,
   className,
   iconClassName,
@@ -24,6 +26,7 @@ export function PageHeader({
     <div className='flex items-center justify-between'>
       <div className='flex flex-col' {...props}>
         <div className='flex items-center gap-2'>
+          {icon}
           {Icon && (
             <Icon className={twMerge('size-6 text-primary', iconClassName)} />
           )}
@@ -61,7 +64,7 @@ export function PageSubheader({
   icon,
   className,
   ...props
-}: Readonly<Omit<PageHeaderProps, 'Icon'> & { icon?: ReactNode }>) {
+}: Readonly<Omit<PageHeaderProps, 'Icon'>>) {
   return (
     <div
       className={twMerge(

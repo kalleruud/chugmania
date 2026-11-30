@@ -55,8 +55,8 @@ export default function TrackPage() {
           </BreadcrumbItem>
           <BreadcrumbSeparator />
           <BreadcrumbItem className='max-w-full min-w-0'>
-            <BreadcrumbPage className='[overflow-wrap:anywhere]'>
-              {'#' + getTrackName(track)}
+            <BreadcrumbPage className='[overflow-wrap:anywhere] uppercase'>
+              {'# ' + getTrackName(track)}
             </BreadcrumbPage>
           </BreadcrumbItem>
         </BreadcrumbList>

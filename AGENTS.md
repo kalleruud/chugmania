@@ -22,7 +22,7 @@
 
 ## UI Changes
 
-- Whenever a request adds, changes, or mocks up UI, follow [.agents/skills/ui-preview/SKILL.md](.agents/skills/ui-preview/SKILL.md): show screenshots of the running dev app in chat, and add before/after screenshots to UI issues and PRs.
+- Whenever a request adds, changes, or mocks up UI, follow [.agents/skills/ui-preview/SKILL.md](.agents/skills/ui-preview/SKILL.md): show screenshots of the running dev app in chat, and add them to UI issues and PRs. Show only the result after the change, never before screenshots.
 
 ## Writing Tests
 
