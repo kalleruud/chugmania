@@ -1,6 +1,7 @@
-import type { CreateTrack, Track } from '@common/models/track'
+import type { CreateTrack, Game, Track } from '@common/models/track'
 import { isRecord } from '@common/utils/utils'
 import { DateTime } from 'luxon'
+import type { TrackLevel } from '../../database/schema'
 import MatchSource from '../../database/sources/match.source'
 import SessionSource from '../../database/sources/session.source'
 import TimeEntrySource from '../../database/sources/timeEntry.source'
@@ -35,18 +36,22 @@ export class WebhookError extends Error {
   }
 }
 
-function trackLevelFromWebhook(level: unknown) {
-  switch (level) {
+function trackLevelFromWebhook(map: Map, game: Game): TrackLevel {
+  switch (map.level) {
     case 'white':
     case 'green':
     case 'blue':
     case 'red':
     case 'black':
     case 'custom':
-      return level
-    default:
-      return 'custom'
+      return map.level
   }
+  const isCampaign =
+    game === 'turbo' && map.author === 'Nadeo' && /^\d+$/.test(map.name)
+  const number = Number(map.name)
+  return isCampaign && number > 0
+    ? TrackManager.campaignLevel(number)
+    : 'custom'
 }
 
 function trackMetadataFromWebhook(map: Map) {
@@ -355,7 +360,7 @@ export default class WebhookManager {
             ...trackMetadataFromWebhook(start.map),
             name: start.map.name,
             mapType: start.map.type,
-            level: trackLevelFromWebhook(start.map.level),
+            level: trackLevelFromWebhook(start.map, capture.sourceGame),
             game: capture.sourceGame,
             platform: 'pc',
           }
@@ -365,7 +370,13 @@ export default class WebhookManager {
         matchedTrack = filledTrack ?? matchedTrack
       }
       if (metadata && !matchedTrack) {
-        matchedTrack = TrackSource.create(metadata)
+        const unlinked =
+          metadata.level === 'custom'
+            ? undefined
+            : TrackSource.findUnlinkedByName(metadata.game, metadata.name)
+        matchedTrack = unlinked
+          ? TrackSource.update(unlinked.id, metadata)
+          : TrackSource.create(metadata)
         createdTrack = matchedTrack
       }
       if (matchedTrack && existingRows.lap && !existingRows.lap.track)
