@@ -214,7 +214,7 @@ function DateDetailsDialog({
       onOpenChange={isOpen => {
         if (!isOpen) onClose()
       }}>
-      <DialogContent>
+      <DialogContent className='flex max-h-[80dvh] flex-col'>
         <DialogHeader>
           <DialogTitle className='capitalize'>
             {formatDateWithYear(new Date(date))}
@@ -223,13 +223,16 @@ function DateDetailsDialog({
             {loc.no.session.datePoll.votes(canAttend.length)}
           </DialogDescription>
         </DialogHeader>
-        {groups.map(({ title, votes }) => (
-          <SessionUserGroup
-            key={title}
-            title={title}
-            items={votes.map(({ user }) => ({ key: user.id, user }))}
-          />
-        ))}
+        <div className='-mx-6 -mb-6 flex min-h-0 flex-col gap-4 overflow-y-auto px-6 pb-6'>
+          {groups.map(({ title, votes }) => (
+            <SessionUserGroup
+              key={title}
+              title={title}
+              items={votes.map(({ user }) => ({ key: user.id, user }))}
+              stickyTitle
+            />
+          ))}
+        </div>
       </DialogContent>
     </Dialog>
   )

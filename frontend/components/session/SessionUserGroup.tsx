@@ -15,10 +15,23 @@ type SessionUserGroupItem = {
 export default function SessionUserGroup({
   title,
   items,
-}: Readonly<{ title: string; items: SessionUserGroupItem[] }>) {
+  stickyTitle = false,
+}: Readonly<{
+  title: string
+  items: SessionUserGroupItem[]
+  stickyTitle?: boolean
+}>) {
   return (
     <div className='flex flex-col'>
-      <PageSubheader title={title} description={items.length.toString()} />
+      <PageSubheader
+        title={title}
+        description={items.length.toString()}
+        className={
+          stickyTitle
+            ? 'sticky top-0 z-20 bg-background shadow-[0_-0.5rem_0_var(--background)]'
+            : undefined
+        }
+      />
       {items.length === 0 ? (
         <Empty className='border border-input text-sm text-muted-foreground'>
           {loc.no.common.noItems}
