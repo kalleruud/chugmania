@@ -28,7 +28,7 @@ export default function SessionUserGroup({
         description={items.length.toString()}
         className={
           stickyTitle
-            ? 'sticky top-0 z-20 bg-background shadow-[0_-0.5rem_0_var(--background)]'
+            ? 'sticky -top-2 z-20 -mt-2 bg-background pt-4'
             : undefined
         }
       />
