@@ -214,7 +214,7 @@ function DateDetailsDialog({
       onOpenChange={isOpen => {
         if (!isOpen) onClose()
       }}>
-      <DialogContent className='flex max-h-[80dvh] flex-col'>
+      <DialogContent className='top-20 flex max-h-[calc(100dvh-10rem)] translate-y-0 flex-col'>
         <DialogHeader>
           <DialogTitle className='capitalize'>
             {formatDateWithYear(new Date(date))}
