@@ -50,6 +50,20 @@ export default class TrackManager {
     broadcast('all_tracks', await TrackManager.getAllTracks())
   }
 
+  static restoreOrCreate(metadata: CreateTrack): Track {
+    const deleted = metadata.uid
+      ? TrackSource.findByUidIncludingDeleted(metadata.game, metadata.uid)
+      : undefined
+    const unlinked =
+      deleted ??
+      (metadata.level === 'custom'
+        ? undefined
+        : TrackSource.findUnlinkedByName(metadata.game, metadata.name))
+    if (unlinked)
+      return TrackSource.update(unlinked.id, { ...metadata, deletedAt: null })
+    return TrackSource.create(metadata)
+  }
+
   static fillEmpty(
     track: Track,
     values: Partial<CreateTrack>

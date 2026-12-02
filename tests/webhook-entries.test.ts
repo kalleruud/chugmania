@@ -1125,6 +1125,68 @@ describe('webhook updates to known tracks', () => {
     }
   )
 
+  test.serial(
+    'restores a deleted track instead of creating a duplicate',
+    async () => {
+      const admin = await login(createUser('track-restore-admin', 'admin'))
+      const now = new Date('2033-01-17T12:00:00.000Z')
+      await startedSession(admin, now)
+      const deleted = TrackSource.create({
+        game: 'turbo',
+        uid: 'track-restore-turbo',
+        name: 'Old name',
+        deletedAt: now,
+      })
+      const game = capture(now, 1, 'turbo')
+      expect(game.start(trackMap('track-restore-turbo'))).toBe('Stored')
+      game.throttle(1, 0, 1000)
+
+      const track = await findTrack('track-restore-turbo', () => true)
+      expect(track).toMatchObject({
+        id: deleted.id,
+        name: 'track-restore-turbo',
+        deletedAt: null,
+      })
+      expect(
+        (await TrackManager.getAllTracks()).filter(
+          t => t.uid === 'track-restore-turbo'
+        )
+      ).toHaveLength(1)
+    }
+  )
+
+  test.serial(
+    'restores a deleted unlinked campaign track by name',
+    async () => {
+      const admin = await login(createUser('track-relink-admin', 'admin'))
+      const now = new Date('2033-01-19T12:00:00.000Z')
+      await startedSession(admin, now)
+      const deleted = TrackSource.create({
+        game: 'turbo',
+        level: 'black',
+        name: '164',
+        deletedAt: now,
+      })
+      const game = capture(now, 1, 'turbo')
+      game.start({
+        ...trackMap('track-relink-turbo'),
+        name: '164',
+        author: 'Nadeo',
+      })
+      game.throttle(1, 0, 1000)
+
+      expect(await findTrack('track-relink-turbo', () => true)).toMatchObject({
+        id: deleted.id,
+        deletedAt: null,
+      })
+      expect(
+        (await TrackManager.getAllTracks()).filter(
+          t => t.game === 'turbo' && t.name === '164'
+        )
+      ).toHaveLength(1)
+    }
+  )
+
   test.serial('stores unknown medal times as empty', async () => {
     const admin = await login(createUser('track-medal-admin', 'admin'))
     const now = new Date('2033-01-09T12:00:00.000Z')

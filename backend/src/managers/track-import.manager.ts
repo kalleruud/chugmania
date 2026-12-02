@@ -329,18 +329,7 @@ export default class TrackImportManager {
     track: Track
     created: boolean
   } {
-    const existing = TrackSource.findByUidIncludingDeleted(
-      metadata.game,
-      metadata.uid
-    )
-    if (existing?.deletedAt)
-      return {
-        track: TrackSource.update(existing.id, {
-          ...metadata,
-          deletedAt: null,
-        }),
-        created: true,
-      }
+    const existing = TrackSource.findByUid(metadata.game, metadata.uid)
     if (existing) {
       const sameAuthor =
         existing.author === null || existing.author === metadata.author
@@ -355,14 +344,7 @@ export default class TrackImportManager {
       return { track, created: false }
     }
 
-    const unlinked =
-      metadata.level === 'custom'
-        ? undefined
-        : TrackSource.findUnlinkedByName(metadata.game, metadata.name)
-    if (unlinked)
-      return { track: TrackSource.update(unlinked.id, metadata), created: true }
-
-    return { track: TrackSource.create(metadata), created: true }
+    return { track: TrackManager.restoreOrCreate(metadata), created: true }
   }
 
   static async onImportTrack(

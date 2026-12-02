@@ -370,13 +370,7 @@ export default class WebhookManager {
         matchedTrack = filledTrack ?? matchedTrack
       }
       if (metadata && !matchedTrack) {
-        const unlinked =
-          metadata.level === 'custom'
-            ? undefined
-            : TrackSource.findUnlinkedByName(metadata.game, metadata.name)
-        matchedTrack = unlinked
-          ? TrackSource.update(unlinked.id, metadata)
-          : TrackSource.create(metadata)
+        matchedTrack = TrackManager.restoreOrCreate(metadata)
         createdTrack = matchedTrack
       }
       if (matchedTrack && existingRows.lap && !existingRows.lap.track)

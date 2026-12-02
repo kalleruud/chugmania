@@ -90,10 +90,10 @@ export default class TrackSource {
           eq(tracks.game, game),
           eq(tracks.name, sanitizeTrackName(name)),
           ne(tracks.level, 'custom'),
-          isNull(tracks.uid),
-          isNull(tracks.deletedAt)
+          isNull(tracks.uid)
         )
       )
+      .orderBy(asc(tracks.deletedAt))
       .get()
   }
   static create(track: typeof tracks.$inferInsert) {

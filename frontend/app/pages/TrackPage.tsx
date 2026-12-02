@@ -19,6 +19,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import { useData } from '@/contexts/DataContext'
 import loc from '@common/locale/locales'
 import { getTrackName } from '@common/models/track'
+import { Trash2 } from 'lucide-react'
 import { useParams } from 'react-router'
 
 const sectionClassName =
@@ -65,7 +66,19 @@ export default function TrackPage() {
       </Breadcrumb>
 
       <div className='flex flex-col gap-2'>
-        <TrackCard track={track} />
+        {track.deletedAt ? (
+          <div className='relative'>
+            <TrackCard track={track} className='opacity-50' />
+            <div
+              role='img'
+              aria-label={loc.no.tracks.deleted}
+              className='absolute inset-0 flex items-center justify-center'>
+              <Trash2 className='size-16' />
+            </div>
+          </div>
+        ) : (
+          <TrackCard track={track} />
+        )}
         <div className='flex flex-wrap items-center gap-2 empty:hidden'>
           <TrackLinks track={track} />
           {canEdit && !track.deletedAt && (
@@ -79,17 +92,21 @@ export default function TrackPage() {
 
       <TrackMedals track={track} />
 
-      <div className={sectionClassName}>
-        <TimeEntryList track={track.id} entries={entries} />
-      </div>
+      {!track.deletedAt && (
+        <>
+          <div className={sectionClassName}>
+            <TimeEntryList track={track.id} entries={entries} />
+          </div>
 
-      <div className={sectionClassName}>
-        <PageSubheader
-          title={loc.no.match.title}
-          description={filteredMatches.length.toString()}
-        />
-        <MatchList matches={filteredMatches} hideTrack />
-      </div>
+          <div className={sectionClassName}>
+            <PageSubheader
+              title={loc.no.match.title}
+              description={filteredMatches.length.toString()}
+            />
+            <MatchList matches={filteredMatches} hideTrack />
+          </div>
+        </>
+      )}
     </div>
   )
 }
