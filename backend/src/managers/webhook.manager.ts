@@ -344,10 +344,7 @@ export default class WebhookManager {
         return {}
 
       let matchedTrack = start?.map
-        ? TrackSource.findByUidIncludingDeleted(
-            capture.sourceGame,
-            start.map.uid
-          )
+        ? TrackSource.findByUid(capture.sourceGame, start.map.uid, true)
         : undefined
       if (
         event.type === 'start' &&

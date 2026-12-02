@@ -52,7 +52,7 @@ export default class TrackManager {
 
   static restoreOrCreate(metadata: CreateTrack): Track {
     const deleted = metadata.uid
-      ? TrackSource.findByUidIncludingDeleted(metadata.game, metadata.uid)
+      ? TrackSource.findByUid(metadata.game, metadata.uid, true)
       : undefined
     const unlinked =
       deleted ??
