@@ -61,10 +61,7 @@ const no = {
     importExport: 'Import/eksport',
     recycleBin: {
       title: 'Papirkurv',
-      count: (count: number) =>
-        `${count} ${count === 1 ? 'slettet post' : 'slettede poster'}`,
       empty: 'Papirkurven er tom',
-      emptyDescription: 'Poster som slettes havner her.',
       details: 'Vis detaljer',
       updated: 'Papirkurven er oppdatert',
       retry: 'Prøv igjen',

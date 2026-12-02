@@ -8,10 +8,12 @@ import {
 import loc from '@common/locale/locales'
 import type { RecycleItem } from '@common/models/recycleBin'
 import { RotateCcw, Trash2 } from 'lucide-react'
+import { twMerge } from 'tailwind-merge'
 import RecycleDeleteButton from './RecycleDeleteButton'
 import RecycleIcon from './RecycleIcon'
 
 type RecycleRowProps = {
+  className?: string
   item: RecycleItem
   pending: boolean
   onOpen: () => void
@@ -20,6 +22,7 @@ type RecycleRowProps = {
 }
 
 export default function RecycleRow({
+  className,
   item,
   pending,
   onOpen,
@@ -27,12 +30,16 @@ export default function RecycleRow({
   onRemove,
 }: Readonly<RecycleRowProps>) {
   return (
-    <div className='group/row flex h-full items-center gap-1 rounded-lg pr-1 transition-colors hover:bg-accent/40 has-[button:disabled]:opacity-60'>
+    <div
+      className={twMerge(
+        'flex h-full items-center gap-1 pr-3 transition-colors hover:bg-accent/40 has-[button:disabled]:opacity-60',
+        className
+      )}>
       <button
         type='button'
         onClick={onOpen}
         aria-label={`${loc.no.admin.recycleBin.details}: ${item.title}`}
-        className='flex h-full min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-lg px-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/50'>
+        className='flex h-full min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-sm pl-4 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/50'>
         <RecycleIcon table={item.table} />
         <span className='flex min-w-0 flex-1 flex-col gap-0.5'>
           <span className='truncate text-sm font-medium'>{item.title}</span>
