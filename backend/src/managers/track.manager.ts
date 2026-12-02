@@ -59,9 +59,11 @@ export default class TrackManager {
       (metadata.level === 'custom'
         ? undefined
         : TrackSource.findUnlinkedByName(metadata.game, metadata.name))
-    if (unlinked)
-      return TrackSource.update(unlinked.id, { ...metadata, deletedAt: null })
-    return TrackSource.create(metadata)
+    if (!unlinked) return TrackSource.create(metadata)
+    const known = Object.fromEntries(
+      Object.entries(metadata).filter(([, value]) => value !== null)
+    )
+    return TrackSource.update(unlinked.id, { ...known, deletedAt: null })
   }
 
   static fillEmpty(

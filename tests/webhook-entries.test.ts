@@ -1135,16 +1135,29 @@ describe('webhook updates to known tracks', () => {
         game: 'turbo',
         uid: 'track-restore-turbo',
         name: 'Old name',
+        authorMedalMs: 9000,
         deletedAt: now,
       })
       const game = capture(now, 1, 'turbo')
-      expect(game.start(trackMap('track-restore-turbo'))).toBe('Stored')
+      expect(
+        game.start({
+          ...trackMap('track-restore-turbo'),
+          medalTimesMs: {
+            author: 0,
+            gold: 12000,
+            silver: 14000,
+            bronze: 16000,
+          },
+        })
+      ).toBe('Stored')
       game.throttle(1, 0, 1000)
 
       const track = await findTrack('track-restore-turbo', () => true)
       expect(track).toMatchObject({
         id: deleted.id,
         name: 'track-restore-turbo',
+        authorMedalMs: 9000,
+        goldMedalMs: 12000,
         deletedAt: null,
       })
       expect(
