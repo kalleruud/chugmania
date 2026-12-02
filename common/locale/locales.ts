@@ -591,6 +591,12 @@ const no = {
       tooLong: (max: number) =>
         `Kallenavnet kan ikke være lengre enn ${max} tegn`,
     },
+    delete: {
+      title: 'Slett bane',
+      description:
+        'Banen skjules fra banelister og kan ikke velges for nye rundetider eller matcher. Eksisterende rundetider og matcher beholdes.',
+      deleted: 'Banen er slettet',
+    },
     import: {
       title: 'Legg til bane',
       description:

@@ -362,3 +362,51 @@ describe('track nicknames', () => {
     expect(TrackSource.getActiveById(track.id)?.nickname).not.toBe('Mine')
   })
 })
+
+async function deleteTrack(email: string, id: string) {
+  const socket = await login({ email })
+  return TrackManager.onDeleteTrack(socket, { type: 'DeleteTrackRequest', id })
+}
+
+describe('deleting tracks', () => {
+  const admin = createUser('delete-track-admin', 'admin')
+  const moderator = createUser('delete-track-moderator', 'moderator')
+  const player = createUser('delete-track-player')
+  const [byModerator, byAdmin] = createTracks(2)
+
+  test.serial(
+    'moderators soft delete a track and everyone sees it',
+    async () => {
+      assertResponse(await deleteTrack(moderator.email, byModerator.id))
+
+      expect(TrackSource.getActiveById(byModerator.id)).toBeUndefined()
+      const stored = db
+        .select()
+        .from(tracks)
+        .where(eq(tracks.id, byModerator.id))
+        .get()
+      expect(stored?.deletedAt).toBeInstanceOf(Date)
+      expect(broadcast).toHaveBeenLastCalledWith(
+        'all_tracks',
+        expect.arrayContaining([stored])
+      )
+    }
+  )
+
+  test.serial('a deleted track cannot be deleted again', async () => {
+    await assert.rejects(deleteTrack(moderator.email, byModerator.id), {
+      message: loc.no.error.messages.not_in_db(byModerator.id),
+    })
+  })
+
+  test('admins can delete tracks', async () => {
+    assertResponse(await deleteTrack(admin.email, byAdmin.id))
+    expect(TrackSource.getActiveById(byAdmin.id)).toBeUndefined()
+  })
+
+  test('players cannot delete tracks', async () => {
+    const [track] = createTracks()
+    await assert.rejects(deleteTrack(player.email, track.id))
+    expect(TrackSource.getActiveById(track.id)).toBeDefined()
+  })
+})

@@ -1,6 +1,7 @@
 import MatchList from '@/components/match/MatchList'
 import { PageSubheader } from '@/components/PageHeader'
 import { TimeEntryList } from '@/components/timeentries/TimeEntryList'
+import DeleteTrackDialog from '@/components/track/DeleteTrackDialog'
 import TrackCard from '@/components/track/TrackCard'
 import TrackLinks from '@/components/track/TrackLinks'
 import TrackMedals from '@/components/track/TrackMedals'
@@ -67,7 +68,12 @@ export default function TrackPage() {
         <TrackCard track={track} />
         <div className='flex flex-wrap items-center gap-2 empty:hidden'>
           <TrackLinks track={track} />
-          {canEdit && <TrackNicknameDialog track={track} />}
+          {canEdit && !track.deletedAt && (
+            <>
+              <TrackNicknameDialog track={track} />
+              <DeleteTrackDialog track={track} />
+            </>
+          )}
         </div>
       </div>
 

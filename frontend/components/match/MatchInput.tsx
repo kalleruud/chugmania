@@ -254,7 +254,9 @@ export default function MatchInput({
             disabled={disabled || !!inputMatch.webhookCapture}
             selected={track}
             setSelected={value => setTrack(value ?? null)}
-            items={tracks.map(trackToLookupItem)}
+            items={tracks
+              .filter(t => !t.deletedAt || t.id === track?.id)
+              .map(trackToLookupItem)}
             CustomRow={TrackRow}
             placeholder={loc.no.match.placeholder.selectTrack}
           />

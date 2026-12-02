@@ -361,7 +361,9 @@ export default function TimeEntryInput({
           setSelected={value => setSelectedTrack(value ?? null)}
           limit={4}
           align='start'
-          items={tracks.map(trackToLookupItem)}
+          items={tracks
+            .filter(t => !t.deletedAt || t.id === selectedTrack?.id)
+            .map(trackToLookupItem)}
           CustomRow={TrackRow}
         />
 
