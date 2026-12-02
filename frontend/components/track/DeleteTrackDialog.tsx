@@ -50,13 +50,9 @@ export default function DeleteTrackDialog({
         if (!pending) setOpen(value)
       }}>
       <DialogTrigger asChild>
-        <Button
-          variant='ghost'
-          size='sm'
-          className='w-fit text-primary'
-          disabled={!isConnected}>
+        <Button variant='destructive' size='sm' disabled={!isConnected}>
           <TrashIcon />
-          {loc.no.tracks.delete.title}
+          {loc.no.common.delete}
         </Button>
       </DialogTrigger>
       <DialogContent>
