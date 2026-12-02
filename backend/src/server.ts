@@ -236,6 +236,7 @@ function setup<Ev extends keyof ClientToServerEvents>(
           before !== AdminManager.getRecycleSignature()
         ) {
           for (const recipient of io.sockets.sockets.values()) {
+            if (recipient === s) continue
             try {
               await AuthManager.checkAuth(recipient, ['admin'])
               recipient.emit('recycle_bin_changed')
