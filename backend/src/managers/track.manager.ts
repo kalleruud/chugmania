@@ -63,6 +63,8 @@ export default class TrackManager {
     const known = Object.fromEntries(
       Object.entries(metadata).filter(([, value]) => value !== null)
     )
+    const newAuthor = !!metadata.author && metadata.author !== unlinked.author
+    if (newAuthor) known.authorId = metadata.authorId ?? null
     return TrackSource.update(unlinked.id, { ...known, deletedAt: null })
   }
 

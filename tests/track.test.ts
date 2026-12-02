@@ -410,3 +410,35 @@ describe('deleting tracks', () => {
     expect(TrackSource.getActiveById(track.id)).toBeDefined()
   })
 })
+
+describe('restoring tracks', () => {
+  test('a new author replaces the old author profile link', () => {
+    const seeded = TrackSource.create({
+      game: 'turbo',
+      level: 'red',
+      name: '125',
+      author: 'Old author',
+      authorId: 'old-author',
+      authorMedalMs: 9000,
+      deletedAt: new Date(),
+    })
+
+    const restored = TrackManager.restoreOrCreate({
+      game: 'turbo',
+      level: 'red',
+      name: '125',
+      uid: 'restore-author-uid',
+      author: 'Nadeo',
+      authorId: null,
+      authorMedalMs: null,
+    })
+
+    expect(restored).toMatchObject({
+      id: seeded.id,
+      author: 'Nadeo',
+      authorId: null,
+      authorMedalMs: 9000,
+      deletedAt: null,
+    })
+  })
+})
