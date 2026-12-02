@@ -91,16 +91,7 @@ export function broadcast<Ev extends ProtectedServerEvent>(
       socket.emit(ev, ...args)
     }
   })
-  scheduleRecycleCheck()
-}
-
-let recycleCheck: ReturnType<typeof setTimeout> | undefined
-
-function scheduleRecycleCheck() {
-  recycleCheck ??= setTimeout(() => {
-    recycleCheck = undefined
-    void notifyRecycleBin()
-  })
+  void notifyRecycleBin()
 }
 
 export async function notifyRecycleBin(except?: TypedSocket) {
@@ -124,7 +115,7 @@ export function broadcastTournaments(
   io.sockets.sockets.forEach(socket => {
     if (socket.data.userId) TournamentSecurity.emit(socket, details, actor)
   })
-  scheduleRecycleCheck()
+  void notifyRecycleBin()
 }
 
 app.use(createWebhookRouter())

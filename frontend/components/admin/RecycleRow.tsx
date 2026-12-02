@@ -32,7 +32,7 @@ export default function RecycleRow({
   return (
     <div
       className={twMerge(
-        'flex h-full items-center gap-1 pr-3 transition-colors hover:bg-accent/40 has-[button:disabled]:opacity-60',
+        'flex h-full items-center gap-1 pr-3 transition-colors hover:bg-foreground/10 has-[button:disabled]:opacity-60',
         className
       )}>
       <button
