@@ -68,8 +68,12 @@ export default function MatchInput({
     users?.find(u => u.id === inputMatch.user1) ?? null
   const initialUser2: UserInfo | null =
     users?.find(u => u.id === inputMatch.user2) ?? null
+  const isSelectableTrack = (t: Track) =>
+    !t.deletedAt || (!isCreating && t.id === inputMatch.track)
   const initialTrack: Track | null = isCreating
-    ? (tracks?.find(t => t.id === (inputMatch.track ?? paramId)) ?? null)
+    ? (tracks?.find(
+        t => t.id === (inputMatch.track ?? paramId) && isSelectableTrack(t)
+      ) ?? null)
     : (tracks?.find(t => t.id === inputMatch.track) ?? null)
   const initialSession: SessionWithSignups | null = isCreating
     ? (sessions?.find(u => u.id === inputMatch.session) ??
@@ -254,9 +258,7 @@ export default function MatchInput({
             disabled={disabled || !!inputMatch.webhookCapture}
             selected={track}
             setSelected={value => setTrack(value ?? null)}
-            items={tracks
-              .filter(t => !t.deletedAt || t.id === track?.id)
-              .map(trackToLookupItem)}
+            items={tracks.filter(isSelectableTrack).map(trackToLookupItem)}
             CustomRow={TrackRow}
             placeholder={loc.no.match.placeholder.selectTrack}
           />

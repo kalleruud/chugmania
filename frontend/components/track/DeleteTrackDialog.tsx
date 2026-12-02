@@ -53,7 +53,7 @@ export default function DeleteTrackDialog({
         <Button
           variant='ghost'
           size='sm'
-          className='w-fit text-destructive'
+          className='w-fit text-primary'
           disabled={!isConnected}>
           <TrashIcon />
           {loc.no.tracks.delete.title}
