@@ -72,7 +72,7 @@ export default function TrackPage() {
             <div
               role='img'
               aria-label={loc.no.tracks.deleted}
-              className='absolute inset-0 flex items-center justify-center'>
+              className='pointer-events-none absolute inset-0 flex items-center justify-center'>
               <Trash2 className='size-16' />
             </div>
           </div>

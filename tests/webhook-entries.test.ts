@@ -1156,6 +1156,36 @@ describe('webhook updates to known tracks', () => {
   )
 
   test.serial(
+    'a planned lap on a deleted track still takes the capture',
+    async () => {
+      const driver = createUser('track-restore-latch', 'admin')
+      const socket = await login(driver)
+      const now = new Date('2033-01-18T12:00:00.000Z')
+      const session = await startedSession(socket, now)
+      const { map, track } = knownMap('track-restore-latch-turbo')
+      await planLap(
+        socket,
+        'restore-latch-lap',
+        driver.id,
+        session,
+        track.id,
+        new Date(1)
+      )
+      TrackSource.update(track.id, { deletedAt: now })
+
+      const game = capture(now, 1, 'turbo')
+      game.start(map)
+
+      expect(
+        (await TimeEntryManager.getAllTimeEntries()).find(
+          row => row.id === 'restore-latch-lap'
+        )
+      ).toMatchObject({ status: 'in_progress', webhookCapture: game.id })
+      expect(TrackSource.getActiveById(track.id)).toBeDefined()
+    }
+  )
+
+  test.serial(
     'restores a deleted unlinked campaign track by name',
     async () => {
       const admin = await login(createUser('track-relink-admin', 'admin'))

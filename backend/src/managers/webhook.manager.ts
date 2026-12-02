@@ -344,7 +344,10 @@ export default class WebhookManager {
         return {}
 
       let matchedTrack = start?.map
-        ? TrackSource.findByUid(capture.sourceGame, start.map.uid)
+        ? TrackSource.findByUidIncludingDeleted(
+            capture.sourceGame,
+            start.map.uid
+          )
         : undefined
       if (
         event.type === 'start' &&
@@ -365,7 +368,10 @@ export default class WebhookManager {
             platform: 'pc',
           }
         : undefined
-      if (metadata && matchedTrack) {
+      if (metadata && matchedTrack?.deletedAt) {
+        matchedTrack = TrackManager.restoreOrCreate(metadata)
+        createdTrack = matchedTrack
+      } else if (metadata && matchedTrack) {
         filledTrack = TrackManager.fillEmpty(matchedTrack, metadata)
         matchedTrack = filledTrack ?? matchedTrack
       }
