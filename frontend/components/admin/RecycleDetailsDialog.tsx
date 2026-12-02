@@ -76,7 +76,7 @@ export default function RecycleDetailsDialog({
           </div>
           <DialogFooter className='border-t p-4 sm:px-6'>
             <RecycleDeleteButton item={details.item} onConfirm={onRemove}>
-              <Button variant='outline' disabled={pending}>
+              <Button variant='destructive' disabled={pending}>
                 <Trash2 />
                 {loc.no.admin.recycleBin.delete}
               </Button>

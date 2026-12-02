@@ -60,11 +60,10 @@ export default function RecycleRow({
       </Tooltip>
       <RecycleDeleteButton item={item} onConfirm={onRemove}>
         <Button
-          variant='ghost'
+          variant='destructive'
           size='icon-sm'
           disabled={pending}
-          aria-label={loc.no.admin.recycleBin.delete}
-          className='text-muted-foreground hover:bg-destructive/15 hover:text-destructive'>
+          aria-label={loc.no.admin.recycleBin.delete}>
           <Trash2 />
         </Button>
       </RecycleDeleteButton>
