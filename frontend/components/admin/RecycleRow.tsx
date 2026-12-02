@@ -58,15 +58,20 @@ export default function RecycleRow({
         </TooltipTrigger>
         <TooltipContent>{loc.no.admin.recycleBin.restore}</TooltipContent>
       </Tooltip>
-      <RecycleDeleteButton item={item} onConfirm={onRemove}>
-        <Button
-          variant='destructive'
-          size='icon-sm'
-          disabled={pending}
-          aria-label={loc.no.admin.recycleBin.delete}>
-          <Trash2 />
-        </Button>
-      </RecycleDeleteButton>
+      <Tooltip>
+        <RecycleDeleteButton item={item} onConfirm={onRemove}>
+          <TooltipTrigger asChild>
+            <Button
+              variant='destructive'
+              size='icon-sm'
+              disabled={pending}
+              aria-label={loc.no.admin.recycleBin.delete}>
+              <Trash2 />
+            </Button>
+          </TooltipTrigger>
+        </RecycleDeleteButton>
+        <TooltipContent>{loc.no.admin.recycleBin.delete}</TooltipContent>
+      </Tooltip>
     </div>
   )
 }
