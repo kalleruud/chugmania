@@ -61,7 +61,7 @@ export default class TrackSource {
       .where(and(eq(tracks.id, id), isNull(tracks.deletedAt)))
       .get()
   }
-  static findByUid(game: Game, uid: string) {
+  static findByUid(game: Game, uid: string, includeDeleted = false) {
     return db
       .select()
       .from(tracks)
@@ -69,16 +69,9 @@ export default class TrackSource {
         and(
           eq(tracks.game, game),
           eq(tracks.uid, uid),
-          isNull(tracks.deletedAt)
+          includeDeleted ? undefined : isNull(tracks.deletedAt)
         )
       )
-      .get()
-  }
-  static findByUidIncludingDeleted(game: Game, uid: string) {
-    return db
-      .select()
-      .from(tracks)
-      .where(and(eq(tracks.game, game), eq(tracks.uid, uid)))
       .get()
   }
   static findUnlinkedByName(game: Game, name: string) {
@@ -90,10 +83,10 @@ export default class TrackSource {
           eq(tracks.game, game),
           eq(tracks.name, sanitizeTrackName(name)),
           ne(tracks.level, 'custom'),
-          isNull(tracks.uid),
-          isNull(tracks.deletedAt)
+          isNull(tracks.uid)
         )
       )
+      .orderBy(asc(tracks.deletedAt))
       .get()
   }
   static create(track: typeof tracks.$inferInsert) {

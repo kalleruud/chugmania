@@ -344,7 +344,7 @@ export default class WebhookManager {
         return {}
 
       let matchedTrack = start?.map
-        ? TrackSource.findByUid(capture.sourceGame, start.map.uid)
+        ? TrackSource.findByUid(capture.sourceGame, start.map.uid, true)
         : undefined
       if (
         event.type === 'start' &&
@@ -365,18 +365,15 @@ export default class WebhookManager {
             platform: 'pc',
           }
         : undefined
-      if (metadata && matchedTrack) {
+      if (metadata && matchedTrack?.deletedAt) {
+        matchedTrack = TrackManager.restoreOrCreate(metadata)
+        createdTrack = matchedTrack
+      } else if (metadata && matchedTrack) {
         filledTrack = TrackManager.fillEmpty(matchedTrack, metadata)
         matchedTrack = filledTrack ?? matchedTrack
       }
       if (metadata && !matchedTrack) {
-        const unlinked =
-          metadata.level === 'custom'
-            ? undefined
-            : TrackSource.findUnlinkedByName(metadata.game, metadata.name)
-        matchedTrack = unlinked
-          ? TrackSource.update(unlinked.id, metadata)
-          : TrackSource.create(metadata)
+        matchedTrack = TrackManager.restoreOrCreate(metadata)
         createdTrack = matchedTrack
       }
       if (matchedTrack && existingRows.lap && !existingRows.lap.track)

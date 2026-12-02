@@ -1,6 +1,7 @@
 import loc from '@common/locale/locales'
 import type { EventReq, EventRes } from '@common/models/socket.io'
 import {
+  isDeleteTrackRequest,
   isEditTrackRequest,
   MAX_TRACK_NICKNAME_LENGTH,
   type CreateTrack,
@@ -49,6 +50,24 @@ export default class TrackManager {
     broadcast('all_tracks', await TrackManager.getAllTracks())
   }
 
+  static restoreOrCreate(metadata: CreateTrack): Track {
+    const deleted = metadata.uid
+      ? TrackSource.findByUid(metadata.game, metadata.uid, true)
+      : undefined
+    const unlinked =
+      deleted ??
+      (metadata.level === 'custom'
+        ? undefined
+        : TrackSource.findUnlinkedByName(metadata.game, metadata.name))
+    if (!unlinked) return TrackSource.create(metadata)
+    const known = Object.fromEntries(
+      Object.entries(metadata).filter(([, value]) => value !== null)
+    )
+    const newAuthor = !!metadata.author && metadata.author !== unlinked.author
+    if (newAuthor) known.authorId = metadata.authorId ?? null
+    return TrackSource.update(unlinked.id, { ...known, deletedAt: null })
+  }
+
   static fillEmpty(
     track: Track,
     values: Partial<CreateTrack>
@@ -80,5 +99,29 @@ export default class TrackManager {
     const track = TrackSource.update(request.id, { nickname })
     broadcast('all_tracks', await TrackManager.getAllTracks())
     return { success: true, track }
+  }
+
+  static async onDeleteTrack(
+    socket: TypedSocket,
+    request: EventReq<'delete_track'>
+  ): Promise<EventRes<'delete_track'>> {
+    if (!isDeleteTrackRequest(request))
+      throw new Error(
+        loc.no.error.messages.invalid_request('DeleteTrackRequest')
+      )
+
+    const actor = await AuthManager.checkAuth(socket, ['admin', 'moderator'])
+
+    if (!TrackSource.getActiveById(request.id))
+      throw new Error(loc.no.error.messages.not_in_db(request.id))
+
+    TrackSource.update(request.id, { deletedAt: new Date() })
+    console.debug(
+      new Date().toISOString(),
+      socket.id,
+      `${actor.id} deleted track ${request.id}`
+    )
+    broadcast('all_tracks', await TrackManager.getAllTracks())
+    return { success: true }
   }
 }

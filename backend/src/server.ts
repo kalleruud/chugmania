@@ -196,6 +196,7 @@ async function Connect(s: TypedSocket) {
 
   setup(s, 'import_track', TrackImportManager.onImportTrack)
   setup(s, 'edit_track', TrackManager.onEditTrack)
+  setup(s, 'delete_track', TrackManager.onDeleteTrack)
 
   setup(s, 'import_csv', AdminManager.onImportCsv)
   setup(s, 'export_csv', AdminManager.onExportCsv)

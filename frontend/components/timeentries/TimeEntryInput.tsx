@@ -168,8 +168,12 @@ export default function TimeEntryInput({
       null)
     : (users?.find(u => u.id === inputTimeEntry.user) ??
       (loggedInUser?.role === 'user' ? loggedInUser : null))
+  const isSelectableTrack = (t: Track) =>
+    !t.deletedAt || (!isCreating && t.id === inputTimeEntry.track)
   const initialTrack: Track | null = isCreating
-    ? (tracks?.find(t => t.id === (inputTimeEntry.track ?? paramId)) ?? null)
+    ? (tracks?.find(
+        t => t.id === (inputTimeEntry.track ?? paramId) && isSelectableTrack(t)
+      ) ?? null)
     : (tracks?.find(t => t.id === inputTimeEntry.track) ?? null)
   const initialSession: SessionWithSignups | null = isCreating
     ? (sessions?.find(u => u.id === inputTimeEntry.session) ??
@@ -361,7 +365,7 @@ export default function TimeEntryInput({
           setSelected={value => setSelectedTrack(value ?? null)}
           limit={4}
           align='start'
-          items={tracks.map(trackToLookupItem)}
+          items={tracks.filter(isSelectableTrack).map(trackToLookupItem)}
           CustomRow={TrackRow}
         />
 

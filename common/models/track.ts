@@ -27,6 +27,21 @@ export function isEditTrackRequest(data: unknown): data is EditTrackRequest {
   )
 }
 
+export type DeleteTrackRequest = {
+  type: 'DeleteTrackRequest'
+  id: Track['id']
+}
+
+export function isDeleteTrackRequest(
+  data: unknown
+): data is DeleteTrackRequest {
+  return (
+    isRecord(data) &&
+    data.type === 'DeleteTrackRequest' &&
+    typeof data.id === 'string'
+  )
+}
+
 export type ImportTrackRequest = {
   type: 'ImportTrackRequest'
   url: string

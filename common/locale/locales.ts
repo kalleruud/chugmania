@@ -591,6 +591,7 @@ const no = {
       tooLong: (max: number) =>
         `Kallenavnet kan ikke være lengre enn ${max} tegn`,
     },
+    deleted: 'Banen er slettet',
     import: {
       title: 'Legg til bane',
       description:

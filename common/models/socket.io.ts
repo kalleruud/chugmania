@@ -39,7 +39,12 @@ import type {
   TournamentRequest,
   UpdateTournamentRequest,
 } from './tournament'
-import type { EditTrackRequest, ImportTrackRequest, Track } from './track'
+import type {
+  DeleteTrackRequest,
+  EditTrackRequest,
+  ImportTrackRequest,
+  Track,
+} from './track'
 import type {
   DeleteUserRequest,
   EditUserRequest,
@@ -208,6 +213,10 @@ export interface ClientToServerEvents {
   edit_track: (
     r: EditTrackRequest,
     callback: (r: { success: true; track: Track } | ErrorResponse) => void
+  ) => void
+  delete_track: (
+    r: DeleteTrackRequest,
+    callback: (r: SuccessResponse | ErrorResponse) => void
   ) => void
   import_track: (
     r: ImportTrackRequest,
