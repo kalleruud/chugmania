@@ -16,7 +16,7 @@ import {
   tracks,
   users,
 } from '../backend/database/schema'
-import { db } from './setup'
+import { db, notifyRecycleBin } from './setup'
 import { assertResponse, createTracks, createUser, login } from './utils'
 
 type Socket = Awaited<ReturnType<typeof login>>
@@ -672,20 +672,38 @@ test('permanently deletes a session that has date votes', async () => {
   ).toEqual([])
 })
 
-test('recycle signature changes only when deleted records change', () => {
+test('reports a recycle bin change only when deleted records change', () => {
   const user = createUser('recycle-signature-user')
-  const initial = AdminManager.getRecycleSignature()
+  AdminManager.recycleBinChanged()
   db.update(users)
     .set({ firstName: 'Renamed' })
     .where(eq(users.id, user.id))
     .run()
-  expect(AdminManager.getRecycleSignature()).toBe(initial)
+  expect(AdminManager.recycleBinChanged()).toBe(false)
   db.update(users)
     .set({ deletedAt: new Date() })
     .where(eq(users.id, user.id))
     .run()
-  const deleted = AdminManager.getRecycleSignature()
-  expect(deleted).not.toBe(initial)
+  expect(AdminManager.recycleBinChanged()).toBe(true)
+  expect(AdminManager.recycleBinChanged()).toBe(false)
   db.update(users).set({ deletedAt: null }).where(eq(users.id, user.id)).run()
-  expect(AdminManager.getRecycleSignature()).toBe(initial)
+  expect(AdminManager.recycleBinChanged()).toBe(true)
+})
+
+test('notifies other admins after a recycle bin mutation, skipping the actor', async () => {
+  const admin = await login(createUser('recycle-notify-admin', 'admin'))
+  const user = createUser('recycle-notify-user')
+  db.update(users)
+    .set({ deletedAt: new Date() })
+    .where(eq(users.id, user.id))
+    .run()
+  notifyRecycleBin.mockClear()
+  assertResponse(
+    await AdminManager.onMutateRecycleBin(admin, {
+      table: 'users',
+      id: user.id,
+      action: 'restore',
+    })
+  )
+  expect(notifyRecycleBin).toHaveBeenCalledWith(admin)
 })

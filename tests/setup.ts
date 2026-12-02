@@ -28,9 +28,11 @@ export const broadcastTournaments = mock(
       TournamentSecurity.emit(socket, details, actor)
   }
 )
+export const notifyRecycleBin = mock<(except?: TypedSocket) => Promise<void>>()
 mock.module('../backend/src/server', () => ({
   broadcast: mock(),
   broadcastTournaments,
+  notifyRecycleBin,
 }))
 
 afterAll(() => database.close())

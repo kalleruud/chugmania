@@ -12,7 +12,7 @@ import {
 import type { EventReq, EventRes } from '@common/models/socket.io'
 import AdminSource from '../../database/sources/admin.source'
 import RecycleBinSource from '../../database/sources/recycleBin.source'
-import { broadcast, type TypedSocket } from '../server'
+import { broadcast, notifyRecycleBin, type TypedSocket } from '../server'
 import CsvParser from '../utils/csv-parser'
 import AuthManager from './auth.manager'
 import ChugTimeManager from './chugtime.manager'
@@ -37,8 +37,12 @@ export default class AdminManager {
     return { success: true, ...RecycleBinSource.getRecord(request) }
   }
 
-  static getRecycleSignature() {
-    return RecycleBinSource.getSignature()
+  private static recycleSignature: string | undefined
+
+  static recycleBinChanged() {
+    const previous = AdminManager.recycleSignature
+    AdminManager.recycleSignature = RecycleBinSource.getSignature()
+    return previous !== undefined && previous !== AdminManager.recycleSignature
   }
 
   static async onGetRecycleBin(
@@ -69,6 +73,7 @@ export default class AdminManager {
         TournamentManager.reconcile(state.config.session, state)
       TournamentManager.reconcileAll()
     })
+    await notifyRecycleBin(socket)
     RatingManager.recalculate()
     const [users, tracks, sessions, timeEntries, matches] = await Promise.all([
       UserManager.getAllUsers(),

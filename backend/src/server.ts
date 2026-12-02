@@ -91,6 +91,28 @@ export function broadcast<Ev extends ProtectedServerEvent>(
       socket.emit(ev, ...args)
     }
   })
+  scheduleRecycleCheck()
+}
+
+let recycleCheck: ReturnType<typeof setTimeout> | undefined
+
+function scheduleRecycleCheck() {
+  recycleCheck ??= setTimeout(() => {
+    recycleCheck = undefined
+    void notifyRecycleBin()
+  })
+}
+
+export async function notifyRecycleBin(except?: TypedSocket) {
+  if (!AdminManager.recycleBinChanged()) return
+  for (const socket of io.sockets.sockets.values()) {
+    if (socket === except || !socket.data.userId) continue
+    const isAdmin = await AuthManager.checkAuth(socket, ['admin']).then(
+      () => true,
+      () => false
+    )
+    if (isAdmin) socket.emit('recycle_bin_changed')
+  }
 }
 
 // Tournament visibility depends on the recipient's current role and ownership,
@@ -102,6 +124,7 @@ export function broadcastTournaments(
   io.sockets.sockets.forEach(socket => {
     if (socket.data.userId) TournamentSecurity.emit(socket, details, actor)
   })
+  scheduleRecycleCheck()
 }
 
 app.use(createWebhookRouter())
@@ -132,6 +155,8 @@ if (!isProduction) {
   app.use(express.static('dist', { index: false }))
   app.use(createPreviewRouter(ORIGIN, () => template))
 }
+
+AdminManager.recycleBinChanged()
 
 server.listen(PORT, () => {
   console.log(`Hosted at ${ORIGIN.toString()}`)
@@ -224,32 +249,13 @@ function setup<Ev extends keyof ClientToServerEvents>(
         listener: (r: EventReq<Ev>, callback: SocketCallback<Ev>) => void
       ) => void
     }
-  ).on(event, (r, callback) => {
-    const before = event.startsWith('get_')
-      ? undefined
-      : AdminManager.getRecycleSignature()
-    return Promise.resolve(handler(s, r))
-      .then(async response => {
-        callback(response)
-        if (
-          before !== undefined &&
-          before !== AdminManager.getRecycleSignature()
-        ) {
-          for (const recipient of io.sockets.sockets.values()) {
-            if (recipient === s) continue
-            try {
-              await AuthManager.checkAuth(recipient, ['admin'])
-              recipient.emit('recycle_bin_changed')
-            } catch {
-              continue
-            }
-          }
-        }
-      })
+  ).on(event, (r, callback) =>
+    Promise.resolve(handler(s, r))
+      .then(callback)
       .catch((e: unknown) => {
         const message = e instanceof Error ? e.message : String(e)
         console.warn(message)
         callback({ success: false, message })
       })
-  })
+  )
 }
