@@ -46,6 +46,10 @@ export default function MatchRow({
       match.status
     )
   }
+  const lapBests = [lapBest('user1'), lapBest('user2')]
+  const rowBest = lapBests.includes('global')
+    ? 'global'
+    : lapBests.find(Boolean)
   const chugBest = (user: string | null, duration: number | null) =>
     bests && getChugBest(bests, user, duration, match.status)
 
@@ -54,7 +58,8 @@ export default function MatchRow({
       className={twMerge(
         'group relative flex cursor-pointer items-center justify-between rounded-sm p-2 transition-colors',
         isCancelled && 'text-muted-foreground opacity-33',
-        className
+        className,
+        bestRowClassName(rowBest)
       )}
       {...rest}>
       <div className='mt-1 grid w-full grid-cols-1 items-center gap-1 sm:grid-cols-2'>
@@ -67,7 +72,6 @@ export default function MatchRow({
             className='min-w-0 flex-1 text-right'
             user={user1}
             duration={match.user1DurationMs}
-            lapBest={lapBest('user1')}
             chugBest={chugBest(match.user1, match.user1ChugDurationMs)}
             slotLabel={match.tournament?.slot1}
             isWinner={!!match.winner && match.winner === match.user1}
@@ -106,7 +110,6 @@ export default function MatchRow({
             className='min-w-0 flex-1'
             user={user2}
             duration={match.user2DurationMs}
-            lapBest={lapBest('user2')}
             chugBest={chugBest(match.user2, match.user2ChugDurationMs)}
             slotLabel={match.tournament?.slot2}
             isWinner={!!match.winner && match.winner === match.user2}
@@ -198,9 +201,7 @@ function UserCell({
   disabled,
   isCancelled,
   isCompleted,
-  lapBest,
   chugBest,
-  className,
   ...props
 }: Readonly<
   {
@@ -212,18 +213,11 @@ function UserCell({
     disabled?: boolean
     isCancelled: boolean
     isCompleted: boolean
-    lapBest?: BestKind
     chugBest?: BestKind
   } & ComponentProps<'div'>
 >) {
   return (
-    <div
-      className={twMerge(
-        'rounded-sm px-1 py-1',
-        className,
-        bestRowClassName(lapBest)
-      )}
-      {...props}>
+    <div {...props}>
       <button
         type='button'
         disabled={disabled}

@@ -2,9 +2,9 @@ import type { BestKind } from '@common/utils/bests'
 
 const rowClassNames: Record<BestKind, string> = {
   global:
-    'bg-global-best/15 ring-1 ring-global-best ring-inset hover:bg-global-best/25',
+    'relative before:absolute before:inset-y-0 before:left-0 before:w-1 before:animate-pulse before:rounded-l-sm before:bg-global-best',
   personal:
-    'bg-personal-best/15 ring-1 ring-personal-best ring-inset hover:bg-personal-best/25',
+    'relative before:absolute before:inset-y-0 before:left-0 before:w-1 before:rounded-l-sm before:bg-personal-best',
 }
 
 export function bestRowClassName(kind: BestKind | undefined) {

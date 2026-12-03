@@ -4,8 +4,8 @@ import { Beer } from 'lucide-react'
 import { twMerge } from 'tailwind-merge'
 
 const chugClassNames: Record<BestKind, string> = {
-  global: 'border-global-best bg-global-best/15 text-global-best',
-  personal: 'border-personal-best bg-personal-best/15 text-personal-best',
+  global: 'text-global-best',
+  personal: 'text-personal-best',
 }
 
 export function BestChugIcon({
@@ -18,7 +18,7 @@ export function BestChugIcon({
       title={loc.no.chugs.best[kind]}
       aria-label={loc.no.chugs.best[kind]}
       className={twMerge(
-        'flex size-6 flex-none items-center justify-center rounded-sm border',
+        'flex size-6 flex-none items-center justify-center',
         chugClassNames[kind],
         className
       )}>
