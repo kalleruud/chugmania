@@ -34,6 +34,7 @@ import {
 import { getUserFullName, type UserInfo } from '@common/models/user'
 import { KeyIcon, PlusIcon } from '@heroicons/react/24/solid'
 import { useState } from 'react'
+import { useSearchParams } from 'react-router'
 
 type Scope = 'mine' | 'all'
 
@@ -55,7 +56,10 @@ function byStatusAndAge(a: ApiToken, b: ApiToken) {
 export default function TokensPage() {
   const { isLoading, loggedInUser } = useAuth()
   const { apiTokens, users } = useData()
-  const [scope, setScope] = useState<Scope>('mine')
+  const [searchParams] = useSearchParams()
+  const [scope, setScope] = useState<Scope>(
+    searchParams.get('scope') === 'all' ? 'all' : 'mine'
+  )
   const [isCreateOpen, setIsCreateOpen] = useState(false)
   const [isLimitOpen, setIsLimitOpen] = useState(false)
   const [revealedValue, setRevealedValue] = useState<string>()
