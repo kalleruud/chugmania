@@ -1,6 +1,5 @@
 import loc from '@common/locale/locales'
-import { ClipboardIcon } from '@heroicons/react/24/solid'
-import { TriangleAlert } from 'lucide-react'
+import { Copy, TriangleAlert } from 'lucide-react'
 import { toast } from 'sonner'
 import { Alert, AlertDescription } from '../ui/alert'
 import { Button } from '../ui/button'
@@ -54,7 +53,7 @@ export default function TokenValueDialog({
               if (!(await copyToClipboard(value)))
                 toast.error(loc.no.apiTokens.copyFailed)
             }}>
-            <ClipboardIcon />
+            <Copy />
             {loc.no.apiTokens.copy}
           </Button>
         </DialogFooter>
