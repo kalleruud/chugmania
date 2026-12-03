@@ -32,7 +32,6 @@ type SessionsListProps = {
   hideCreate?: boolean
   featured?: boolean
   grouping?: Grouping<SessionWithSignups>
-  groupLimit?: number
   totalLimit?: number
   actions?: ReactNode
 }
@@ -44,7 +43,6 @@ export default function SessionsList({
   hideCreate,
   featured,
   grouping,
-  groupLimit,
   totalLimit,
   actions,
   ...rest
@@ -77,7 +75,6 @@ export default function SessionsList({
         Row={SessionComponent}
         getKey={session => session.id}
         grouping={grouping}
-        groupLimit={groupLimit}
         totalLimit={totalLimit}
         rowProps={session => ({
           item: session,

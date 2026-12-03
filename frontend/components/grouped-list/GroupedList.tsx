@@ -13,7 +13,6 @@ type GroupedListProps<T, P> = {
   rowProps: (item: T) => P
   getKey: (item: T) => string
   grouping?: Grouping<T>
-  groupLimit?: number
   totalLimit?: number
   itemsClassName?: string
 }
@@ -63,13 +62,9 @@ export default function GroupedList<T, P extends object>({
   rowProps,
   getKey,
   grouping,
-  groupLimit,
   totalLimit,
   itemsClassName,
 }: Readonly<GroupedListProps<T, P>>) {
-  const [groupCounts, setGroupCounts] = useState<
-    Partial<Record<string, number>>
-  >({})
   const [totalCount, setTotalCount] = useState(totalLimit)
 
   if (items.length === 0) {
@@ -80,12 +75,9 @@ export default function GroupedList<T, P extends object>({
     )
   }
 
-  const setGroupCount = (key: string, count: number | undefined) =>
-    setGroupCounts(counts => ({ ...counts, [key]: count }))
-
-  const { visibleGroups, canShowMore: canShowMoreTotal } = limitGroups(
+  const { visibleGroups, canShowMore } = limitGroups(
     toGroups(items, grouping),
-    { groupCounts, groupLimit, totalCount }
+    totalCount
   )
   const canShowLessTotal =
     totalLimit !== undefined &&
@@ -94,43 +86,27 @@ export default function GroupedList<T, P extends object>({
 
   return (
     <div className='flex flex-col gap-2'>
-      {visibleGroups.map(
-        ({ group, limit, shown, canShowMore, canShowLess }) => {
-          return (
-            <section key={group.key} className='flex flex-col gap-2'>
-              {grouping && (
-                <PageSubheader
-                  className='sticky top-0 z-10 bg-background'
-                  title={group.label}
-                  icon={group.icon}
-                  description={group.description}
-                />
-              )}
-              <div className={twMerge('flex flex-col gap-2', itemsClassName)}>
-                {group.items.slice(0, shown).map(item => (
-                  <Row key={getKey(item)} {...rowProps(item)} />
-                ))}
-              </div>
-              <LimitButtons
-                onShowMore={
-                  groupLimit !== undefined && canShowMore
-                    ? () => setGroupCount(group.key, limit + groupLimit)
-                    : undefined
-                }
-                onShowLess={
-                  canShowLess
-                    ? () => setGroupCount(group.key, undefined)
-                    : undefined
-                }
-              />
-            </section>
-          )
-        }
-      )}
+      {visibleGroups.map(({ group, shown }) => (
+        <section key={group.key} className='flex flex-col gap-2'>
+          {grouping && (
+            <PageSubheader
+              className='sticky top-0 z-10 bg-background'
+              title={group.label}
+              icon={group.icon}
+              description={group.description}
+            />
+          )}
+          <div className={twMerge('flex flex-col gap-2', itemsClassName)}>
+            {group.items.slice(0, shown).map(item => (
+              <Row key={getKey(item)} {...rowProps(item)} />
+            ))}
+          </div>
+        </section>
+      ))}
       {totalLimit !== undefined && (
         <LimitButtons
           onShowMore={
-            canShowMoreTotal
+            canShowMore
               ? () => setTotalCount(count => (count ?? 0) + totalLimit)
               : undefined
           }
