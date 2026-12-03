@@ -71,7 +71,7 @@ export default function AdminPage() {
         title={loc.no.apiTokens.title}
         description={loc.no.apiTokens.description}
         Icon={KeyIcon}
-        to='/tokens'
+        to='/tokens?scope=all'
       />
 
       <Tabs defaultValue={loc.no.admin.recycleBin.title}>
