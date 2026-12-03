@@ -1,0 +1,35 @@
+import type { RecycleTable } from '@common/models/recycleBin'
+import {
+  Activity,
+  Calendar,
+  Columns2,
+  Layers,
+  Map,
+  Network,
+  Swords,
+  Timer,
+  Trophy,
+  User,
+  UserCheck,
+  UserRound,
+  Users,
+  Webhook,
+  type LucideIcon,
+} from 'lucide-react'
+
+export const recycleIcons: Record<RecycleTable, LucideIcon> = {
+  users: User,
+  tracks: Map,
+  sessions: Calendar,
+  timeEntries: Timer,
+  matches: Swords,
+  sessionSignups: UserCheck,
+  tournaments: Trophy,
+  tournamentStages: Layers,
+  tournamentGroups: Users,
+  tournamentPlayers: UserRound,
+  tournamentMatches: Network,
+  tournamentMatchSlots: Columns2,
+  webhookCaptures: Webhook,
+  webhookEvents: Activity,
+}

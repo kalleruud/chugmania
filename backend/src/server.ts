@@ -91,6 +91,19 @@ export function broadcast<Ev extends ProtectedServerEvent>(
       socket.emit(ev, ...args)
     }
   })
+  void notifyRecycleBin()
+}
+
+export async function notifyRecycleBin(except?: TypedSocket) {
+  if (!AdminManager.recycleBinChanged()) return
+  for (const socket of io.sockets.sockets.values()) {
+    if (socket === except || !socket.data.userId) continue
+    const isAdmin = await AuthManager.checkAuth(socket, ['admin']).then(
+      () => true,
+      () => false
+    )
+    if (isAdmin) socket.emit('recycle_bin_changed')
+  }
 }
 
 // Tournament visibility depends on the recipient's current role and ownership,
@@ -102,6 +115,7 @@ export function broadcastTournaments(
   io.sockets.sockets.forEach(socket => {
     if (socket.data.userId) TournamentSecurity.emit(socket, details, actor)
   })
+  void notifyRecycleBin()
 }
 
 app.use(createWebhookRouter())
@@ -132,6 +146,8 @@ if (!isProduction) {
   app.use(express.static('dist', { index: false }))
   app.use(createPreviewRouter(ORIGIN, () => template))
 }
+
+AdminManager.recycleBinChanged()
 
 server.listen(PORT, () => {
   console.log(`Hosted at ${ORIGIN.toString()}`)
@@ -198,6 +214,9 @@ async function Connect(s: TypedSocket) {
   setup(s, 'edit_track', TrackManager.onEditTrack)
   setup(s, 'delete_track', TrackManager.onDeleteTrack)
 
+  setup(s, 'get_recycle_record', AdminManager.onGetRecycleRecord)
+  setup(s, 'get_recycle_bin', AdminManager.onGetRecycleBin)
+  setup(s, 'mutate_recycle_bin', AdminManager.onMutateRecycleBin)
   setup(s, 'import_csv', AdminManager.onImportCsv)
   setup(s, 'export_csv', AdminManager.onExportCsv)
 }

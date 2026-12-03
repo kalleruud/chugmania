@@ -15,6 +15,13 @@ import type {
   SwapMatchSeatsRequest,
 } from './match'
 import type {
+  RecyclePage,
+  RecyclePageRequest,
+  RecycleRecord,
+  RecycleRecordRequest,
+  RecycleRequest,
+} from './recycleBin'
+import type {
   CreateSessionRequest,
   DeleteSessionRequest,
   DeleteSessionSignupRequest,
@@ -65,6 +72,7 @@ import type { Ranking } from './ranking'
 
 export interface ServerToClientEvents {
   registration_available: (allowSignups: boolean) => void
+  recycle_bin_changed: () => void
   all_tournaments: (
     tournaments: TournamentDetails[],
     actor?: string | null
@@ -81,6 +89,20 @@ export interface ServerToClientEvents {
 }
 
 export interface ClientToServerEvents {
+  get_recycle_record: (
+    request: RecycleRecordRequest,
+    callback: (
+      response: ({ success: true } & RecycleRecord) | ErrorResponse
+    ) => void
+  ) => void
+  get_recycle_bin: (
+    request: RecyclePageRequest,
+    callback: (r: ({ success: true } & RecyclePage) | ErrorResponse) => void
+  ) => void
+  mutate_recycle_bin: (
+    request: RecycleRequest,
+    callback: (r: SuccessResponse | ErrorResponse) => void
+  ) => void
   create_tournament: (
     request: TournamentRequest,
     callback: (
