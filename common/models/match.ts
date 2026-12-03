@@ -42,6 +42,7 @@ export type Match = typeof matches.$inferSelect & {
     readOnly: boolean
     awarded: boolean
   }
+  finished?: { user1: boolean; user2: boolean }
 }
 export type CreateMatch = typeof matches.$inferInsert
 

@@ -808,6 +808,7 @@ test('a player without a finish cannot win a webhook draft completed by hand', a
     status: 'completed',
     winner: finisher.id,
     duration: 134294,
+    finished: { user1: true, user2: false },
   })
 })
 

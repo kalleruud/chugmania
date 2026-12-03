@@ -34,14 +34,16 @@ function getResults(timeEntries: TimeEntry[], matches: Match[]): Result[] {
       {
         user: match.user1,
         track: match.track,
-        durationMs: match.user1DurationMs,
+        durationMs:
+          match.finished?.user1 === false ? null : match.user1DurationMs,
         chugDurationMs: match.user1ChugDurationMs,
         status: match.status,
       },
       {
         user: match.user2,
         track: match.track,
-        durationMs: match.user2DurationMs,
+        durationMs:
+          match.finished?.user2 === false ? null : match.user2DurationMs,
         chugDurationMs: match.user2ChugDurationMs,
         status: match.status,
       },
