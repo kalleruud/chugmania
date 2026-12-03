@@ -219,7 +219,7 @@ function UserCell({
   return (
     <div
       className={twMerge(
-        'rounded-sm py-1',
+        'rounded-sm px-1 py-1',
         className,
         bestRowClassName(lapBest)
       )}
