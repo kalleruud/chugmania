@@ -8,6 +8,7 @@ import type { TournamentDetails } from '@common/models/tournament'
 import type { Track } from '@common/models/track'
 import type { UserInfo } from '@common/models/user'
 import { getSessionQueue, type SessionQueue } from '@common/utils/activeEntry'
+import { getBests, type Bests } from '@common/utils/bests'
 import { isOngoing } from '@common/utils/date'
 import {
   createContext,
@@ -37,6 +38,7 @@ type DataContextType = {
       rankings: Ranking[]
       chugTimes: ChugTimes
       tournaments: TournamentDetails[]
+      bests: Bests
     }
   | {
       isLoadingData: true
@@ -48,6 +50,7 @@ type DataContextType = {
       rankings?: never
       chugTimes?: never
       tournaments?: never
+      bests?: never
     }
 )
 
@@ -182,6 +185,11 @@ export function DataProvider({ children }: Readonly<{ children: ReactNode }>) {
     return queues
   }, [sessions, matches, timeEntries, tournaments, activeEntryOverrides])
 
+  const bests = useMemo(
+    () => (timeEntries && matches ? getBests(timeEntries, matches) : undefined),
+    [timeEntries, matches]
+  )
+
   const context = useMemo<DataContextType>(() => {
     if (
       tracks === undefined ||
@@ -191,7 +199,8 @@ export function DataProvider({ children }: Readonly<{ children: ReactNode }>) {
       matches === undefined ||
       rankings === undefined ||
       chugTimes === undefined ||
-      tournaments === undefined
+      tournaments === undefined ||
+      bests === undefined
     ) {
       return { isLoadingData: true, applyTournamentDetails, activeEntryQueues }
     }
@@ -207,6 +216,7 @@ export function DataProvider({ children }: Readonly<{ children: ReactNode }>) {
       rankings,
       chugTimes,
       tournaments,
+      bests,
     }
   }, [
     tracks,
@@ -217,6 +227,7 @@ export function DataProvider({ children }: Readonly<{ children: ReactNode }>) {
     rankings,
     chugTimes,
     tournaments,
+    bests,
     applyTournamentDetails,
     activeEntryQueues,
   ])
