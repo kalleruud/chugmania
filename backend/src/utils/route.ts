@@ -22,6 +22,7 @@ const MAX_SPEED = 350
 const SPEED_WINDOW_MS = 250
 const SIMPLIFY_TOLERANCE = 0.75
 const RESPAWN_REACH = 50
+const REVERSE_STEP = 5
 
 export class MinimapError extends Error {}
 
@@ -102,14 +103,32 @@ function distance3d(a: Point, b: Point): number {
   return Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z)
 }
 
-function length(points: Point[]): number {
+function length(points: Point[], resumed: Set<Point>): number {
   return points
     .slice(1)
-    .reduce((total, point, i) => total + distance3d(point, points[i]), 0)
+    .reduce(
+      (total, point, i) =>
+        resumed.has(point) ? total : total + distance3d(point, points[i]),
+      0
+    )
 }
 
 function speed(a: GhostSample, b: GhostSample): number {
   return distance3d(a, b) / ((b.time - a.time) / 1000 || 1)
+}
+
+function isRespawn(
+  before: GhostSample | undefined,
+  previous: GhostSample,
+  sample: GhostSample
+): boolean {
+  if (speed(previous, sample) > MAX_SPEED) return true
+  if (!before || distance3d(previous, sample) <= REVERSE_STEP) return false
+  const forward =
+    (previous.x - before.x) * (sample.x - previous.x) +
+    (previous.y - before.y) * (sample.y - previous.y) +
+    (previous.z - before.z) * (sample.z - previous.z)
+  return forward < 0
 }
 
 function hasRespawn(samples: GhostSample[], from: number, to: number) {
@@ -118,7 +137,7 @@ function hasRespawn(samples: GhostSample[], from: number, to: number) {
       i > 0 &&
       sample.time > from &&
       sample.time <= to &&
-      speed(samples[i - 1], sample) > MAX_SPEED
+      isRespawn(samples[i - 2], samples[i - 1], sample)
   )
 }
 
@@ -127,7 +146,7 @@ function withoutRespawns(samples: GhostSample[], gates: number[]) {
   const resumed = new Set<GhostSample>()
   for (const sample of samples) {
     const previous = kept.at(-1)
-    if (previous && speed(previous, sample) > MAX_SPEED) {
+    if (previous && isRespawn(kept.at(-2), previous, sample)) {
       const gate = gates.findLast(time => time <= previous.time) ?? 0
       let closest = kept.findIndex(s => s.time >= gate)
       for (let i = closest; i < kept.length; i++)
@@ -206,7 +225,7 @@ export function buildRoute(ghost: Ghost, lapInfo: LapInfo): Route {
       .map((index, j) =>
         point(
           raw[index],
-          j === 0 ? 0 : length(raw.slice(kept[j - 1], index + 1)),
+          j === 0 ? 0 : length(raw.slice(kept[j - 1], index + 1), resumed),
           kind(j === kept.length - 1, last, end)
         )
       )

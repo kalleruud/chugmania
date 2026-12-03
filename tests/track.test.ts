@@ -704,6 +704,25 @@ describe('track minimaps', () => {
     })
   })
 
+  test('cuts a respawn that only moves the car a short way back', async () => {
+    const shortUid = 'chugmaniaMinimapShortJump0'
+    const track = customTrack(shortUid)
+    const along = (x: number) => ({ x: 1000 + x, y: 20, z: 1000 })
+    const path = [
+      ...Array.from({ length: 151 }, (_, i) => along(i)),
+      ...Array.from({ length: 116 }, (_, i) => along(135 + i)),
+    ]
+    serve({
+      [`https://tmturbo-prod-pc-maps.s3.eu-west-1.amazonaws.com/${shortUid}.Map.Gbx`]:
+        () => new Response(ghostFile(shortUid, path, [10000, 26600])),
+    })
+
+    expect(await MinimapManager.generate(track.id)).toMatchObject({
+      status: 'ready',
+      lengthM: 250,
+    })
+  })
+
   test('prefers a lap without respawns', async () => {
     const cleanUid = 'chugmaniaMinimapCleanLap00'
     const track = customTrack(cleanUid)
