@@ -1,10 +1,11 @@
 import { Button } from '@/components/ui/button'
+import { useTrackImage } from '@/hooks/useTrackImage'
 import loc from '@common/locale/locales'
 import type { EntryStatus } from '@common/models/entry'
-import { getTrackName, trackImageUrl, type Track } from '@common/models/track'
+import { getTrackName, type Track } from '@common/models/track'
 import { formatTime } from '@common/utils/time'
 import { ArrowLeft, Beer, ChevronDown } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { type ReactNode } from 'react'
 import { twMerge } from 'tailwind-merge'
 import FullscreenButton from './FullscreenButton'
 
@@ -27,17 +28,15 @@ export default function EntryHero({
   onBack,
   children,
 }: Readonly<EntryHeroProps>) {
-  const imageUrl = track ? trackImageUrl(track) : undefined
-  const [failedImageUrl, setFailedImageUrl] = useState<string>()
-  const showImage = imageUrl !== undefined && imageUrl !== failedImageUrl
+  const { imageUrl, onError } = useTrackImage(track)
 
   return (
     <section className='relative isolate flex min-h-dvh flex-col overflow-hidden bg-background'>
-      {showImage && (
+      {imageUrl && (
         <img
           src={imageUrl}
           alt=''
-          onError={() => setFailedImageUrl(imageUrl)}
+          onError={onError}
           className='absolute inset-0 -z-20 size-full scale-110 object-cover opacity-35 blur-md'
         />
       )}
