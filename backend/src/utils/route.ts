@@ -21,6 +21,7 @@ const SAME_GATE_DISTANCE = 32
 const MAX_SPEED = 350
 const SPEED_WINDOW_MS = 250
 const SIMPLIFY_TOLERANCE = 0.75
+const RESPAWN_REACH = 50
 
 export class MinimapError extends Error {}
 
@@ -68,7 +69,9 @@ function checkpointsPerLap(
     if (count % perLap !== 0) continue
     const repeats = gates
       .slice(perLap)
-      .every((gate, i) => isNear(gate, gates[i % perLap], SAME_GATE_DISTANCE))
+      .every(
+        (gate, i) => planDistance(gate, gates[i % perLap]) < SAME_GATE_DISTANCE
+      )
     if (repeats && isNear(gates[perLap - 1], start, START_DISTANCE))
       return perLap
   }
@@ -109,34 +112,91 @@ function speed(a: GhostSample, b: GhostSample): number {
   return distance3d(a, b) / ((b.time - a.time) / 1000 || 1)
 }
 
-function topSpeed(samples: GhostSample[], from: number, to: number): number {
-  const inside = samples.filter(s => s.time >= from && s.time <= to)
-  if (inside.some((s, i) => i > 0 && speed(inside[i - 1], s) > MAX_SPEED))
-    throw new MinimapError('Recording jumps between positions')
-  let fastest = 0
+function hasRespawn(samples: GhostSample[], from: number, to: number) {
+  return samples.some(
+    (sample, i) =>
+      i > 0 &&
+      sample.time > from &&
+      sample.time <= to &&
+      speed(samples[i - 1], sample) > MAX_SPEED
+  )
+}
+
+function withoutRespawns(samples: GhostSample[], gates: number[]) {
+  const kept: GhostSample[] = []
+  const resumed = new Set<GhostSample>()
+  for (const sample of samples) {
+    const previous = kept.at(-1)
+    if (previous && speed(previous, sample) > MAX_SPEED) {
+      const gate = gates.findLast(time => time <= previous.time) ?? 0
+      let closest = kept.findIndex(s => s.time >= gate)
+      for (let i = closest; i < kept.length; i++)
+        if (distance3d(kept[i], sample) < distance3d(kept[closest], sample))
+          closest = i
+      if (distance3d(kept[closest], sample) > RESPAWN_REACH)
+        throw new MinimapError('Recording jumps between positions')
+      kept.length = closest + 1
+      resumed.add(sample)
+    }
+    kept.push(sample)
+  }
+  return { samples: kept, resumed }
+}
+
+function fastest(samples: GhostSample[]): number {
+  let top = 0
   let later = 0
-  inside.forEach(sample => {
+  samples.forEach(sample => {
     while (
-      later < inside.length &&
-      inside[later].time - sample.time < SPEED_WINDOW_MS
+      later < samples.length &&
+      samples[later].time - sample.time < SPEED_WINDOW_MS
     )
       later++
-    if (later < inside.length)
-      fastest = Math.max(fastest, speed(sample, inside[later]))
+    if (later < samples.length)
+      top = Math.max(top, speed(sample, samples[later]))
   })
-  return fastest
+  return top
+}
+
+function topSpeed(
+  samples: GhostSample[],
+  resumed: Set<GhostSample>,
+  from: number,
+  to: number
+): number {
+  const runs: GhostSample[][] = []
+  for (const sample of samples.filter(s => s.time >= from && s.time <= to)) {
+    const run = runs.at(-1)
+    if (run && !resumed.has(sample)) run.push(sample)
+    else runs.push([sample])
+  }
+  return Math.max(0, ...runs.map(fastest))
+}
+
+function lapBoundaries(ghost: Ghost, perLap: number): number[][] {
+  const { samples, checkpoints } = ghost
+  const laps = checkpoints.length / perLap
+  const all = Array.from({ length: laps }, (_, lap) =>
+    lap === 0
+      ? [samples[0].time, ...checkpoints.slice(0, perLap)]
+      : checkpoints.slice(lap * perLap - 1, (lap + 1) * perLap)
+  )
+  return [...all.slice(1), all[0]]
 }
 
 export function buildRoute(ghost: Ghost, lapInfo: LapInfo): Route {
   validate(ghost)
-  const { samples, checkpoints } = ghost
-  const start = samples[0]
-  const perLap = checkpointsPerLap(ghost, start, lapInfo)
+  const { checkpoints } = ghost
+  const perLap = checkpointsPerLap(ghost, ghost.samples[0], lapInfo)
   const laps = checkpoints.length / perLap
-  const boundaries =
-    laps >= 2
-      ? checkpoints.slice(perLap - 1, perLap * 2)
-      : [start.time, ...checkpoints]
+  const candidates = lapBoundaries(ghost, perLap)
+  const clean = candidates.find(
+    lap => !hasRespawn(ghost.samples, lap[0], lap.at(-1) ?? 0)
+  )
+  const boundaries = clean ?? candidates[0]
+  const { samples, resumed } = clean
+    ? { samples: ghost.samples, resumed: new Set<GhostSample>() }
+    : withoutRespawns(ghost.samples, [ghost.samples[0].time, ...checkpoints])
   const end: RoutePointKind = laps >= 2 ? 'lap' : 'finish'
   const points = boundaries.slice(1).flatMap((to, sector) => {
     const raw = slice(samples, boundaries[sector], to)
@@ -158,7 +218,7 @@ export function buildRoute(ghost: Ghost, lapInfo: LapInfo): Route {
     points,
     lengthM: Math.round(points.reduce((sum, p) => sum + p.distanceM, 0)),
     topSpeedKmh: Math.round(
-      topSpeed(samples, boundaries[0], boundaries.at(-1) ?? 0) * 3.6
+      topSpeed(samples, resumed, boundaries[0], boundaries.at(-1) ?? 0) * 3.6
     ),
     raceTimeMs: checkpoints.at(-1) ?? 0,
     respawns: ghost.respawns,

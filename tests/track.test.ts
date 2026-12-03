@@ -685,6 +685,67 @@ describe('track minimaps', () => {
     expect(storedTrack(track.id)?.totalLaps).toBe(4)
   })
 
+  test('cuts a failed attempt out of a run with a respawn', async () => {
+    const respawnUid = 'chugmaniaMinimapRespawn000'
+    const track = customTrack(respawnUid)
+    const along = (x: number) => ({ x: 1000 + x, y: 20, z: 1000 })
+    const path = [
+      ...Array.from({ length: 151 }, (_, i) => along(i)),
+      ...Array.from({ length: 146 }, (_, i) => along(105 + i)),
+    ]
+    serve({
+      [`https://tmturbo-prod-pc-maps.s3.eu-west-1.amazonaws.com/${respawnUid}.Map.Gbx`]:
+        () => new Response(ghostFile(respawnUid, path, [10000, 29600])),
+    })
+
+    expect(await MinimapManager.generate(track.id)).toMatchObject({
+      status: 'ready',
+      lengthM: 250,
+    })
+  })
+
+  test('prefers a lap without respawns', async () => {
+    const cleanUid = 'chugmaniaMinimapCleanLap00'
+    const track = customTrack(cleanUid)
+    const path = figureEight(3).map((point, i) =>
+      i >= 330 && i < 335 ? { ...point, x: point.x + 500 } : point
+    )
+    serve({
+      [`https://tmturbo-prod-pc-maps.s3.eu-west-1.amazonaws.com/${cleanUid}.Map.Gbx`]:
+        () =>
+          new Response(
+            ghostFile(
+              cleanUid,
+              path,
+              [10000, 20000, 30000, 40000, 50000, 60000]
+            )
+          ),
+    })
+
+    expect(await MinimapManager.generate(track.id)).toMatchObject({
+      status: 'ready',
+    })
+    expect(storedTrack(track.id)?.totalLaps).toBe(3)
+  })
+
+  test('finds laps when a checkpoint is crossed in the air', async () => {
+    const airUid = 'chugmaniaMinimapAirborne00'
+    const track = customTrack(airUid)
+    const path = figureEight(2).map((point, i) =>
+      i >= 295 && i <= 305 ? { ...point, y: point.y + 15 } : point
+    )
+    serve({
+      [`https://tmturbo-prod-pc-maps.s3.eu-west-1.amazonaws.com/${airUid}.Map.Gbx`]:
+        () =>
+          new Response(ghostFile(airUid, path, [10000, 20000, 30000, 40000])),
+    })
+
+    expect(await MinimapManager.generate(track.id)).toMatchObject({
+      status: 'ready',
+    })
+    expect(storedTrack(track.id)?.totalLaps).toBe(2)
+  })
+
   test('skips tracks without a map to read', async () => {
     const track = TrackSource.create({
       name: '902',
