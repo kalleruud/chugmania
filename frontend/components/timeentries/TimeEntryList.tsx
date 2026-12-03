@@ -2,6 +2,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import { useData } from '@/contexts/DataContext'
 import { useTimeEntryInput } from '@/contexts/TimeEntryInputContext'
 import { useActiveEntries } from '@/hooks/useActiveEntries'
+import { entryPath } from '@/lib/entry-path'
 import loc from '@common/locale/locales'
 import type {
   GapType,
@@ -11,6 +12,7 @@ import type {
 import { PlusIcon } from '@heroicons/react/24/solid'
 import { Asterisk } from 'lucide-react'
 import { useState, type ComponentProps } from 'react'
+import { useNavigate } from 'react-router'
 import GroupedList from '../grouped-list/GroupedList'
 import { Button } from '../ui/button'
 import { Empty } from '../ui/empty'
@@ -153,6 +155,7 @@ export function TimeEntryList({
   const [gapType, setGapType] = useState<GapType>('interval')
   const [filterType, setFilterType] = useState<FilterType>(filter)
   const { open } = useTimeEntryInput()
+  const navigate = useNavigate()
 
   const filteredEntries = filterEntries(entries, filterType)
   const trackInfo = tracks?.find(t => t.id === track)
@@ -233,7 +236,7 @@ export function TimeEntryList({
               gapType === 'interval' ? filteredEntries.at(i - 1) : undefined,
               gapType === 'leader' ? filteredEntries.at(0) : undefined
             ),
-            onClick: () => open(entry),
+            onClick: () => navigate(entryPath('timeEntry', entry.id)),
             className: 'px-4 py-3',
             gapType,
             onChangeGapType: () =>
