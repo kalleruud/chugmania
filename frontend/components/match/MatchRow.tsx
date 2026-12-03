@@ -3,6 +3,12 @@ import { useMatch } from '@/hooks/useMatch'
 import loc from '@common/locale/locales'
 import { getTrackName } from '@common/models/track'
 import type { UserInfo } from '@common/models/user'
+import {
+  getChugBest,
+  getLapBest,
+  getWinnerDuration,
+  type BestKind,
+} from '@common/utils/bests'
 import { formatTime } from '@common/utils/time'
 import { isInactiveFinalReset, stageName } from '@common/utils/tournament'
 import { CalendarIcon } from '@heroicons/react/24/solid'
@@ -10,6 +16,8 @@ import { ClipboardClock, FilePenLine, Timer } from 'lucide-react'
 import type { ComponentProps } from 'react'
 import { twMerge } from 'tailwind-merge'
 import NowButton from '../now/NowButton'
+import { BestChugIcon } from '../row/BestChugIcon'
+import { bestRowClassName } from '../row/bestRow'
 import { NameCellPart } from '../timeentries/TimeEntryRow'
 import { Badge } from '../ui/badge'
 import { Label } from '../ui/label'
@@ -22,7 +30,7 @@ export default function MatchRow({
   children,
   ...rest
 }: Readonly<MatchProps>) {
-  const { users, tracks, sessions } = useData()
+  const { users, tracks, sessions, bests } = useData()
   const { canSetResult, toggleWinner } = useMatch(match)
   const user1 = users?.find(u => u.id === match.user1)
   const user2 = users?.find(u => u.id === match.user2)
@@ -33,13 +41,25 @@ export default function MatchRow({
   const isCompleted =
     match.status === 'completed' || !!match.tournament?.awarded
   const isPlanned = match.status === 'planned'
+  const rowBest =
+    bests &&
+    getLapBest(
+      bests,
+      match.winner,
+      match.track,
+      getWinnerDuration(match, match.winner),
+      match.status
+    )
+  const chugBest = (user: string | null, duration: number | null) =>
+    bests && getChugBest(bests, user, duration, match.status)
 
   return (
     <div
       className={twMerge(
         'group relative flex cursor-pointer items-center justify-between rounded-sm p-2 transition-colors',
         isCancelled && 'text-muted-foreground opacity-33',
-        className
+        className,
+        bestRowClassName(rowBest)
       )}
       {...rest}>
       <div className='mt-1 grid w-full grid-cols-1 items-center gap-1 sm:grid-cols-2'>
@@ -52,6 +72,7 @@ export default function MatchRow({
             className='min-w-0 flex-1 text-right'
             user={user1}
             duration={match.user1DurationMs}
+            chugBest={chugBest(match.user1, match.user1ChugDurationMs)}
             slotLabel={match.tournament?.slot1}
             isWinner={!!match.winner && match.winner === match.user1}
             onClick={() => user1 && toggleWinner(user1.id)}
@@ -89,6 +110,7 @@ export default function MatchRow({
             className='min-w-0 flex-1'
             user={user2}
             duration={match.user2DurationMs}
+            chugBest={chugBest(match.user2, match.user2ChugDurationMs)}
             slotLabel={match.tournament?.slot2}
             isWinner={!!match.winner && match.winner === match.user2}
             onClick={() => user2 && toggleWinner(user2.id)}
@@ -179,6 +201,7 @@ function UserCell({
   disabled,
   isCancelled,
   isCompleted,
+  chugBest,
   ...props
 }: Readonly<
   {
@@ -190,6 +213,7 @@ function UserCell({
     disabled?: boolean
     isCancelled: boolean
     isCompleted: boolean
+    chugBest?: BestKind
   } & ComponentProps<'div'>
 >) {
   return (
@@ -227,6 +251,7 @@ function UserCell({
           {formatTime(duration)}
         </div>
       )}
+      <BestChugIcon kind={chugBest} className='mx-1 inline-flex' />
     </div>
   )
 }

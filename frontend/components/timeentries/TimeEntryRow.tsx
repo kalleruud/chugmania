@@ -7,6 +7,7 @@ import type {
   TimeEntry,
 } from '@common/models/timeEntry'
 import { getTrackName } from '@common/models/track'
+import { getChugBest, getLapBest } from '@common/utils/bests'
 import { formatTime } from '@common/utils/time'
 import * as HeroIcons from '@heroicons/react/24/solid'
 import { MinusIcon } from '@heroicons/react/24/solid'
@@ -20,6 +21,8 @@ import {
 } from 'react'
 import { twMerge } from 'tailwind-merge'
 import NowButton from '../now/NowButton'
+import { BestChugIcon } from '../row/BestChugIcon'
+import { bestRowClassName } from '../row/bestRow'
 import type { BaseRowProps } from '../row/RowProps'
 
 type TimeEntryRowProps = BaseRowProps<TimeEntry> & {
@@ -194,7 +197,19 @@ export default function TimeEntryRow({
 }: Readonly<TimeEntryRowProps>) {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const [width, setWidth] = useState(breakpoints.md)
-  const { users, tracks } = useData()
+  const { users, tracks, bests } = useData()
+  const lapBest =
+    bests &&
+    getLapBest(
+      bests,
+      lapTime.user,
+      lapTime.track,
+      lapTime.duration,
+      lapTime.status
+    )
+  const chugBest =
+    bests &&
+    getChugBest(bests, lapTime.user, lapTime.chugDurationMs, lapTime.status)
   const userInfo = users ? users.find(u => u.id === lapTime.user) : null
   const track = showTrack
     ? tracks?.find(t => t.id === lapTime.track)
@@ -233,7 +248,8 @@ export default function TimeEntryRow({
       className={twMerge(
         'flex cursor-pointer items-center gap-4 rounded-md hover:bg-foreground/5',
         (isDNF || lapTime.status === 'cancelled') && 'opacity-50',
-        className
+        className,
+        bestRowClassName(lapBest)
       )}
       title={lapTime.comment ?? undefined}
       {...rest}>
@@ -261,6 +277,7 @@ export default function TimeEntryRow({
       <span className='mr-auto' />
 
       <Marker show={required} symbol='!' />
+      <BestChugIcon kind={chugBest} />
 
       {show.gap && gap && (
         <GapPart

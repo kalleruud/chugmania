@@ -660,6 +660,10 @@ const no = {
       average: 'Snitt',
       best: 'Beste',
     } as Record<ChugMode, string>,
+    best: {
+      global: 'Raskeste chug',
+      personal: 'Personlig beste chug',
+    },
   },
   users: {
     title: 'Spillere',
