@@ -3,7 +3,12 @@ import { useMatch } from '@/hooks/useMatch'
 import loc from '@common/locale/locales'
 import { getTrackName } from '@common/models/track'
 import type { UserInfo } from '@common/models/user'
-import { getChugBest, getLapBest, type BestKind } from '@common/utils/bests'
+import {
+  getChugBest,
+  getLapBest,
+  getWinnerDuration,
+  type BestKind,
+} from '@common/utils/bests'
 import { formatTime } from '@common/utils/time'
 import { isInactiveFinalReset, stageName } from '@common/utils/tournament'
 import { CalendarIcon } from '@heroicons/react/24/solid'
@@ -36,20 +41,15 @@ export default function MatchRow({
   const isCompleted =
     match.status === 'completed' || !!match.tournament?.awarded
   const isPlanned = match.status === 'planned'
-  const lapBest = (seat: 'user1' | 'user2') => {
-    if (!bests || match.finished?.[seat] === false) return undefined
-    return getLapBest(
+  const rowBest =
+    bests &&
+    getLapBest(
       bests,
-      match[seat],
+      match.winner,
       match.track,
-      match[`${seat}DurationMs`],
+      getWinnerDuration(match, match.winner),
       match.status
     )
-  }
-  const lapBests = [lapBest('user1'), lapBest('user2')]
-  const rowBest = lapBests.includes('global')
-    ? 'global'
-    : lapBests.find(Boolean)
   const chugBest = (user: string | null, duration: number | null) =>
     bests && getChugBest(bests, user, duration, match.status)
 

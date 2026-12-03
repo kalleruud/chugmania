@@ -21,6 +21,14 @@ function setMin(map: Map<string, number>, key: string, value: number) {
   if (current === undefined || value < current) map.set(key, value)
 }
 
+export function getWinnerDuration(
+  match: Match,
+  user: string | null
+): number | null {
+  if (!user || match.winner !== user) return null
+  return match.user1 === user ? match.user1DurationMs : match.user2DurationMs
+}
+
 function getResults(timeEntries: TimeEntry[], matches: Match[]): Result[] {
   return [
     ...timeEntries.map(entry => ({
@@ -34,16 +42,14 @@ function getResults(timeEntries: TimeEntry[], matches: Match[]): Result[] {
       {
         user: match.user1,
         track: match.track,
-        durationMs:
-          match.finished?.user1 === false ? null : match.user1DurationMs,
+        durationMs: getWinnerDuration(match, match.user1),
         chugDurationMs: match.user1ChugDurationMs,
         status: match.status,
       },
       {
         user: match.user2,
         track: match.track,
-        durationMs:
-          match.finished?.user2 === false ? null : match.user2DurationMs,
+        durationMs: getWinnerDuration(match, match.user2),
         chugDurationMs: match.user2ChugDurationMs,
         status: match.status,
       },

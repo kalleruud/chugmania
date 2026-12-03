@@ -12,7 +12,6 @@ import {
 import type { EventReq, EventRes } from '@common/models/socket.io'
 import MatchSource from '../../database/sources/match.source'
 import TournamentSource from '../../database/sources/tournament.source'
-import WebhookSource from '../../database/sources/webhook.source'
 import { broadcast, type TypedSocket } from '../server'
 import AuthManager from './auth.manager'
 import ChugTimeManager from './chugtime.manager'
@@ -80,19 +79,8 @@ export default class MatchManager {
   }
 
   public static async getAllMatches(): Promise<Match[]> {
-    const finished = WebhookSource.getFinishedSeats()
     return TournamentManager.enrich(
       TournamentSource.visibleMatches(await MatchSource.getAll())
-    ).map(match =>
-      match.webhookCapture
-        ? {
-            ...match,
-            finished: {
-              user1: finished.has(`${match.webhookCapture}:0`),
-              user2: finished.has(`${match.webhookCapture}:1`),
-            },
-          }
-        : match
     )
   }
 

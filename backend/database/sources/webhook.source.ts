@@ -1,4 +1,4 @@
-import { and, asc, eq, sql } from 'drizzle-orm'
+import { and, asc, eq } from 'drizzle-orm'
 import db from '../database'
 import { webhookCaptures, webhookEvents } from '../schema'
 
@@ -28,22 +28,6 @@ export default class WebhookSource {
       .where(eq(webhookEvents.capture, capture))
       .orderBy(asc(webhookEvents.sequence))
       .all()
-  }
-  static getFinishedSeats(): Set<string> {
-    const rows = db
-      .select({
-        capture: webhookEvents.capture,
-        playerIndex: sql<number>`json_extract(${webhookEvents.rawPayload}, '$.player.playerIndex')`,
-      })
-      .from(webhookEvents)
-      .where(
-        and(
-          eq(webhookEvents.type, 'finish'),
-          sql`json_extract(${webhookEvents.rawPayload}, '$.durationMs') > 0`
-        )
-      )
-      .all()
-    return new Set(rows.map(row => `${row.capture}:${row.playerIndex}`))
   }
   static findEvent(eventId: string) {
     return db
