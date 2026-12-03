@@ -1,4 +1,8 @@
-import { sanitizeTrackName, type Game, type Track } from '@common/models/track'
+import {
+  sanitizeTrackName,
+  type Game,
+  type TrackRow,
+} from '@common/models/track'
 import { tryCatchAsync } from '@common/utils/try-catch'
 import { and, asc, eq, isNull, ne } from 'drizzle-orm'
 import db from '../database'
@@ -51,10 +55,10 @@ export default class TrackSource {
     return data.map(d => d.id)
   }
 
-  static async getAll(): Promise<Track[]> {
+  static async getAll(): Promise<TrackRow[]> {
     return await db.select().from(tracks).orderBy(asc(tracks.name))
   }
-  static getActiveById(id: string): Track | undefined {
+  static getActiveById(id: string): TrackRow | undefined {
     return db
       .select()
       .from(tracks)

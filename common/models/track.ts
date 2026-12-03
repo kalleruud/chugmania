@@ -1,9 +1,11 @@
 import type { tracks } from '../../backend/database/schema'
 import { isRecord } from '../utils/utils'
+import type { TrackMetadata } from './minimap'
 
 export type Game = 'next' | 'turbo'
 export type Platform = 'pc' | 'ps4' | 'xb1'
-export type Track = typeof tracks.$inferSelect
+export type TrackRow = typeof tracks.$inferSelect
+export type Track = TrackRow & { metadata: TrackMetadata | null }
 export type CreateTrack = typeof tracks.$inferInsert
 
 export const MAX_TRACK_NICKNAME_LENGTH = 40

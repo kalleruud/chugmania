@@ -13,6 +13,7 @@ import { twMerge } from 'tailwind-merge'
 import type { BaseRowProps } from '../row/RowProps'
 import EnvironmentLogo from './EnvironmentLogo'
 import TrackBadge from './TrackBadge'
+import TrackMinimapIcon from './TrackMinimapIcon'
 
 export function TrackRow({
   item: track,
@@ -56,8 +57,12 @@ export function TrackRow({
         </ItemTitle>
         {track && (
           <div className='flex max-w-1/2 min-w-0 shrink-0 flex-wrap items-center justify-end gap-1.5'>
-            {track.level && (
-              <TrackBadge variant='outline' trackLevel={track.level} />
+            {track.metadata ? (
+              <TrackMinimapIcon track={track} />
+            ) : (
+              track.level && (
+                <TrackBadge variant='outline' trackLevel={track.level} />
+              )
             )}
             <EnvironmentLogo track={track} />
           </div>

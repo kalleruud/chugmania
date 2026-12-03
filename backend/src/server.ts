@@ -22,6 +22,7 @@ import ApiManager from './managers/api.manager'
 import AuthManager from './managers/auth.manager'
 import ChugTimeManager from './managers/chugtime.manager'
 import MatchManager from './managers/match.manager'
+import MinimapManager from './managers/minimap.manager'
 import RatingManager from './managers/rating.manager'
 import SessionManager from './managers/session.manager'
 import SessionScheduler from './managers/session.scheduler'
@@ -31,6 +32,7 @@ import TournamentSecurity from './managers/tournament/tournament.security'
 import TrackImportManager from './managers/track-import.manager'
 import TrackManager from './managers/track.manager'
 import UserManager from './managers/user.manager'
+import WebhookManager from './managers/webhook.manager'
 
 const isProduction = process.env.NODE_ENV === 'production'
 const PORT = process.env.PORT ? Number.parseInt(process.env.PORT) : 6996
@@ -167,6 +169,8 @@ await SessionScheduler.start()
 TournamentManager.reconcileAll()
 RatingManager.recalculate()
 
+MinimapManager.start()
+
 async function Connect(s: TypedSocket) {
   console.debug(new Date().toISOString(), s.id, 'Connected')
 
@@ -213,6 +217,7 @@ async function Connect(s: TypedSocket) {
   setup(s, 'import_track', TrackImportManager.onImportTrack)
   setup(s, 'edit_track', TrackManager.onEditTrack)
   setup(s, 'delete_track', TrackManager.onDeleteTrack)
+  setup(s, 'get_track_sectors', WebhookManager.onGetTrackSectors)
 
   setup(s, 'get_recycle_record', AdminManager.onGetRecycleRecord)
   setup(s, 'get_recycle_bin', AdminManager.onGetRecycleBin)

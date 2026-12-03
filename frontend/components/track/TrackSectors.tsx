@@ -1,0 +1,51 @@
+import { useUserName } from '@/hooks/useUserName'
+import { formatLength, sectorColor, sectorLengths } from '@/lib/minimap'
+import loc from '@common/locale/locales'
+import type { RoutePoint, SectorRecord } from '@common/models/minimap'
+import { formatTime } from '@common/utils/time'
+
+type TrackSectorsProps = {
+  route: RoutePoint[]
+  sectors: SectorRecord[]
+}
+
+export default function TrackSectors({
+  route,
+  sectors,
+}: Readonly<TrackSectorsProps>) {
+  const userName = useUserName()
+  return (
+    <div className='flex flex-col gap-1'>
+      <span className='text-xs text-muted-foreground uppercase'>
+        {loc.no.tracks.minimap.sectors}
+      </span>
+      {sectorLengths(route).map((length, index) => {
+        const record = sectors.find(s => s.sector === index)
+        return (
+          <div
+            key={index}
+            className='flex items-center gap-3 border-b border-border/50 py-1.5 last:border-b-0'>
+            <span
+              className='h-6 w-1 shrink-0 rounded-full'
+              style={{
+                backgroundColor: sectorColor(index),
+              }}
+            />
+            <span className='w-8 font-f1 text-sm font-bold'>
+              {loc.no.tracks.minimap.sector(index + 1)}
+            </span>
+            <span className='w-16 text-sm text-muted-foreground tabular-nums'>
+              {formatLength(length)}
+            </span>
+            <span className='ml-auto min-w-0 truncate text-right text-sm text-muted-foreground'>
+              {record ? userName(record.user) : ''}
+            </span>
+            <span className='font-f1-italic w-20 text-right tabular-nums'>
+              {record ? formatTime(record.durationMs, true) : '–'}
+            </span>
+          </div>
+        )
+      })}
+    </div>
+  )
+}

@@ -5,7 +5,10 @@ import DeleteTrackButton from '@/components/track/DeleteTrackButton'
 import TrackCard from '@/components/track/TrackCard'
 import TrackLinks from '@/components/track/TrackLinks'
 import TrackMedals from '@/components/track/TrackMedals'
+import TrackMinimap from '@/components/track/TrackMinimap'
 import TrackNicknameDialog from '@/components/track/TrackNicknameDialog'
+import TrackSectors from '@/components/track/TrackSectors'
+import TrackStats from '@/components/track/TrackStats'
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -17,6 +20,7 @@ import {
 import { Spinner } from '@/components/ui/spinner'
 import { useAuth } from '@/contexts/AuthContext'
 import { useData } from '@/contexts/DataContext'
+import { useTrackRecords } from '@/hooks/useTrackRecords'
 import loc from '@common/locale/locales'
 import { getTrackName } from '@common/models/track'
 import { Trash2 } from 'lucide-react'
@@ -30,6 +34,7 @@ export default function TrackPage() {
   const { timeEntries, tracks, matches, isLoadingData } = useData()
   const { isLoggedIn, loggedInUser } = useAuth()
   const canEdit = isLoggedIn && loggedInUser.role !== 'user'
+  const records = useTrackRecords(id ?? '')
 
   if (isLoadingData) {
     return (
@@ -91,6 +96,21 @@ export default function TrackPage() {
       </div>
 
       <TrackMedals track={track} />
+
+      {track.metadata && (
+        <>
+          <TrackMinimap track={track} />
+          <TrackStats
+            track={track}
+            metadata={track.metadata}
+            bestLap={records.bestLap}
+          />
+          <TrackSectors
+            route={track.metadata.route}
+            sectors={records.sectors}
+          />
+        </>
+      )}
 
       {!track.deletedAt && (
         <>

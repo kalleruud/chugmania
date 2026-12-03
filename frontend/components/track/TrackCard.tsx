@@ -5,6 +5,7 @@ import { type ComponentProps } from 'react'
 import { twMerge } from 'tailwind-merge'
 import EnvironmentLogo from './EnvironmentLogo'
 import TrackBadge from './TrackBadge'
+import TrackMinimapIcon from './TrackMinimapIcon'
 
 type TrackCardProps = {
   track: Track
@@ -93,14 +94,21 @@ export default function TrackCard({
         {!compact && track.author && <TrackAuthor track={track} />}
       </div>
 
-      <div className='flex shrink-0 flex-col items-center gap-1.5'>
+      <div className='flex shrink-0 items-center gap-2'>
+        {track.metadata ? (
+          <TrackMinimapIcon
+            track={track}
+            className={compact ? 'size-10' : 'size-16'}
+          />
+        ) : (
+          track.level && (
+            <TrackBadge variant='outline' trackLevel={track.level} />
+          )
+        )}
         <EnvironmentLogo
           track={track}
           className={compact ? 'size-13' : 'size-22'}
         />
-        {track.level && (
-          <TrackBadge variant='outline' trackLevel={track.level} />
-        )}
       </div>
     </div>
   )

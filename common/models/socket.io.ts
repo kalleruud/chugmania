@@ -14,6 +14,7 @@ import type {
   Match,
   SwapMatchSeatsRequest,
 } from './match'
+import type { TrackSectorsRequest, TrackSectorsResponse } from './minimap'
 import type {
   RecyclePage,
   RecyclePageRequest,
@@ -239,6 +240,10 @@ export interface ClientToServerEvents {
   delete_track: (
     r: DeleteTrackRequest,
     callback: (r: SuccessResponse | ErrorResponse) => void
+  ) => void
+  get_track_sectors: (
+    r: TrackSectorsRequest,
+    callback: (r: TrackSectorsResponse | ErrorResponse) => void
   ) => void
   import_track: (
     r: ImportTrackRequest,

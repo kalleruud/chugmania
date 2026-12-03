@@ -2,7 +2,7 @@ import SessionManager from '@backend/src/managers/session.manager'
 import UserManager from '@backend/src/managers/user.manager'
 import type { SessionWithSignups } from '@common/models/session'
 import type { ErrorResponse, SuccessResponse } from '@common/models/socket.io'
-import type { Track } from '@common/models/track'
+import type { TrackRow } from '@common/models/track'
 import type { User } from '@common/models/user'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
@@ -44,7 +44,7 @@ export async function login(user: Pick<User, 'email'>): Promise<TypedSocket> {
   return socket
 }
 
-export function createTracks(count = 1): Track[] {
+export function createTracks(count = 1): TrackRow[] {
   return db
     .insert(tracks)
     .values(

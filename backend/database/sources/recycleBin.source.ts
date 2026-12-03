@@ -17,7 +17,7 @@ import db from '../database'
 import * as schema from '../schema'
 import TransactionSource from './transaction.source'
 
-const tables = { ...schema }
+const { trackMetadata, trackRoutePoints, ...tables } = schema
 
 type DeletedRow = { table: RecycleTable; id: string; deletedAt: number }
 

@@ -6,8 +6,10 @@ import {
   MAX_TRACK_NICKNAME_LENGTH,
   type CreateTrack,
   type Track,
+  type TrackRow,
 } from '@common/models/track'
 import type { TrackLevel } from '../../database/schema'
+import MinimapSource from '../../database/sources/minimap.source'
 import TrackSource from '../../database/sources/track.source'
 import { broadcast, type TypedSocket } from '../server'
 import { fetchNextMapId } from '../utils/trackmania-io'
@@ -33,7 +35,15 @@ export default class TrackManager {
       return []
     }
 
-    return data
+    return TrackManager.withMetadata(data)
+  }
+
+  static withMetadata(rows: TrackRow[]): Track[] {
+    const ready = MinimapSource.getReady()
+    return rows.map(row => ({
+      ...row,
+      metadata: row.deletedAt ? null : (ready.get(row.id) ?? null),
+    }))
   }
 
   static campaignLevel(number: number): TrackLevel {
@@ -42,7 +52,7 @@ export default class TrackManager {
     )
   }
 
-  static async resolveNextMapId(track: Track) {
+  static async resolveNextMapId(track: TrackRow) {
     if (track.game !== 'next' || !track.uid) return
     const mapId = await fetchNextMapId(track.uid)
     if (!mapId) return
@@ -50,7 +60,7 @@ export default class TrackManager {
     broadcast('all_tracks', await TrackManager.getAllTracks())
   }
 
-  static restoreOrCreate(metadata: CreateTrack): Track {
+  static restoreOrCreate(metadata: CreateTrack): TrackRow {
     const deleted = metadata.uid
       ? TrackSource.findByUid(metadata.game, metadata.uid, true)
       : undefined
@@ -69,12 +79,13 @@ export default class TrackManager {
   }
 
   static fillEmpty(
-    track: Track,
+    track: TrackRow,
     values: Partial<CreateTrack>
-  ): Track | undefined {
+  ): TrackRow | undefined {
     const empty = Object.fromEntries(
       Object.entries(values).filter(
-        ([key, value]) => value !== null && track[key as keyof Track] === null
+        ([key, value]) =>
+          value !== null && track[key as keyof TrackRow] === null
       )
     )
     if (Object.keys(empty).length === 0) return undefined
@@ -96,7 +107,9 @@ export default class TrackManager {
     if (!TrackSource.getActiveById(request.id))
       throw new Error(loc.no.error.messages.not_in_db(request.id))
 
-    const track = TrackSource.update(request.id, { nickname })
+    const [track] = TrackManager.withMetadata([
+      TrackSource.update(request.id, { nickname }),
+    ])
     broadcast('all_tracks', await TrackManager.getAllTracks())
     return { success: true, track }
   }

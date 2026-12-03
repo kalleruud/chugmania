@@ -1,6 +1,6 @@
 import loc from '@common/locale/locales'
 import { isDatePollOpen, type SessionWithSignups } from '@common/models/session'
-import { getTrackName, type Track } from '@common/models/track'
+import { getTrackName, type TrackRow } from '@common/models/track'
 import { getUserFullName, type User } from '@common/models/user'
 import {
   formatDateWithYear,
@@ -139,7 +139,7 @@ function getHolderName(user: User): string {
   return user.shortName ?? getUserFullName(user)
 }
 
-function getTrackPreview(track: Track): PagePreview {
+function getTrackPreview(track: TrackRow): PagePreview {
   const record = TimeEntrySource.findTrackRecord(track.id)
   const drivers = TimeEntrySource.countTrackDrivers(track.id)
   const recordLabel = record

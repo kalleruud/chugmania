@@ -1,4 +1,11 @@
-import type { CreateTrack, Game, Track } from '@common/models/track'
+import loc from '@common/locale/locales'
+import {
+  isTrackSectorsRequest,
+  type SectorRecord,
+  type TimeRecord,
+} from '@common/models/minimap'
+import type { EventReq, EventRes } from '@common/models/socket.io'
+import type { CreateTrack, Game, TrackRow } from '@common/models/track'
 import { isRecord } from '@common/utils/utils'
 import { DateTime } from 'luxon'
 import type { TrackLevel } from '../../database/schema'
@@ -12,9 +19,11 @@ import WebhookSource, {
 } from '../../database/sources/webhook.source'
 import { isWebhookEvent } from '../models/webhook'
 import type { Event, Map, StartEvent } from '../models/webhook.generated'
-import { broadcast } from '../server'
+import { broadcast, type TypedSocket } from '../server'
+import AuthManager from './auth.manager'
 import ChugTimeManager from './chugtime.manager'
 import MatchManager from './match.manager'
+import MinimapManager from './minimap.manager'
 import TimeEntryManager from './timeEntry.manager'
 import TrackManager from './track.manager'
 import WebhookPlanned, { isChug, type Rows } from './webhook.planned'
@@ -25,6 +34,8 @@ type PlayerTimes = {
 }
 
 type Capture = WebhookCapture
+
+type SectorTime = { sector: number; durationMs: number; isLapEnd: boolean }
 
 export class WebhookError extends Error {
   status: number
@@ -85,6 +96,90 @@ export default class WebhookManager {
         throw new Error('Invalid stored webhook event')
       return value
     })
+  }
+
+  private static sectorTimes(
+    events: Event[],
+    playerIndex: number
+  ): SectorTime[] {
+    const start = events.find(event => event.type === 'start')
+    const perLap = start?.map?.checkpointsPerLap
+    if (perLap === undefined) return []
+    let previous = { index: 0, durationMs: 0 }
+    return events.flatMap(event => {
+      if (
+        (event.type !== 'checkpoint' &&
+          event.type !== 'lap' &&
+          event.type !== 'finish') ||
+        event.player.playerIndex !== playerIndex
+      )
+        return []
+      const index =
+        event.type === 'checkpoint'
+          ? event.checkpoint.checkpointLapIndex
+          : perLap + 1
+      const durationMs = event.durationMs - previous.durationMs
+      const isNext = index === previous.index + 1 && durationMs > 0
+      previous = {
+        index: event.type === 'checkpoint' ? index : 0,
+        durationMs: event.durationMs,
+      }
+      const isLapEnd = event.type !== 'checkpoint'
+      return isNext ? [{ sector: index - 1, durationMs, isLapEnd }] : []
+    })
+  }
+
+  private static lapTimes(sectors: SectorTime[]): number[] {
+    let lap: number | undefined
+    let next = 0
+    return sectors.flatMap(({ sector, durationMs, isLapEnd }) => {
+      if (sector === 0) lap = durationMs
+      else if (sector === next && lap !== undefined) lap += durationMs
+      else lap = undefined
+      next = sector + 1
+      const time = isLapEnd ? lap : undefined
+      if (isLapEnd) lap = undefined
+      return time === undefined ? [] : [time]
+    })
+  }
+
+  static trackRecords(track: string): {
+    sectors: SectorRecord[]
+    bestLap: TimeRecord | null
+  } {
+    const best = new Map<number, SectorRecord>()
+    let bestLap: TimeRecord | null = null
+    for (const { capture, users } of WebhookSource.getTrackRuns(track)) {
+      const events = this.events(capture)
+      users.forEach((user, playerIndex) => {
+        if (!user) return
+        const sectors = this.sectorTimes(events, playerIndex)
+        for (const { sector, durationMs } of sectors) {
+          const current = best.get(sector)
+          if (!current || durationMs < current.durationMs)
+            best.set(sector, { sector, durationMs, user })
+        }
+        for (const durationMs of this.lapTimes(sectors))
+          if (!bestLap || durationMs < bestLap.durationMs)
+            bestLap = { durationMs, user }
+      })
+    }
+    return {
+      sectors: [...best.values()].sort((a, b) => a.sector - b.sector),
+      bestLap,
+    }
+  }
+
+  static async onGetTrackSectors(
+    socket: TypedSocket,
+    request: EventReq<'get_track_sectors'>
+  ): Promise<EventRes<'get_track_sectors'>> {
+    if (!isTrackSectorsRequest(request))
+      throw new Error(
+        loc.no.error.messages.invalid_request('TrackSectorsRequest')
+      )
+    await AuthManager.checkAuth(socket)
+    return { success: true, ...WebhookManager.trackRecords(request.track) }
   }
 
   static finishers(capture: string): boolean[] {
@@ -245,8 +340,8 @@ export default class WebhookManager {
     )
       throw new WebhookError(400, 'INVALID_PLAYER', 'Invalid player index')
     const outcome = TransactionSource.run(() => {
-      let createdTrack: Track | undefined
-      let filledTrack: Track | undefined
+      let createdTrack: TrackRow | undefined
+      let filledTrack: TrackRow | undefined
       const existingEvent = WebhookSource.findEvent(event.eventId)
       if (existingEvent) {
         if (
@@ -408,6 +503,7 @@ export default class WebhookManager {
       void TrackManager.getAllTracks().then(all => broadcast('all_tracks', all))
     if (createdTrack)
       TrackManager.resolveNextMapId(createdTrack).catch(console.error)
+    if (createdTrack || filledTrack) MinimapManager.refresh()
     WebhookPlanned.publish(completed, !!outcome.latched)
     this.publishEntries()
     return 'Stored'
