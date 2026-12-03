@@ -36,8 +36,16 @@ export default function MatchRow({
   const isCompleted =
     match.status === 'completed' || !!match.tournament?.awarded
   const isPlanned = match.status === 'planned'
-  const lapBest = (user: string | null, duration: number | null) =>
-    bests && getLapBest(bests, user, match.track, duration, match.status)
+  const lapBest = (seat: 'user1' | 'user2') => {
+    if (!bests || match.finished?.[seat] === false) return undefined
+    return getLapBest(
+      bests,
+      match[seat],
+      match.track,
+      match[`${seat}DurationMs`],
+      match.status
+    )
+  }
   const chugBest = (user: string | null, duration: number | null) =>
     bests && getChugBest(bests, user, duration, match.status)
 
@@ -59,7 +67,7 @@ export default function MatchRow({
             className='min-w-0 flex-1 text-right'
             user={user1}
             duration={match.user1DurationMs}
-            lapBest={lapBest(match.user1, match.user1DurationMs)}
+            lapBest={lapBest('user1')}
             chugBest={chugBest(match.user1, match.user1ChugDurationMs)}
             slotLabel={match.tournament?.slot1}
             isWinner={!!match.winner && match.winner === match.user1}
@@ -98,7 +106,7 @@ export default function MatchRow({
             className='min-w-0 flex-1'
             user={user2}
             duration={match.user2DurationMs}
-            lapBest={lapBest(match.user2, match.user2DurationMs)}
+            lapBest={lapBest('user2')}
             chugBest={chugBest(match.user2, match.user2ChugDurationMs)}
             slotLabel={match.tournament?.slot2}
             isWinner={!!match.winner && match.winner === match.user2}
