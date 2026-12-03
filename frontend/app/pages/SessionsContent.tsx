@@ -36,7 +36,6 @@ const sessionGroupings = {
 
 type SessionGroupingKey = keyof typeof sessionGroupings
 
-const ARCHIVE_GROUP_LIMIT = 5
 const ARCHIVE_TOTAL_LIMIT = 10
 const RECENT_SESSIONS_LIMIT = 1
 
@@ -90,7 +89,6 @@ export function SessionsContent({
           header={loc.no.session.past}
           sessions={archivedSessions}
           grouping={sessionGroupings[archiveGrouping]}
-          groupLimit={ARCHIVE_GROUP_LIMIT}
           totalLimit={ARCHIVE_TOTAL_LIMIT}
           hideCreate
           actions={

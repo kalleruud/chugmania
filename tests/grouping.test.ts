@@ -84,98 +84,37 @@ describe('limitGroups', () => {
 
   function summarizeLimits(result: ReturnType<typeof limitGroups<number>>) {
     return {
-      groups: result.visibleGroups.map(
-        ({ group, shown, canShowMore, canShowLess }) => ({
-          key: group.key,
-          shown,
-          canShowMore,
-          canShowLess,
-        })
-      ),
+      groups: result.visibleGroups.map(({ group, shown }) => ({
+        key: group.key,
+        shown,
+      })),
       canShowMore: result.canShowMore,
     }
   }
 
-  test('cuts groups at the total limit and hides groups past it', () => {
-    const result = limitGroups(groups, {
-      groupCounts: {},
-      groupLimit: 5,
-      totalCount: 8,
-    })
-
-    expect(summarizeLimits(result)).toEqual({
+  test('fills groups in order up to the total limit and hides groups past it', () => {
+    expect(summarizeLimits(limitGroups(groups, 10))).toEqual({
       groups: [
-        { key: 'a', shown: 5, canShowMore: true, canShowLess: false },
-        { key: 'b', shown: 3, canShowMore: false, canShowLess: false },
+        { key: 'a', shown: 7 },
+        { key: 'b', shown: 3 },
       ],
       canShowMore: true,
     })
   })
 
-  test('only offers the total button when the total limit is used up exactly', () => {
-    const result = limitGroups(groups, {
-      groupCounts: {},
-      groupLimit: 5,
-      totalCount: 10,
-    })
-
-    expect(summarizeLimits(result)).toEqual({
+  test('offers no more rows when the total limit covers every item', () => {
+    expect(summarizeLimits(limitGroups(groups, 15))).toEqual({
       groups: [
-        { key: 'a', shown: 5, canShowMore: true, canShowLess: false },
-        { key: 'b', shown: 5, canShowMore: false, canShowLess: false },
-      ],
-      canShowMore: true,
-    })
-  })
-
-  test('offers the total button when only group limits hide rows', () => {
-    const result = limitGroups([group('a', 15)], {
-      groupCounts: {},
-      groupLimit: 5,
-      totalCount: 5,
-    })
-
-    expect(summarizeLimits(result)).toEqual({
-      groups: [{ key: 'a', shown: 5, canShowMore: false, canShowLess: false }],
-      canShowMore: true,
-    })
-  })
-
-  test('shows expanded groups up to the total limit', () => {
-    const result = limitGroups(groups, {
-      groupCounts: { a: 10 },
-      groupLimit: 5,
-      totalCount: 20,
-    })
-
-    expect(summarizeLimits(result)).toEqual({
-      groups: [
-        { key: 'a', shown: 7, canShowMore: false, canShowLess: true },
-        { key: 'b', shown: 5, canShowMore: true, canShowLess: false },
-        { key: 'c', shown: 2, canShowMore: false, canShowLess: false },
+        { key: 'a', shown: 7 },
+        { key: 'b', shown: 6 },
+        { key: 'c', shown: 2 },
       ],
       canShowMore: false,
     })
   })
 
-  test('hides the group collapse button when the total limit already caps the group', () => {
-    const result = limitGroups(groups, {
-      groupCounts: { b: 10 },
-      groupLimit: 5,
-      totalCount: 10,
-    })
-
-    expect(summarizeLimits(result)).toEqual({
-      groups: [
-        { key: 'a', shown: 5, canShowMore: true, canShowLess: false },
-        { key: 'b', shown: 5, canShowMore: false, canShowLess: false },
-      ],
-      canShowMore: true,
-    })
-  })
-
-  test('shows everything without limits', () => {
-    const result = limitGroups(groups, { groupCounts: {} })
+  test('shows everything without a limit', () => {
+    const result = limitGroups(groups)
 
     expect(result.visibleGroups.map(({ shown }) => shown)).toEqual([7, 6, 2])
     expect(result.canShowMore).toBe(false)
