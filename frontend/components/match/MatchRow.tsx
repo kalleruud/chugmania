@@ -90,7 +90,7 @@ export default function MatchRow({
         <SeatName
           name={name(first)}
           userId={first.id}
-          className='max-w-32 shrink-0'
+          className='max-w-32'
           onToggle={canToggleWinner ? toggleWinner : undefined}
         />
         <span className='flex-none font-kh-interface text-sm text-muted-foreground lowercase'>
@@ -99,7 +99,7 @@ export default function MatchRow({
         <SeatName
           name={name(second)}
           userId={second.id}
-          className='text-muted-foreground'
+          className='min-w-9 text-muted-foreground'
           onToggle={canToggleWinner ? toggleWinner : undefined}
         />
       </div>
