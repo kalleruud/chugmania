@@ -1,3 +1,4 @@
+import type { Match } from '@common/models/match'
 import type { Ranking } from '@common/models/ranking'
 import type { User } from '@common/models/user'
 import { RATING_CONSTANTS } from '@common/utils/constants'
@@ -13,6 +14,7 @@ import TimeEntryManager from './timeEntry.manager'
 
 export default class RatingManager {
   private static ratings = new Map<User['id'], Ranking>()
+  private static matchCalculator = new MatchRatingCalculator()
 
   static recalculate(): void {
     const matchCalculator = new MatchRatingCalculator()
@@ -48,9 +50,17 @@ export default class RatingManager {
           trackRating * (1 - RATING_CONSTANTS.MATCH_WEIGHT),
       }
     }).sort((a, b) => b.totalRating - a.totalRating)
+    RatingManager.matchCalculator = matchCalculator
     RatingManager.ratings = new Map(
       ranked.map((row, index) => [row.user, { ...row, ranking: index + 1 }])
     )
+  }
+
+  static withOdds(match: Match): Match {
+    return {
+      ...match,
+      odds: RatingManager.matchCalculator.getOdds(match.user1, match.user2),
+    }
   }
 
   static getUserRatings(userId: string): Ranking | undefined {

@@ -12,6 +12,7 @@ import NowButton from '../now/NowButton'
 import { NameCellPart } from '../timeentries/TimeEntryRow'
 import { TrackRow } from '../track/TrackRow'
 import { Badge } from '../ui/badge'
+import MatchOdds from './MatchOdds'
 import type { MatchProps } from './MatchProps'
 import SwapSeatsButton from './SwapSeatsButton'
 
@@ -75,6 +76,7 @@ export default function MatchCard({
           user={user1}
           duration={match.user1DurationMs}
           slotLabel={match.tournament?.slot1}
+          odds={match.odds?.user1}
           isWinner={!!match.winner && match.winner === match.user1}
           isCompleted={isCompleted}
           isCancelled={isCancelled}
@@ -99,6 +101,7 @@ export default function MatchCard({
           user={user2}
           duration={match.user2DurationMs}
           slotLabel={match.tournament?.slot2}
+          odds={match.odds?.user2}
           isWinner={!!match.winner && match.winner === match.user2}
           isCompleted={isCompleted}
           isCancelled={isCancelled}
@@ -149,6 +152,7 @@ function Player({
   isCancelled,
   disabled,
   onSelect,
+  odds,
   className,
 }: Readonly<{
   user: UserInfo | undefined
@@ -159,6 +163,7 @@ function Player({
   isCancelled: boolean
   disabled: boolean
   onSelect: () => void
+  odds: number | undefined
   className?: string
 }>) {
   return (
@@ -191,6 +196,7 @@ function Player({
           {formatTime(duration)}
         </div>
       )}
+      <MatchOdds odds={odds} className='mt-1 px-1 text-sm' />
       {user && slotLabel && (
         <p className='mt-2 text-sm text-muted-foreground'>{slotLabel}</p>
       )}

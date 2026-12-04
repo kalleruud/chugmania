@@ -84,7 +84,7 @@ export default class MatchManager {
       TournamentManager.enrich(
         TournamentSource.visibleMatches(await MatchSource.getAll())
       )
-    )
+    ).map(RatingManager.withOdds)
   }
 
   public static getAllBySession = MatchSource.getAllBySession
