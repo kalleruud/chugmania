@@ -266,11 +266,10 @@ export default class RecordingManager {
       ? WebhookSource.findCaptureById(previousId)
       : undefined
     const returning = previous ? resultOf(previous, target) : undefined
-    if (source && previous && returning) {
-      if (previous.session !== capture.session)
-        throw new Error(loc.no.recording.error.session)
-      if (!source.entry.deletedAt) validateOwner(source, returning)
-    }
+    if (previous && previous.session !== capture.session)
+      throw new Error(loc.no.recording.error.session)
+    if (source && returning && !source.entry.deletedAt)
+      validateOwner(source, returning)
 
     if (previousId) detach(target)
     if (source && previous) detach(source)
