@@ -3,15 +3,19 @@ import { useData } from '@/contexts/DataContext'
 import { useTimeEntryInput } from '@/contexts/TimeEntryInputContext'
 import { useActiveEntries } from '@/hooks/useActiveEntries'
 import loc from '@common/locale/locales'
+import type { Match } from '@common/models/match'
 import type {
   GapType,
   LeaderboardEntryGap,
   TimeEntry,
 } from '@common/models/timeEntry'
+import { getWinnerDuration } from '@common/utils/bests'
 import { PlusIcon } from '@heroicons/react/24/solid'
 import { Asterisk } from 'lucide-react'
 import { useState, type ComponentProps } from 'react'
 import GroupedList from '../grouped-list/GroupedList'
+import MatchCard from '../match/MatchCard'
+import MatchRow from '../match/MatchRow'
 import { Button } from '../ui/button'
 import { Empty } from '../ui/empty'
 import { ToggleGroup, ToggleGroupItem } from '../ui/toggle-group'
@@ -120,12 +124,63 @@ function getGap(
   }
 }
 
-function TimeEntryListItem(props: ComponentProps<typeof TimeEntryRow>) {
-  const isNow = !!useActiveEntries().getNow('timeEntry', props.item.id)
-  if (!isNow) return <TimeEntryRow {...props} />
+type ListEntry = TimeEntry & { required?: boolean; match?: Match }
+
+function matchToEntry(match: Match): ListEntry {
+  const winnerIsUser1 = match.winner === match.user1
+  return {
+    id: match.id,
+    createdAt: match.createdAt,
+    updatedAt: match.updatedAt,
+    deletedAt: match.deletedAt,
+    user: match.winner,
+    track: match.track,
+    session: match.session,
+    webhookCapture: null,
+    chugDurationMs: winnerIsUser1
+      ? match.user1ChugDurationMs
+      : match.user2ChugDurationMs,
+    duration: getWinnerDuration(match, match.winner),
+    status: match.status,
+    tieBreaker: false,
+    amount: 0.5,
+    comment: match.comment,
+    match,
+  }
+}
+
+function TimeEntryListItem({
+  item,
+  ...props
+}: ComponentProps<typeof TimeEntryRow> & { item: ListEntry }) {
+  const { getNow } = useActiveEntries()
+  const { match } = item
+  if (match) {
+    if (getNow('match', match.id))
+      return (
+        <MatchCard
+          item={match}
+          onClick={props.onClick}
+          hideTrack
+          className='rounded-none px-4 py-3'
+        />
+      )
+    return (
+      <MatchRow
+        item={match}
+        gap={props.gap}
+        gapType={props.gapType}
+        onClick={props.onClick}
+        className={props.className}
+        hideTrack
+      />
+    )
+  }
+  const isNow = !!getNow('timeEntry', item.id)
+  if (!isNow) return <TimeEntryRow item={item} {...props} />
   return (
     <TimeEntryCard
-      item={props.item}
+      item={item}
       onClick={props.onClick}
       hideTrack
       className='rounded-none px-4 py-3'
@@ -138,6 +193,7 @@ export type TimeEntryListProps = {
   user?: string
   session?: string
   entries: (TimeEntry & { required?: boolean })[]
+  matches?: Match[]
   filter?: FilterType
 }
 
@@ -146,15 +202,24 @@ export function TimeEntryList({
   user,
   session,
   entries,
+  matches = [],
   filter = 'best',
 }: Readonly<TimeEntryListProps>) {
   const { isLoggedIn } = useAuth()
   const { tracks } = useData()
   const [gapType, setGapType] = useState<GapType>('interval')
   const [filterType, setFilterType] = useState<FilterType>(filter)
-  const { open } = useTimeEntryInput()
+  const { open, openMatch } = useTimeEntryInput()
 
-  const filteredEntries = filterEntries(entries, filterType)
+  const filteredEntries = filterEntries<ListEntry>(
+    [
+      ...entries,
+      ...matches
+        .filter(match => getWinnerDuration(match, match.winner) !== null)
+        .map(matchToEntry),
+    ],
+    filterType
+  )
   const trackInfo = tracks?.find(t => t.id === track)
   const grouping =
     trackInfo && hasMedalTimes(trackInfo) ? byMedal(trackInfo) : undefined
@@ -233,7 +298,10 @@ export function TimeEntryList({
               gapType === 'interval' ? filteredEntries.at(i - 1) : undefined,
               gapType === 'leader' ? filteredEntries.at(0) : undefined
             ),
-            onClick: () => open(entry),
+            onClick: () => {
+              if (!entry.match) open(entry)
+              else if (!entry.match.tournament?.readOnly) openMatch(entry.match)
+            },
             className: 'px-4 py-3',
             gapType,
             onChangeGapType: () =>
@@ -253,7 +321,7 @@ export function TimeEntryList({
             {loc.no.timeEntry.input.create.title}
           </Button>
         )}
-        {entries.find(e => e.comment) && (
+        {filteredEntries.find(e => e.comment) && (
           <div className='flex gap-1'>
             <Marker show Icon={Asterisk} />
             <p className='line-clamp-1 truncate text-muted-foreground'>

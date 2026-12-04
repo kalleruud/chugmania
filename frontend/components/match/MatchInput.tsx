@@ -23,10 +23,19 @@ import type { SessionWithSignups } from '@common/models/session'
 import type { Track } from '@common/models/track'
 import type { UserInfo } from '@common/models/user'
 import { isOngoing } from '@common/utils/date'
-import { useMemo, useState, type ComponentProps, type SubmitEvent } from 'react'
+import { durationToInputList, inputListToMs } from '@common/utils/time'
+import {
+  useMemo,
+  useState,
+  type ComponentProps,
+  type Dispatch,
+  type SetStateAction,
+  type SubmitEvent,
+} from 'react'
 import { useLocation } from 'react-router'
 import { toast } from 'sonner'
 import { twMerge } from 'tailwind-merge'
+import { DurationInput } from '../timeentries/TimeEntryInput'
 import { Label } from '../ui/label'
 import {
   Select,
@@ -94,6 +103,24 @@ export default function MatchInput({
   const [status, setStatus] = useState(initialStatus)
   const [stage, setStage] = useState(initialStage)
   const [comment, setComment] = useState(inputMatch.comment ?? '')
+  const [user1Digits, setUser1Digits] = useState(
+    durationToInputList(inputMatch.user1DurationMs)
+  )
+  const [user2Digits, setUser2Digits] = useState(
+    durationToInputList(inputMatch.user2DurationMs)
+  )
+  const [user1ChugDigits, setUser1ChugDigits] = useState(
+    durationToInputList(inputMatch.user1ChugDurationMs)
+  )
+  const [user2ChugDigits, setUser2ChugDigits] = useState(
+    durationToInputList(inputMatch.user2ChugDurationMs)
+  )
+  const times = {
+    user1DurationMs: digitsToMs(user1Digits),
+    user2DurationMs: digitsToMs(user2Digits),
+    user1ChugDurationMs: digitsToMs(user1ChugDigits),
+    user2ChugDurationMs: digitsToMs(user2ChugDigits),
+  }
 
   const request = useMemo(() => {
     if (isCreating && !track) return undefined
@@ -107,8 +134,26 @@ export default function MatchInput({
       status: status,
       stage: stage ?? null,
       comment: comment.trim() === '' ? null : comment.trim(),
+      user1DurationMs: digitsToMs(user1Digits),
+      user2DurationMs: digitsToMs(user2Digits),
+      user1ChugDurationMs: digitsToMs(user1ChugDigits),
+      user2ChugDurationMs: digitsToMs(user2ChugDigits),
     } satisfies Omit<CreateMatchRequest | EditMatchRequest, 'type'> | undefined
-  }, [isCreating, user1, user2, track, session, winner, status, stage, comment])
+  }, [
+    isCreating,
+    user1,
+    user2,
+    track,
+    session,
+    winner,
+    status,
+    stage,
+    comment,
+    user1Digits,
+    user2Digits,
+    user1ChugDigits,
+    user2ChugDigits,
+  ])
 
   function handleCreate(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -160,7 +205,11 @@ export default function MatchInput({
       winner !== initialWinner ||
       status !== initialStatus ||
       stage !== initialStage ||
-      comment !== (inputMatch.comment ?? '')
+      comment !== (inputMatch.comment ?? '') ||
+      times.user1DurationMs !== (inputMatch.user1DurationMs ?? null) ||
+      times.user2DurationMs !== (inputMatch.user2DurationMs ?? null) ||
+      times.user1ChugDurationMs !== (inputMatch.user1ChugDurationMs ?? null) ||
+      times.user2ChugDurationMs !== (inputMatch.user2ChugDurationMs ?? null)
     )
   }
 
@@ -169,6 +218,10 @@ export default function MatchInput({
     if (!id) {
       setUser1(user2)
       setUser2(user1)
+      setUser1Digits(user2Digits)
+      setUser2Digits(user1Digits)
+      setUser1ChugDigits(user2ChugDigits)
+      setUser2ChugDigits(user1ChugDigits)
       return
     }
     toast.promise(
@@ -221,6 +274,14 @@ export default function MatchInput({
               }
             />
           )}
+          <SeatTimes
+            seat='user1'
+            digits={user1Digits}
+            setDigits={setUser1Digits}
+            chugDigits={user1ChugDigits}
+            setChugDigits={setUser1ChugDigits}
+            disabled={disabled}
+          />
         </div>
 
         <div className='flex items-center justify-center gap-2'>
@@ -247,6 +308,14 @@ export default function MatchInput({
               }
             />
           )}
+          <SeatTimes
+            seat='user2'
+            digits={user2Digits}
+            setDigits={setUser2Digits}
+            chugDigits={user2ChugDigits}
+            setChugDigits={setUser2ChugDigits}
+            disabled={disabled}
+          />
         </div>
       </div>
 
@@ -376,5 +445,51 @@ export default function MatchInput({
         disabled={disabled}
       />
     </form>
+  )
+}
+
+function digitsToMs(digits: string[]): number | null {
+  const ms = inputListToMs(digits)
+  return ms === 0 ? null : ms
+}
+
+function SeatTimes({
+  seat,
+  digits,
+  setDigits,
+  chugDigits,
+  setChugDigits,
+  disabled,
+}: Readonly<{
+  seat: 'user1' | 'user2'
+  digits: string[]
+  setDigits: Dispatch<SetStateAction<string[]>>
+  chugDigits: string[]
+  setChugDigits: Dispatch<SetStateAction<string[]>>
+  disabled?: boolean
+}>) {
+  const fields = [
+    { label: loc.no.match.duration, digits, setDigits },
+    {
+      label: loc.no.timeEntry.input.chug,
+      digits: chugDigits,
+      setDigits: setChugDigits,
+    },
+  ]
+  return (
+    <div className='mt-2 flex flex-col gap-2'>
+      {fields.map(field => (
+        <div key={field.label} className='flex flex-col items-center gap-1'>
+          <Label className='text-xs text-muted-foreground'>{field.label}</Label>
+          <DurationInput
+            small
+            label={`${seat} ${field.label}`}
+            digits={field.digits}
+            setDigits={field.setDigits}
+            disabled={disabled}
+          />
+        </div>
+      ))}
+    </div>
   )
 }

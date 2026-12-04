@@ -132,13 +132,7 @@ export function ChugsContent({
                   }
                 />
                 <span className='mr-auto' />
-                <GapPart
-                  gap={gap}
-                  gapType={gapType}
-                  onChangeGapType={() =>
-                    setGapType(gapType === 'leader' ? 'interval' : 'leader')
-                  }
-                />
+                <GapPart gap={gap} gapType={gapType} />
                 <TimePart duration={chug.durationMs} status='completed' />
               </Link>
             )

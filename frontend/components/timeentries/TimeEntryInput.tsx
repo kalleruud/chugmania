@@ -52,7 +52,7 @@ import UserRow from '../user/UserRow'
 const DIGIT_KEYS = ['m10', 'm1', 's10', 's1', 'ms100', 'ms10', 'ms1'] as const
 const DIGIT = /^\d$/
 
-function DurationInput({
+export function DurationInput({
   label,
   digits,
   setDigits,

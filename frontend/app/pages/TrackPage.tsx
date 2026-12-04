@@ -1,5 +1,3 @@
-import MatchList from '@/components/match/MatchList'
-import { PageSubheader } from '@/components/PageHeader'
 import { TimeEntryList } from '@/components/timeentries/TimeEntryList'
 import DeleteTrackButton from '@/components/track/DeleteTrackButton'
 import TrackCard from '@/components/track/TrackCard'
@@ -113,19 +111,13 @@ export default function TrackPage() {
       )}
 
       {!track.deletedAt && (
-        <>
-          <div className={sectionClassName}>
-            <TimeEntryList track={track.id} entries={entries} />
-          </div>
-
-          <div className={sectionClassName}>
-            <PageSubheader
-              title={loc.no.match.title}
-              description={filteredMatches.length.toString()}
-            />
-            <MatchList matches={filteredMatches} hideTrack />
-          </div>
-        </>
+        <div className={sectionClassName}>
+          <TimeEntryList
+            track={track.id}
+            entries={entries}
+            matches={filteredMatches}
+          />
+        </div>
       )}
     </div>
   )

@@ -64,7 +64,7 @@ export default function ActiveEntryPanel({
               <MatchRow
                 key={queued.entry.id}
                 item={queued.entry}
-                className='bg-background-secondary hover:bg-primary-foreground/6'
+                className='bg-background-secondary px-4 py-3'
                 onClick={onOpen(queued)}
               />
             ) : (

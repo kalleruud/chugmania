@@ -1,4 +1,5 @@
 import { useData } from '@/contexts/DataContext'
+import { useRowBreakpoints } from '@/hooks/useRowBreakpoints'
 import loc from '@common/locale/locales'
 import type { EntryStatus } from '@common/models/entry'
 import type {
@@ -12,13 +13,7 @@ import { formatTime } from '@common/utils/time'
 import * as HeroIcons from '@heroicons/react/24/solid'
 import { MinusIcon } from '@heroicons/react/24/solid'
 import { ClipboardClock, FilePenLine, Timer } from 'lucide-react'
-import {
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ComponentProps,
-} from 'react'
+import { type ComponentProps } from 'react'
 import { twMerge } from 'tailwind-merge'
 import NowButton from '../now/NowButton'
 import { BestChugIcon } from '../row/BestChugIcon'
@@ -32,14 +27,6 @@ type TimeEntryRowProps = BaseRowProps<TimeEntry> & {
   gapType?: GapType
   onChangeGapType: () => void
   showTrack?: boolean
-}
-
-const breakpoints = {
-  none: 0,
-  sm: 180,
-  md: 270,
-  lg: 360,
-  xl: 640,
 }
 
 export function PositionBadgePart({
@@ -166,7 +153,6 @@ export function GapPart({
 }: Readonly<{
   gap: LeaderboardEntryGap
   gapType?: GapType
-  onChangeGapType: () => void
 }>) {
   const duration = gapType === 'leader' ? gap.leader : gap.previous
 
@@ -195,8 +181,7 @@ export default function TimeEntryRow({
   showTrack,
   ...rest
 }: Readonly<TimeEntryRowProps>) {
-  const containerRef = useRef<HTMLDivElement | null>(null)
-  const [width, setWidth] = useState(breakpoints.md)
+  const { containerRef, show } = useRowBreakpoints()
   const { users, tracks, bests } = useData()
   const lapBest =
     bests &&
@@ -221,26 +206,6 @@ export default function TimeEntryRow({
     loc.no.match.unknownUser
 
   const isDNF = lapTime.status === 'completed' && lapTime.duration === null
-
-  useEffect(() => {
-    if (!containerRef.current) return
-    const el = containerRef.current
-    const ro = new ResizeObserver(entries => {
-      const w = entries[0]?.contentRect.width
-      if (typeof w === 'number') setWidth(w)
-    })
-    ro.observe(el)
-    return () => ro.disconnect()
-  }, [])
-
-  const show = useMemo(() => {
-    return {
-      time: width >= breakpoints.none,
-      pos: width >= breakpoints.sm,
-      gap: width >= breakpoints.lg,
-      date: width >= breakpoints.xl,
-    }
-  }, [width])
 
   return (
     <div
@@ -279,13 +244,7 @@ export default function TimeEntryRow({
       <Marker show={required} symbol='!' />
       <BestChugIcon kind={chugBest} />
 
-      {show.gap && gap && (
-        <GapPart
-          gap={gap}
-          gapType={gapType}
-          onChangeGapType={onChangeGapType}
-        />
-      )}
+      {show.gap && gap && <GapPart gap={gap} gapType={gapType} />}
       {show.time && (
         <TimePart duration={lapTime.duration} status={lapTime.status} />
       )}

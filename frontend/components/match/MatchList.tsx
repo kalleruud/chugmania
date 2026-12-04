@@ -56,32 +56,37 @@ export default function MatchList({
 
   return (
     <div className='flex flex-col gap-2'>
-      {matches.map((match, index) => {
-        const isNow = !!getNow('match', match.id)
-        const MatchComponent = isNow ? MatchCard : MatchRow
-        const showTrackSeparator =
-          trackSeparators &&
-          (index === 0 || match.track !== matches.at(index - 1)?.track)
-        const separatorTrack =
-          match.track === null
-            ? null
-            : tracks?.find(track => track.id === match.track)
-        return (
-          <Fragment key={match.id}>
-            {showTrackSeparator && separatorTrack !== undefined && (
-              <TrackRow item={separatorTrack} className='border-b px-2 py-3' />
-            )}
-            <MatchComponent
-              item={match}
-              className='bg-background-secondary hover:bg-primary-foreground/6'
-              onClick={() => {
-                if (!match.tournament?.readOnly) openMatch(match)
-              }}
-              hideTrack={hideTrack || trackSeparators || (isNow && !!track)}
-            />
-          </Fragment>
-        )
-      })}
+      <div className='flex flex-col rounded-sm bg-background-secondary'>
+        {matches.map((match, index) => {
+          const isNow = !!getNow('match', match.id)
+          const MatchComponent = isNow ? MatchCard : MatchRow
+          const showTrackSeparator =
+            trackSeparators &&
+            (index === 0 || match.track !== matches.at(index - 1)?.track)
+          const separatorTrack =
+            match.track === null
+              ? null
+              : tracks?.find(track => track.id === match.track)
+          return (
+            <Fragment key={match.id}>
+              {showTrackSeparator && separatorTrack !== undefined && (
+                <TrackRow
+                  item={separatorTrack}
+                  className='border-b px-2 py-3'
+                />
+              )}
+              <MatchComponent
+                item={match}
+                className={isNow ? 'rounded-none px-4 py-3' : 'px-4 py-3'}
+                onClick={() => {
+                  if (!match.tournament?.readOnly) openMatch(match)
+                }}
+                hideTrack={hideTrack || trackSeparators || (isNow && !!track)}
+              />
+            </Fragment>
+          )
+        })}
+      </div>
 
       {isLoggedIn && !managed && (
         <Button
