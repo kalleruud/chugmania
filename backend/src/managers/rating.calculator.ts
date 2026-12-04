@@ -13,6 +13,17 @@ function decimalOdds(probability: number): number {
   return Math.round(100 / probability) / 100
 }
 
+export function toMatchOdds(user1Probability: number): MatchOdds {
+  const odds = {
+    user1: decimalOdds(user1Probability),
+    user2: decimalOdds(1 - user1Probability),
+  }
+  if (user1Probability === 0.5 || odds.user1 !== odds.user2) return odds
+  const underdog = user1Probability > 0.5 ? 'user2' : 'user1'
+  odds[underdog] = Math.round(odds[underdog] * 100 + 1) / 100
+  return odds
+}
+
 abstract class RatingCalculator {
   protected glicko2: Glicko2
   protected readonly players: Map<UserInfo['id'], Player>
@@ -68,10 +79,7 @@ abstract class RatingCalculator {
       Math.max(probability, RATING_CONSTANTS.MIN_WIN_PROBABILITY),
       1 - RATING_CONSTANTS.MIN_WIN_PROBABILITY
     )
-    return {
-      user1: decimalOdds(user1Probability),
-      user2: decimalOdds(1 - user1Probability),
-    }
+    return toMatchOdds(user1Probability)
   }
 }
 

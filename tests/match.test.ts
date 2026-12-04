@@ -5,6 +5,7 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import WebhookSource from '../backend/database/sources/webhook.source'
 import MatchManager from '../backend/src/managers/match.manager'
+import { toMatchOdds } from '../backend/src/managers/rating.calculator'
 import { broadcast, type TypedSocket } from '../backend/src/server'
 import { assertResponse, createSession, createUser, login } from './utils'
 
@@ -171,6 +172,13 @@ describe('Swap match seats', () => {
 })
 
 describe('Match odds', () => {
+  test('converts win chances to two-decimal odds with a cheaper favourite', () => {
+    expect(toMatchOdds(0.5)).toEqual({ user1: 2, user2: 2 })
+    expect(toMatchOdds(0.75)).toEqual({ user1: 1.33, user2: 4 })
+    expect(toMatchOdds(0.501)).toEqual({ user1: 2, user2: 2.01 })
+    expect(toMatchOdds(0.499)).toEqual({ user1: 2.01, user2: 2 })
+  })
+
   test('gives new players even odds and undecided seats none', async () => {
     // Arrange
     const moderator = await login(createUser('odds-new-mod', 'moderator'))
