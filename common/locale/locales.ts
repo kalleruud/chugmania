@@ -478,6 +478,7 @@ const no = {
     noMatches: 'Ingen matcher funnet.',
     duration: 'Tid',
     unknownUser: '---',
+    odds: 'Odds',
     stage: {
       group: 'Gruppespill',
       eight: 'Åttendelsfinale',
