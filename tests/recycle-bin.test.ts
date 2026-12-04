@@ -13,9 +13,12 @@ import * as schema from '../backend/database/schema'
 import {
   sessions,
   sessionSignups,
+  trackMetadata,
+  trackRoutePoints,
   tracks,
   users,
 } from '../backend/database/schema'
+import MinimapSource from '../backend/database/sources/minimap.source'
 import { db, notifyRecycleBin } from './setup'
 import { assertResponse, createTracks, createUser, login } from './utils'
 
@@ -73,6 +76,46 @@ describe('Admin recycle bin', () => {
     expect(
       db.select().from(tracks).where(eq(tracks.id, track.id)).get()
     ).toBeUndefined()
+  })
+
+  test('removes the minimap with a permanently deleted track', async () => {
+    const admin = await login(createUser('recycle-minimap-admin', 'admin'))
+    const [track] = createTracks()
+    MinimapSource.save(
+      { track: track.id, status: 'ready', routeVersion: 1, lengthM: 10 },
+      [
+        { x: 0, y: 0, z: 0, distanceM: 0, kind: 'start' },
+        { x: 10, y: 0, z: 0, distanceM: 10, kind: 'finish' },
+      ],
+      null
+    )
+    db.update(tracks)
+      .set({ deletedAt: new Date() })
+      .where(eq(tracks.id, track.id))
+      .run()
+
+    assertResponse(
+      await AdminManager.onMutateRecycleBin(admin, {
+        table: 'tracks',
+        id: track.id,
+        action: 'delete',
+      })
+    )
+
+    expect(
+      db
+        .select()
+        .from(trackMetadata)
+        .where(eq(trackMetadata.track, track.id))
+        .all()
+    ).toEqual([])
+    expect(
+      db
+        .select()
+        .from(trackRoutePoints)
+        .where(eq(trackRoutePoints.track, track.id))
+        .all()
+    ).toEqual([])
   })
 
   test('rejects non-admins, invalid requests, and operations on active or missing records', async () => {

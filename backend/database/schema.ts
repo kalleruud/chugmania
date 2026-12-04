@@ -6,12 +6,15 @@ import {
   foreignKey,
   index,
   integer,
+  primaryKey,
+  real,
   sqliteTable,
   text,
   uniqueIndex,
 } from 'drizzle-orm/sqlite-core'
 import { randomUUID } from 'node:crypto'
 import type { MatchStage } from '../../common/models/match'
+import type { RoutePointKind } from '../../common/models/minimap'
 import type {
   EliminationType,
   PreviewVisibility,
@@ -73,6 +76,40 @@ export const tracks = sqliteTable('tracks', {
   totalLaps: integer('total_laps'),
   checkpointsPerLap: integer('checkpoints_per_lap'),
 })
+
+export type TrackMetadataStatus = 'ready' | 'unavailable'
+
+export const trackMetadata = sqliteTable('track_metadata', {
+  ...metadata,
+  track: text()
+    .notNull()
+    .unique()
+    .references(() => tracks.id, { onDelete: 'cascade' }),
+  status: text().$type<TrackMetadataStatus>().notNull(),
+  failureReason: text('failure_reason'),
+  sourceUrl: text('source_url'),
+  routeVersion: integer('route_version').notNull(),
+  raceTimeMs: integer('race_time_ms'),
+  respawns: integer(),
+  lengthM: integer('length_m'),
+  topSpeedKmh: integer('top_speed_kmh'),
+})
+
+export const trackRoutePoints = sqliteTable(
+  'track_route_points',
+  {
+    track: text()
+      .notNull()
+      .references(() => trackMetadata.track, { onDelete: 'cascade' }),
+    seq: integer().notNull(),
+    x: real().notNull(),
+    y: real().notNull(),
+    z: real().notNull(),
+    distanceM: real('distance_m').notNull(),
+    kind: text().$type<RoutePointKind>().notNull(),
+  },
+  t => [primaryKey({ columns: [t.track, t.seq] })]
+)
 
 export const sessions = sqliteTable('sessions', {
   ...metadata,

@@ -1,10 +1,49 @@
-import { and, asc, eq } from 'drizzle-orm'
+import { and, asc, eq, isNull } from 'drizzle-orm'
 import db from '../database'
-import { webhookCaptures, webhookEvents } from '../schema'
+import { matches, timeEntries, webhookCaptures, webhookEvents } from '../schema'
 
 export type WebhookCapture = typeof webhookCaptures.$inferSelect
 
+export type TrackRun = { capture: string; users: (string | null)[] }
+
 export default class WebhookSource {
+  static getTrackRuns(track: string): TrackRun[] {
+    const laps = db
+      .select({ capture: timeEntries.webhookCapture, user: timeEntries.user })
+      .from(timeEntries)
+      .where(
+        and(
+          eq(timeEntries.track, track),
+          eq(timeEntries.status, 'completed'),
+          isNull(timeEntries.deletedAt)
+        )
+      )
+      .all()
+    const duels = db
+      .select({
+        capture: matches.webhookCapture,
+        user1: matches.user1,
+        user2: matches.user2,
+      })
+      .from(matches)
+      .where(
+        and(
+          eq(matches.track, track),
+          eq(matches.status, 'completed'),
+          isNull(matches.deletedAt)
+        )
+      )
+      .all()
+    return [
+      ...laps.flatMap(({ capture, user }) =>
+        capture ? [{ capture, users: [user] }] : []
+      ),
+      ...duels.flatMap(({ capture, user1, user2 }) =>
+        capture ? [{ capture, users: [user1, user2] }] : []
+      ),
+    ]
+  }
+
   static findCapture(gameId: string) {
     return db
       .select()

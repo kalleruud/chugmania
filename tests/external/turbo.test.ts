@@ -3,7 +3,7 @@ import { trackAuthorUrl, trackLinks } from '@common/models/track'
 import { describe, expect, test } from 'bun:test'
 import assert from 'node:assert/strict'
 import { assertResponse } from '../utils'
-import { EXTERNAL_TIMEOUT_MS, trackImporter } from './utils'
+import { EXTERNAL_TIMEOUT_MS, generateMinimap, trackImporter } from './utils'
 
 describe('players.turbo.trackmania.com', () => {
   const importTrack = trackImporter('external-turbo')
@@ -78,6 +78,30 @@ describe('players.turbo.trackmania.com', () => {
         ),
         { message: loc.no.tracks.import.notFound }
       )
+    },
+    EXTERNAL_TIMEOUT_MS
+  )
+
+  test(
+    'draws a custom track minimap from the ghost in its map file',
+    async () => {
+      const { minimap, sectors } = await generateMinimap({
+        name: '022',
+        game: 'turbo',
+        platform: 'pc',
+        level: 'custom',
+        uid: 'AUwUSBPJfTIRYMUo6gKeM3Zp9ig',
+      })
+
+      assert(
+        minimap?.status === 'ready',
+        minimap?.failureReason ?? 'No minimap'
+      )
+      expect(minimap).toMatchObject({
+        sourceUrl:
+          'https://tmturbo-prod-pc-maps.s3.eu-west-1.amazonaws.com/AUwUSBPJfTIRYMUo6gKeM3Zp9ig.Map.Gbx',
+      })
+      expect(sectors).toBe(4)
     },
     EXTERNAL_TIMEOUT_MS
   )

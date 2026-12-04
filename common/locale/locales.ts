@@ -103,6 +103,7 @@ const no = {
       sessions: 'Sessions',
       timeEntries: 'Rundetider',
       tracks: 'Baner',
+      trackMetadata: 'Banekart',
       users: 'Spillere',
       matches: 'Matcher',
     } satisfies Record<ExportCsvRequest['table'], string>,
@@ -610,6 +611,18 @@ const no = {
     links: {
       viewer: 'Vis i 3D',
       download: 'Last ned',
+    },
+    minimap: {
+      title: 'Banekart',
+      alt: (name: string) => `Banekart for ${name}`,
+      length: 'Lengde',
+      bestTime: 'Beste tid',
+      bestLap: 'Beste runde',
+      laps: 'Runder',
+      topSpeed: 'Toppfart',
+      sectors: 'Sektorer',
+      sector: (number: number) => `S${number}`,
+      noTime: 'Ingen tid',
     },
     nickname: {
       title: 'Kallenavn',

@@ -17,6 +17,7 @@ import CsvParser from '../utils/csv-parser'
 import AuthManager from './auth.manager'
 import ChugTimeManager from './chugtime.manager'
 import MatchManager from './match.manager'
+import MinimapManager from './minimap/minimap.manager'
 import RatingManager from './rating.manager'
 import SessionManager from './session.manager'
 import TimeEntryManager from './timeEntry.manager'
@@ -143,6 +144,7 @@ export default class AdminManager {
 
     broadcast('all_users', users)
     broadcast('all_tracks', tracks)
+    MinimapManager.refresh()
     broadcast('all_sessions', sessions)
     broadcast('all_time_entries', timeEntries)
     broadcast('all_matches', matches)

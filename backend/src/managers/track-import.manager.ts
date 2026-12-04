@@ -6,13 +6,14 @@ import {
   sanitizeTrackName,
   type CreateTrack,
   type Platform,
-  type Track,
+  type TrackRow,
 } from '@common/models/track'
 import { tryCatchAsync } from '@common/utils/try-catch'
 import { isRecord } from '@common/utils/utils'
 import TrackSource from '../../database/sources/track.source'
 import { broadcast, type TypedSocket } from '../server'
 import AuthManager from './auth.manager'
+import MinimapManager from './minimap/minimap.manager'
 import TrackManager from './track.manager'
 
 type TrackMetadata = Omit<
@@ -326,7 +327,7 @@ function fetchTrackFromLink(link: string): Promise<TrackMetadata> {
 
 export default class TrackImportManager {
   private static saveImported(metadata: TrackMetadata): {
-    track: Track
+    track: TrackRow
     created: boolean
   } {
     const existing = TrackSource.findByUid(metadata.game, metadata.uid)
@@ -370,6 +371,8 @@ export default class TrackImportManager {
     )
 
     broadcast('all_tracks', await TrackManager.getAllTracks())
-    return { success: true, track, created }
+    MinimapManager.refresh()
+    const [enriched] = TrackManager.withMetadata([track])
+    return { success: true, track: enriched, created }
   }
 }

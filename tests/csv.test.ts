@@ -1,7 +1,8 @@
 import { expect, test } from 'bun:test'
+import MinimapSource from '../backend/database/sources/minimap.source'
 import AdminManager from '../backend/src/managers/admin.manager'
 import TrackManager from '../backend/src/managers/track.manager'
-import { assertResponse, createUser, login } from './utils'
+import { assertResponse, createTracks, createUser, login } from './utils'
 
 test('track CSV round trips preserve numeric text and numeric medal times', async () => {
   const socket = await login(createUser('csv-track-admin', 'admin'))
@@ -59,4 +60,56 @@ test('track CSV imports allow unknown levels and preserve raw map metadata', asy
     environment: null,
     mapType: null,
   })
+})
+
+test('track metadata CSV exports and imports its rows', async () => {
+  const socket = await login(createUser('csv-metadata-admin', 'admin'))
+  const [track] = createTracks()
+  MinimapSource.save(
+    { track: track.id, status: 'ready', routeVersion: 1, lengthM: 1234 },
+    [],
+    null
+  )
+  const exported = await AdminManager.onExportCsv(socket, {
+    table: 'trackMetadata',
+  })
+  assertResponse(exported)
+  expect(exported.csv).toContain(track.id)
+  const reimported = await AdminManager.onImportCsv(socket, {
+    table: 'trackMetadata',
+    content: exported.csv,
+  })
+  assertResponse(reimported)
+  expect(reimported.created).toBe(0)
+  expect(reimported.updated).toBeGreaterThanOrEqual(1)
+  expect(
+    MinimapSource.getAttempts().find(a => a.track === track.id)
+  ).toMatchObject({ status: 'ready', routeVersion: 1 })
+})
+
+test('imported track metadata without route points is read again', async () => {
+  const socket = await login(createUser('csv-metadata-import-admin', 'admin'))
+  const [routed, track] = createTracks(2)
+  MinimapSource.save(
+    { track: routed.id, status: 'ready', routeVersion: 1, lengthM: 10 },
+    [
+      { x: 0, y: 0, z: 0, distanceM: 0, kind: 'start' },
+      { x: 10, y: 0, z: 0, distanceM: 10, kind: 'finish' },
+    ],
+    null
+  )
+  const imported = await AdminManager.onImportCsv(socket, {
+    table: 'trackMetadata',
+    content: `id,track,status,routeVersion,lengthM\ncsv-metadata-row,${track.id},ready,1,1234`,
+  })
+  assertResponse(imported)
+  expect(imported).toMatchObject({ created: 1, updated: 0 })
+  const tracks = await TrackManager.getAllTracks()
+  expect(tracks.find(t => t.id === track.id)?.metadata).toBeNull()
+  expect(
+    MinimapSource.getAttempts().find(a => a.track === track.id)
+  ).toMatchObject({ status: 'ready', hasRoute: false })
+  expect(
+    MinimapSource.getAttempts().find(a => a.track === routed.id)
+  ).toMatchObject({ hasRoute: true })
 })
