@@ -80,8 +80,10 @@ export const tracks = sqliteTable('tracks', {
 export type TrackMetadataStatus = 'ready' | 'unavailable'
 
 export const trackMetadata = sqliteTable('track_metadata', {
+  ...metadata,
   track: text()
-    .primaryKey()
+    .notNull()
+    .unique()
     .references(() => tracks.id, { onDelete: 'cascade' }),
   status: text().$type<TrackMetadataStatus>().notNull(),
   failureReason: text('failure_reason'),
@@ -91,13 +93,6 @@ export const trackMetadata = sqliteTable('track_metadata', {
   respawns: integer(),
   lengthM: integer('length_m'),
   topSpeedKmh: integer('top_speed_kmh'),
-  createdAt: integer('created_at', { mode: 'timestamp_ms' })
-    .notNull()
-    .$defaultFn(() => new Date()),
-  updatedAt: integer('updated_at', { mode: 'timestamp_ms' })
-    .notNull()
-    .$defaultFn(() => new Date())
-    .$onUpdateFn(() => new Date()),
 })
 
 export const trackRoutePoints = sqliteTable(

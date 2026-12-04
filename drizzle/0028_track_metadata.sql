@@ -1,5 +1,9 @@
 CREATE TABLE `track_metadata` (
-	`track` text PRIMARY KEY NOT NULL,
+	`id` text PRIMARY KEY NOT NULL,
+	`updated_at` integer,
+	`created_at` integer NOT NULL,
+	`deleted_at` integer,
+	`track` text NOT NULL,
 	`status` text NOT NULL,
 	`failure_reason` text,
 	`source_url` text,
@@ -8,11 +12,10 @@ CREATE TABLE `track_metadata` (
 	`respawns` integer,
 	`length_m` integer,
 	`top_speed_kmh` integer,
-	`created_at` integer NOT NULL,
-	`updated_at` integer NOT NULL,
 	FOREIGN KEY (`track`) REFERENCES `tracks`(`id`) ON UPDATE no action ON DELETE cascade
 );
 --> statement-breakpoint
+CREATE UNIQUE INDEX `track_metadata_track_unique` ON `track_metadata` (`track`);--> statement-breakpoint
 CREATE TABLE `track_route_points` (
 	`track` text NOT NULL,
 	`seq` integer NOT NULL,

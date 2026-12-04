@@ -11,7 +11,7 @@ export type MinimapAttempt = Pick<
 >
 type SaveMetadata = Omit<
   typeof trackMetadata.$inferInsert,
-  'createdAt' | 'updatedAt'
+  'id' | 'createdAt' | 'updatedAt' | 'deletedAt'
 >
 
 export default class MinimapSource {

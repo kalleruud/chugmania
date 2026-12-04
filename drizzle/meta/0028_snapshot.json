@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "7e34412f-59f9-4eb3-8915-2f540b7298d2",
+  "id": "debf9c3b-7d01-4429-981d-a20683e96305",
   "prevId": "52e46f4e-57c8-45bb-911f-37082ac54385",
   "tables": {
     "matches": {
@@ -1433,10 +1433,38 @@
     "track_metadata": {
       "name": "track_metadata",
       "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
         "track": {
           "name": "track",
           "type": "text",
-          "primaryKey": true,
+          "primaryKey": false,
           "notNull": true,
           "autoincrement": false
         },
@@ -1495,23 +1523,17 @@
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
         }
       },
-      "indexes": {},
+      "indexes": {
+        "track_metadata_track_unique": {
+          "name": "track_metadata_track_unique",
+          "columns": [
+            "track"
+          ],
+          "isUnique": true
+        }
+      },
       "foreignKeys": {
         "track_metadata_track_tracks_id_fk": {
           "name": "track_metadata_track_tracks_id_fk",
