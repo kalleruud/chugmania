@@ -131,7 +131,8 @@ function attach(
   const completed = WebhookPlanned.complete(
     capture,
     track,
-    WebhookManager.events(capture.id)
+    WebhookManager.events(capture.id),
+    true
   )
   return completed?.signupChanged ?? false
 }
@@ -182,22 +183,31 @@ function validateTarget(
     throw new Error(loc.no.recording.error.session)
   if (target.entry.webhookCapture === capture.id)
     throw new Error(loc.no.recording.error.same)
+  validateOwner(target, result)
+}
+
+function validateOwner(holder: RecordingHolder, result: Result): void {
   if (
-    target.kind === 'timeEntry' &&
-    target.entry.tieBreaker &&
-    result.track !== target.entry.track
+    holder.kind === 'timeEntry' &&
+    holder.entry.tieBreaker &&
+    result.track !== holder.entry.track
   )
     throw new Error(loc.no.tournament.owned)
   if (
-    target.kind === 'match' &&
-    TournamentManager.enrich([target.entry])[0].tournament?.readOnly
+    holder.kind === 'match' &&
+    TournamentManager.enrich([holder.entry])[0].tournament?.readOnly
   )
     throw new Error(loc.no.tournament.owned)
 }
 
 export default class RecordingManager {
   static getRecordings(session: string): Recording[] {
-    const captures = WebhookSource.getCapturesBySession(session)
+    const captures = WebhookSource.getCapturesBySession(session).filter(
+      capture => {
+        const holder = holderOf(capture.id)
+        return !holder || holder.entry.session === capture.session
+      }
+    )
     const holders = captures.map(capture => holderOf(capture.id))
     const enriched = new Map(
       TournamentManager.enrich(
@@ -248,12 +258,19 @@ export default class RecordingManager {
     const moving = resultOf(capture, source)
     const target = findTarget(request)
     validateTarget(capture, target, moving)
+    if (source && source.entry.session !== capture.session)
+      throw new Error(loc.no.recording.error.session)
 
     const previousId = target.entry.webhookCapture
     const previous = previousId
       ? WebhookSource.findCaptureById(previousId)
       : undefined
     const returning = previous ? resultOf(previous, target) : undefined
+    if (source && previous && returning) {
+      if (previous.session !== capture.session)
+        throw new Error(loc.no.recording.error.session)
+      if (!source.entry.deletedAt) validateOwner(source, returning)
+    }
 
     if (previousId) detach(target)
     if (source && previous) detach(source)
