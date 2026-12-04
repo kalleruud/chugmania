@@ -9,6 +9,7 @@ import type { ActiveEntryOverrides, SetActiveEntryRequest } from './activeEntry'
 import type {
   ApiToken,
   ApiTokenRequest,
+  CalendarUrlRequest,
   CalendarUrlResponse,
   CreateApiTokenRequest,
   CreateApiTokenResponse,
@@ -281,6 +282,7 @@ export interface ClientToServerEvents {
     callback: (r: RevealApiTokenResponse | ErrorResponse) => void
   ) => void
   get_calendar_url: (
+    r: CalendarUrlRequest,
     callback: (r: CalendarUrlResponse | ErrorResponse) => void
   ) => void
 }
