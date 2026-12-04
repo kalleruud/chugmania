@@ -1,3 +1,4 @@
+import loc from '@common/locale/locales'
 import type { TournamentConfig } from '@common/models/tournament'
 import type { Track } from '@common/models/track'
 import { getTournamentStages } from '@common/utils/tournament'
@@ -6,6 +7,8 @@ import express from 'express'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { createServer } from 'node:http'
+import MatchSource from '../backend/database/sources/match.source'
+import TimeEntrySource from '../backend/database/sources/timeEntry.source'
 import TrackSource from '../backend/database/sources/track.source'
 import WebhookSource from '../backend/database/sources/webhook.source'
 import { createWebhookRouter } from '../backend/src/endpoints/webhook'
@@ -13,6 +16,7 @@ import ActiveEntryManager from '../backend/src/managers/activeEntry.manager'
 import AdminManager from '../backend/src/managers/admin.manager'
 import MatchManager from '../backend/src/managers/match.manager'
 import RatingManager from '../backend/src/managers/rating.manager'
+import RecordingManager from '../backend/src/managers/recording.manager'
 import SessionManager from '../backend/src/managers/session.manager'
 import TimeEntryManager from '../backend/src/managers/timeEntry.manager'
 import TournamentManager from '../backend/src/managers/tournament/tournament.manager'
@@ -1525,3 +1529,501 @@ for (const [sourceGame, fixture] of [
     }
   })
 }
+
+describe('moving recordings between entries', () => {
+  async function recordingSession(name: string, date: string) {
+    const admin = createUser(`${name}-admin`, 'admin')
+    const socket = await login(admin)
+    const now = new Date(date)
+    const session = await startedSession(socket, now)
+    return { admin, socket, now, session }
+  }
+
+  function playLap(now: Date, map: Map, finish: number, chug: number) {
+    const game = capture(now, 1, 'turbo')
+    game.start(map)
+    game.throttle(1, 0, chug)
+    game.finish(2, 0, finish)
+    game.end(3)
+    return game.id
+  }
+
+  function playMatch(now: Date, map: Map, first: number, second: number) {
+    const game = capture(now, 2, 'turbo')
+    game.start(map)
+    game.throttle(1, 0, 400)
+    game.throttle(2, 1, 900)
+    game.finish(3, 0, first)
+    game.finish(4, 1, second)
+    game.end(5)
+    return game.id
+  }
+
+  test('a deleted run moves onto the driver lap with its track and times', async () => {
+    const { socket, now, session } = await recordingSession(
+      'recording-lap',
+      '2036-03-01T18:00:00Z'
+    )
+    const driver = createUser('recording-lap-driver')
+    const { map, track } = knownMap('recording-lap-played')
+    const wrongTrack = knownMap('recording-lap-wrong').track
+    const recording = playLap(now, map, 108710, 8933)
+    const stray = TimeEntrySource.findByCapture(recording)
+    assert(stray)
+    assertResponse(
+      await TimeEntryManager.onEditTimeEntry(socket, {
+        type: 'EditTimeEntryRequest',
+        id: stray.id,
+        deletedAt: new Date(),
+      })
+    )
+    await planLap(
+      socket,
+      'recording-lap-target',
+      driver.id,
+      session,
+      wrongTrack.id,
+      now
+    )
+
+    const listed = await RecordingManager.onGetRecordings(socket, {
+      type: 'RecordingsRequest',
+      session,
+    })
+    assertResponse(listed)
+    expect(listed.recordings).toHaveLength(1)
+    expect(listed.recordings[0]).toMatchObject({
+      id: recording,
+      totalPlayers: 1,
+      track: track.id,
+      times: [{ finishDurationMs: 108710, chugDurationMs: 8933 }],
+      holder: { kind: 'timeEntry', entry: { id: stray.id } },
+    })
+    expect(listed.recordings[0].holder?.entry.deletedAt).toBeInstanceOf(Date)
+
+    assertResponse(
+      await RecordingManager.onMoveRecording(socket, {
+        type: 'MoveRecordingRequest',
+        recording,
+        target: { kind: 'timeEntry', id: 'recording-lap-target' },
+      })
+    )
+    expect(
+      (await TimeEntryManager.getAllTimeEntries()).find(
+        row => row.id === 'recording-lap-target'
+      )
+    ).toMatchObject({
+      user: driver.id,
+      track: track.id,
+      status: 'completed',
+      webhookCapture: recording,
+      duration: 108710,
+      chugDurationMs: 8933,
+    })
+    const strayAfter = TimeEntrySource.findById(stray.id)
+    expect(strayAfter?.deletedAt).toBeInstanceOf(Date)
+    expect(strayAfter?.webhookCapture).toBeNull()
+    expect(broadcast).toHaveBeenCalledWith(
+      'all_time_entries',
+      await TimeEntryManager.getAllTimeEntries()
+    )
+  })
+
+  test('moving onto an entry with its own recording swaps the two', async () => {
+    const { socket, now, session } = await recordingSession(
+      'recording-swap',
+      '2036-03-02T18:00:00Z'
+    )
+    const [first, second] = [1, 2].map(i =>
+      createUser(`recording-swap-driver-${i}`)
+    )
+    const { map } = knownMap('recording-swap-played')
+    const firstRecording = playLap(now, map, 50000, 3000)
+    const secondRecording = playLap(now, map, 60000, 4000)
+    const rows = [firstRecording, secondRecording].map(id => {
+      const row = TimeEntrySource.findByCapture(id)
+      assert(row)
+      return row
+    })
+    for (const [index, user] of [first, second].entries())
+      assertResponse(
+        await TimeEntryManager.onEditTimeEntry(socket, {
+          type: 'EditTimeEntryRequest',
+          id: rows[index].id,
+          user: user.id,
+          status: 'completed',
+        })
+      )
+
+    assertResponse(
+      await RecordingManager.onMoveRecording(socket, {
+        type: 'MoveRecordingRequest',
+        recording: firstRecording,
+        target: { kind: 'timeEntry', id: rows[1].id },
+      })
+    )
+    const entries = (await TimeEntryManager.getAllTimeEntries()).filter(
+      row => row.session === session
+    )
+    expect(entries).toHaveLength(2)
+    expect(entries.find(row => row.id === rows[1].id)).toMatchObject({
+      user: second.id,
+      webhookCapture: firstRecording,
+      duration: 50000,
+      chugDurationMs: 3000,
+      status: 'completed',
+    })
+    expect(entries.find(row => row.id === rows[0].id)).toMatchObject({
+      user: first.id,
+      webhookCapture: secondRecording,
+      duration: 60000,
+      chugDurationMs: 4000,
+      status: 'completed',
+    })
+  })
+
+  async function startCup(prefix: string, date: string) {
+    const players = ['a', 'b', 'c', 'd'].map((suffix, index) =>
+      createUser(`${prefix}-${suffix}`, index === 0 ? 'admin' : 'user')
+    )
+    const socket = await login(players[0])
+    const now = new Date(date)
+    const session = await createSession(
+      socket,
+      players.map(({ id }) => ({ user: id, response: 'yes' }))
+    )
+    assertResponse(
+      await SessionManager.onEditSession(socket, {
+        type: 'EditSessionRequest',
+        id: session.id,
+        date: now,
+      })
+    )
+    const planned = knownMap(`${prefix}-planned`).track
+    const { map, track: played } = knownMap(`${prefix}-played`)
+    const config: TournamentConfig = {
+      session: session.id,
+      owner: players[0].id,
+      previewVisibility: 'visible',
+      groupsCount: 1,
+      advancementCount: 2,
+      eliminationType: 'single',
+      stageTracks: {},
+      tieBreakerTrack: planned.id,
+    }
+    for (const stage of getTournamentStages(config, players.length))
+      config.stageTracks[stage] = [planned.id]
+    const draft = await TournamentManager.onCreate(socket, {
+      session: session.id,
+    })
+    assertResponse(draft)
+    assert(draft.details?.configKey)
+    const saved = await TournamentManager.onUpdate(socket, {
+      config,
+      configKey: draft.details.configKey,
+    })
+    assertResponse(saved)
+    assert(saved.details?.previewKey)
+    const started = await TournamentManager.onStart(socket, {
+      session: session.id,
+      previewKey: saved.details.previewKey,
+    })
+    assertResponse(started)
+    return { players, socket, now, session, planned, map, played, started }
+  }
+
+  test('a stray match recording replaces a tournament fixture result', async () => {
+    const { socket, now, session, planned, map, played, started } =
+      await startCup('recording-cup', '2036-03-03T18:00:00Z')
+    const fixture = started.details?.matches.find(
+      match => match.stage === 'group'
+    )
+    assert(fixture?.user1 && fixture.user2)
+    assertResponse(
+      await MatchManager.onEditMatch(socket, {
+        type: 'EditMatchRequest',
+        id: fixture.id,
+        status: 'completed',
+        winner: fixture.user2,
+      })
+    )
+    const match = (id: string) =>
+      TournamentManager.getDetails(session.id)?.matches.find(
+        row => row.id === id
+      )
+
+    const recording = playMatch(now, map, 134294, 128811)
+    const stray = MatchSource.findByCapture(recording)
+    assert(stray)
+    expect(stray).toMatchObject({ status: 'draft', user1: null })
+
+    assertResponse(
+      await RecordingManager.onMoveRecording(socket, {
+        type: 'MoveRecordingRequest',
+        recording,
+        target: { kind: 'match', id: fixture.id },
+      })
+    )
+    expect(match(fixture.id)).toMatchObject({
+      track: played.id,
+      status: 'completed',
+      winner: fixture.user2,
+      webhookCapture: recording,
+      user1DurationMs: 134294,
+      user2DurationMs: 128811,
+      user1ChugDurationMs: 400,
+      user2ChugDurationMs: 900,
+      tournament: fixture.tournament,
+    })
+    const strayAfter = MatchSource.findById(stray.id)
+    expect(strayAfter?.deletedAt).toBeInstanceOf(Date)
+    expect(strayAfter?.webhookCapture).toBeNull()
+
+    assertResponse(
+      await MatchManager.onCreateMatch(socket, {
+        type: 'CreateMatchRequest',
+        user1: fixture.user1,
+        user2: fixture.user2,
+        track: planned.id,
+        session: session.id,
+      })
+    )
+    const standalone = MatchSource.getStandaloneBySession(session.id).find(
+      row => row.track === planned.id
+    )?.id
+    assert(standalone)
+    assertResponse(
+      await RecordingManager.onMoveRecording(socket, {
+        type: 'MoveRecordingRequest',
+        recording,
+        target: { kind: 'match', id: standalone },
+      })
+    )
+    expect(match(fixture.id)).toMatchObject({
+      status: 'planned',
+      winner: null,
+      webhookCapture: null,
+      user1DurationMs: null,
+    })
+    expect(MatchSource.findById(standalone)).toMatchObject({
+      status: 'completed',
+      winner: fixture.user2,
+      track: played.id,
+      webhookCapture: recording,
+    })
+  })
+
+  test('a move that would change a played final is rolled back', async () => {
+    const {
+      players: [a, b, c, d],
+      socket,
+      now,
+      session,
+      map,
+      started,
+    } = await startCup('recording-rollback', '2036-03-06T18:00:00Z')
+    const wins = new Map([
+      [a.id, 3],
+      [b.id, 2],
+      [c.id, 1],
+      [d.id, 0],
+    ])
+    const group =
+      started.details?.matches.filter(match => match.stage === 'group') ?? []
+    for (const row of group) {
+      assert(row.user1 && row.user2)
+      assertResponse(
+        await MatchManager.onEditMatch(socket, {
+          type: 'EditMatchRequest',
+          id: row.id,
+          status: 'completed',
+          winner:
+            (wins.get(row.user1) ?? 0) > (wins.get(row.user2) ?? 0)
+              ? row.user1
+              : row.user2,
+        })
+      )
+    }
+    const match = (id: string) =>
+      TournamentManager.getDetails(session.id)?.matches.find(
+        row => row.id === id
+      )
+    const final = TournamentManager.getDetails(session.id)?.matches.find(
+      row => row.stage === 'final'
+    )
+    assert(final?.user1 && final.user2)
+    assertResponse(
+      await MatchManager.onEditMatch(socket, {
+        type: 'EditMatchRequest',
+        id: final.id,
+        status: 'completed',
+        winner: final.user1,
+      })
+    )
+    const decided = group.find(
+      row =>
+        [row.user1, row.user2].includes(b.id) &&
+        [row.user1, row.user2].includes(c.id)
+    )
+    assert(decided)
+    const cFirst = decided.user1 === c.id
+    const recording = playMatch(
+      now,
+      map,
+      cFirst ? 1000 : 2000,
+      cFirst ? 2000 : 1000
+    )
+    const stray = MatchSource.findByCapture(recording)
+    assert(stray)
+
+    await assert.rejects(
+      RecordingManager.onMoveRecording(socket, {
+        type: 'MoveRecordingRequest',
+        recording,
+        target: { kind: 'match', id: decided.id },
+      })
+    )
+    expect(MatchSource.findById(stray.id)).toMatchObject({
+      deletedAt: null,
+      webhookCapture: recording,
+    })
+    expect(match(decided.id)).toMatchObject({
+      status: 'completed',
+      winner: b.id,
+      webhookCapture: null,
+    })
+    expect(match(final.id)).toMatchObject({
+      status: 'completed',
+      user1: final.user1,
+      user2: final.user2,
+    })
+  })
+
+  test('recordings held in another session are not offered or moved', async () => {
+    const { socket, now, session } = await recordingSession(
+      'recording-elsewhere',
+      '2036-03-07T18:00:00Z'
+    )
+    const other = await startedSession(socket, new Date('2036-03-08T18:00:00Z'))
+    const driver = createUser('recording-elsewhere-driver')
+    const { map, track } = knownMap('recording-elsewhere-played')
+    const recording = playLap(now, map, 30000, 1500)
+    const held = TimeEntrySource.findByCapture(recording)
+    assert(held)
+    assertResponse(
+      await TimeEntryManager.onEditTimeEntry(socket, {
+        type: 'EditTimeEntryRequest',
+        id: held.id,
+        session: other,
+      })
+    )
+    await planLap(
+      socket,
+      'recording-elsewhere-lap',
+      driver.id,
+      session,
+      track.id,
+      now
+    )
+
+    const listed = await RecordingManager.onGetRecordings(socket, {
+      type: 'RecordingsRequest',
+      session,
+    })
+    assertResponse(listed)
+    expect(listed.recordings).toHaveLength(0)
+    await assert.rejects(
+      RecordingManager.onMoveRecording(socket, {
+        type: 'MoveRecordingRequest',
+        recording,
+        target: { kind: 'timeEntry', id: 'recording-elsewhere-lap' },
+      }),
+      { message: loc.no.recording.error.session }
+    )
+    expect(TimeEntrySource.findById(held.id)).toMatchObject({
+      session: other,
+      deletedAt: null,
+      webhookCapture: recording,
+    })
+  })
+
+  test('moves are limited to moderators and compatible entries', async () => {
+    const { socket, now, session } = await recordingSession(
+      'recording-rules',
+      '2036-03-04T18:00:00Z'
+    )
+    const driver = createUser('recording-rules-driver')
+    const driverSocket = await login(driver)
+    const { map, track } = knownMap('recording-rules-played')
+    const recording = playLap(now, map, 40000, 2000)
+    const matchRecording = playMatch(now, map, 41000, 42000)
+    const other = await startedSession(socket, new Date('2036-03-05T18:00:00Z'))
+    await planLap(
+      socket,
+      'recording-rules-lap',
+      driver.id,
+      session,
+      track.id,
+      now
+    )
+    await planLap(
+      socket,
+      'recording-rules-other',
+      driver.id,
+      other,
+      track.id,
+      now
+    )
+    const own = TimeEntrySource.findByCapture(recording)
+    assert(own)
+    const move = (
+      s: TypedSocket,
+      id: string,
+      target: { kind: 'timeEntry' | 'match'; id: string }
+    ) =>
+      RecordingManager.onMoveRecording(s, {
+        type: 'MoveRecordingRequest',
+        recording: id,
+        target,
+      })
+
+    await assert.rejects(
+      move(driverSocket, recording, {
+        kind: 'timeEntry',
+        id: 'recording-rules-lap',
+      })
+    )
+    await assert.rejects(
+      RecordingManager.onGetRecordings(driverSocket, {
+        type: 'RecordingsRequest',
+        session,
+      })
+    )
+    await assert.rejects(
+      move(socket, matchRecording, {
+        kind: 'timeEntry',
+        id: 'recording-rules-lap',
+      }),
+      { message: loc.no.recording.error.players }
+    )
+    await assert.rejects(
+      move(socket, recording, {
+        kind: 'timeEntry',
+        id: 'recording-rules-other',
+      }),
+      { message: loc.no.recording.error.session }
+    )
+    await assert.rejects(
+      move(socket, recording, { kind: 'timeEntry', id: own.id }),
+      { message: loc.no.recording.error.same }
+    )
+    expect(TimeEntrySource.findByCapture(recording)).toMatchObject({
+      id: own.id,
+      deletedAt: null,
+    })
+    expect(TimeEntrySource.findById('recording-rules-lap')).toMatchObject({
+      status: 'planned',
+      webhookCapture: null,
+    })
+  })
+})

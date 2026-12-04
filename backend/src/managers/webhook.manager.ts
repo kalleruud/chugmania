@@ -78,7 +78,7 @@ export default class WebhookManager {
     return SessionSource.findStartedWithin(now, yesterday, id)
   }
 
-  private static events(capture: string): Event[] {
+  static events(capture: string): Event[] {
     return WebhookSource.getEvents(capture).map(row => {
       const value: unknown = JSON.parse(row.rawPayload)
       if (!isWebhookEvent(value))
@@ -99,10 +99,7 @@ export default class WebhookManager {
     )
   }
 
-  private static derivedTimes(
-    events: Event[],
-    totalPlayers: number
-  ): PlayerTimes[] {
+  static derivedTimes(events: Event[], totalPlayers: number): PlayerTimes[] {
     return Array.from({ length: totalPlayers }, (_, playerIndex) => {
       const playerEvents = events
         .filter(

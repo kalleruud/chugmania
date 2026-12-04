@@ -1,5 +1,6 @@
 import ConfirmationButton from '@/components/ConfirmationButton'
 import MatchInput from '@/components/match/MatchInput'
+import RecordingSection from '@/components/recording/RecordingSection'
 import TimeEntryInput from '@/components/timeentries/TimeEntryInput'
 import { Button } from '@/components/ui/button'
 import {
@@ -49,9 +50,10 @@ export default function TimeEntryInputProvider({
   const { loggedInUser, isLoggedIn } = useAuth()
   const { socket } = useConnection()
   const { matches, timeEntries, tournaments } = useData()
-  const currentTimeEntry: Partial<TimeEntry> | undefined = timeEntries?.find(
+  const liveTimeEntry = timeEntries?.find(
     entry => entry.id === editingTimeEntry.id
   )
+  const currentTimeEntry: Partial<TimeEntry> | undefined = liveTimeEntry
   const timeEntryTournament = tournaments?.find(
     t => t.config.session === currentTimeEntry?.session
   )
@@ -61,9 +63,8 @@ export default function TimeEntryInputProvider({
       (currentTimeEntry.status === 'cancelled' &&
         loggedInUser?.role === 'user') ||
       (currentTimeEntry.tieBreaker && !!timeEntryTournament?.cancelled))
-  const currentMatch: Partial<Match> | undefined = matches?.find(
-    m => m.id === editingMatch.id
-  )
+  const liveMatch = matches?.find(m => m.id === editingMatch.id)
+  const currentMatch: Partial<Match> | undefined = liveMatch
   const matchReadOnly =
     !!editingMatch.id && (!currentMatch || !!currentMatch.tournament?.readOnly)
 
@@ -212,6 +213,16 @@ export default function TimeEntryInputProvider({
               disabled={!canEdit}
               onSubmitResponse={success => success && close()}
             />
+          )}
+
+          {canEdit &&
+            loggedInUser?.role !== 'user' &&
+            mode === 'timeEntry' &&
+            liveTimeEntry && (
+              <RecordingSection kind='timeEntry' entry={liveTimeEntry} />
+            )}
+          {canEdit && mode === 'match' && liveMatch && (
+            <RecordingSection kind='match' entry={liveMatch} />
           )}
 
           <DialogFooter>

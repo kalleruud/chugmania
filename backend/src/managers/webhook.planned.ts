@@ -102,7 +102,8 @@ export default class WebhookPlanned {
   static complete(
     capture: WebhookCapture,
     track: string,
-    events: Event[]
+    events: Event[],
+    strict = false
   ): Completed | undefined {
     const start = events.at(0)
     const last = events.at(-1)
@@ -188,6 +189,7 @@ export default class WebhookPlanned {
         return { signupChanged: false }
       })
     } catch (error) {
+      if (strict) throw error
       console.error(error)
       if (lap) TimeEntrySource.update(lap.id, { status: 'draft' })
       else if (match) MatchSource.update(match.id, { status: 'draft' })

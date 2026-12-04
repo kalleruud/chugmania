@@ -23,6 +23,7 @@ import AuthManager from './managers/auth.manager'
 import ChugTimeManager from './managers/chugtime.manager'
 import MatchManager from './managers/match.manager'
 import RatingManager from './managers/rating.manager'
+import RecordingManager from './managers/recording.manager'
 import SessionManager from './managers/session.manager'
 import SessionScheduler from './managers/session.scheduler'
 import TimeEntryManager from './managers/timeEntry.manager'
@@ -208,6 +209,8 @@ async function Connect(s: TypedSocket) {
   setup(s, 'edit_match', MatchManager.onEditMatch)
   setup(s, 'delete_match', MatchManager.onDeleteMatch)
   setup(s, 'swap_match_seats', MatchManager.onSwapMatchSeats)
+  setup(s, 'get_recordings', RecordingManager.onGetRecordings)
+  setup(s, 'move_recording', RecordingManager.onMoveRecording)
   setup(s, 'set_active_entry', ActiveEntryManager.onSetActiveEntry)
 
   setup(s, 'import_track', TrackImportManager.onImportTrack)
