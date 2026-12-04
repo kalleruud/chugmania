@@ -90,6 +90,7 @@ export default function MatchRow({
         <SeatName
           name={name(first)}
           userId={first.id}
+          className='max-w-32 shrink-0'
           onToggle={canToggleWinner ? toggleWinner : undefined}
         />
         <span className='flex-none font-kh-interface text-sm text-muted-foreground lowercase'>
@@ -125,7 +126,6 @@ export default function MatchRow({
         {children}
 
         <BestChugIcon kind={chugBest(first)} />
-        <BestChugIcon kind={chugBest(second)} />
 
         {show.gap && gap && <GapPart gap={gap} gapType={gapType} />}
         {winnerDuration === null ? (
