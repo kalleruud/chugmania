@@ -20,6 +20,7 @@ function isDue(
 ): boolean {
   if (track.deletedAt || !GhostManager.hasSource(track)) return false
   if (!attempt || attempt.routeVersion !== ROUTE_VERSION) return true
+  if (attempt.status === 'ready' && !attempt.hasRoute) return true
   return retryFailed && attempt.status !== 'ready'
 }
 

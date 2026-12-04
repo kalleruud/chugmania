@@ -1,5 +1,5 @@
 import type { RoutePoint, TrackMetadata } from '@common/models/minimap'
-import { and, asc, eq, isNull } from 'drizzle-orm'
+import { and, asc, eq, isNull, sql } from 'drizzle-orm'
 import db from '../database'
 import { trackMetadata, trackRoutePoints, tracks } from '../schema'
 import TransactionSource from './transaction.source'
@@ -8,7 +8,7 @@ export type TrackMetadataRow = typeof trackMetadata.$inferSelect
 export type MinimapAttempt = Pick<
   TrackMetadataRow,
   'track' | 'status' | 'routeVersion'
->
+> & { hasRoute: boolean }
 type SaveMetadata = Omit<
   typeof trackMetadata.$inferInsert,
   'id' | 'createdAt' | 'updatedAt' | 'deletedAt'
@@ -21,6 +21,10 @@ export default class MinimapSource {
         track: trackMetadata.track,
         status: trackMetadata.status,
         routeVersion: trackMetadata.routeVersion,
+        hasRoute:
+          sql`exists (select 1 from ${trackRoutePoints} where ${trackRoutePoints.track} = ${trackMetadata.track})`.mapWith(
+            Boolean
+          ),
       })
       .from(trackMetadata)
       .all()
@@ -44,16 +48,18 @@ export default class MinimapSource {
       routes.set(track, route)
     }
     return new Map(
-      ready.map(row => [
-        row.track,
-        {
-          lengthM: row.lengthM ?? 0,
-          topSpeedKmh: row.topSpeedKmh ?? 0,
-          raceTimeMs: row.raceTimeMs,
-          respawns: row.respawns,
-          route: routes.get(row.track) ?? [],
-        },
-      ])
+      ready
+        .filter(row => routes.has(row.track))
+        .map(row => [
+          row.track,
+          {
+            lengthM: row.lengthM ?? 0,
+            topSpeedKmh: row.topSpeedKmh ?? 0,
+            raceTimeMs: row.raceTimeMs,
+            respawns: row.respawns,
+            route: routes.get(row.track) ?? [],
+          },
+        ])
     )
   }
 

@@ -82,3 +82,19 @@ test('track metadata CSV exports and imports its rows', async () => {
   assertResponse(reimported)
   expect(reimported).toMatchObject({ created: 0, updated: 1 })
 })
+
+test('imported track metadata without route points is read again', async () => {
+  const socket = await login(createUser('csv-metadata-import-admin', 'admin'))
+  const [track] = createTracks()
+  const imported = await AdminManager.onImportCsv(socket, {
+    table: 'trackMetadata',
+    content: `id,track,status,routeVersion,lengthM\ncsv-metadata-row,${track.id},ready,1,1234`,
+  })
+  assertResponse(imported)
+  expect(imported).toMatchObject({ created: 1, updated: 0 })
+  const tracks = await TrackManager.getAllTracks()
+  expect(tracks.find(t => t.id === track.id)?.metadata).toBeNull()
+  expect(
+    MinimapSource.getAttempts().find(a => a.track === track.id)
+  ).toMatchObject({ status: 'ready', hasRoute: false })
+})

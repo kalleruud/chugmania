@@ -1,5 +1,5 @@
 import type { RoutePoint, RoutePointKind } from '@common/models/minimap'
-import type { Ghost, GhostSample } from './gbx'
+import type { Ghost, GhostSample } from './ghost.manager'
 import { MinimapError } from './minimap.error'
 
 type Point = { x: number; y: number; z: number }

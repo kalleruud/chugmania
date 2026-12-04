@@ -4,6 +4,8 @@ import { isRecord } from '@common/utils/utils'
 import { readGhost, type Ghost } from './gbx'
 import { MinimapError, NetworkError } from './minimap.error'
 
+export type { Ghost, GhostSample } from './gbx'
+
 type Candidate = { url: string; uid: string }
 
 type Source = {
