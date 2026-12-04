@@ -1,6 +1,6 @@
 import { Badge } from '@/components/ui/badge'
+import type { TrackLevel } from '@common/models/track'
 import { twMerge } from 'tailwind-merge'
-import type { TrackLevel } from '../../../backend/database/schema'
 
 export type TrackBadgeProps = Parameters<typeof Badge>['0'] &
   (

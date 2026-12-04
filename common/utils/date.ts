@@ -1,5 +1,5 @@
+import type { SessionStatus } from '@common/models/session'
 import { DateTime } from 'luxon'
-import type { SessionStatus } from '../../backend/database/schema'
 
 export const DEFAULT_LOCALE = 'nb-NO'
 export const DEFAULT_ZONE = 'Europe/Oslo'

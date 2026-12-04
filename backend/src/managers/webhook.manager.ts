@@ -5,10 +5,14 @@ import {
   type TimeRecord,
 } from '@common/models/minimap'
 import type { EventReq, EventRes } from '@common/models/socket.io'
-import type { CreateTrack, Game, TrackRow } from '@common/models/track'
+import type {
+  CreateTrack,
+  Game,
+  TrackLevel,
+  TrackRow,
+} from '@common/models/track'
 import { isRecord } from '@common/utils/utils'
 import { DateTime } from 'luxon'
-import type { TrackLevel } from '../../database/schema'
 import MatchSource from '../../database/sources/match.source'
 import SessionSource from '../../database/sources/session.source'
 import TimeEntrySource from '../../database/sources/timeEntry.source'

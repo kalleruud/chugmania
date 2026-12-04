@@ -6,9 +6,9 @@ import {
   MAX_TRACK_NICKNAME_LENGTH,
   type CreateTrack,
   type Track,
+  type TrackLevel,
   type TrackRow,
 } from '@common/models/track'
-import type { TrackLevel } from '../../database/schema'
 import MinimapSource from '../../database/sources/minimap.source'
 import TrackSource from '../../database/sources/track.source'
 import { broadcast, type TypedSocket } from '../server'

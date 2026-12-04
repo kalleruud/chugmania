@@ -1,8 +1,8 @@
 import Markdown from '@/components/Markdown'
 import { Badge } from '@/components/ui/badge'
 import { getGoogleMapsUrl } from '@/lib/maps'
-import type { SessionStatus } from '@backend/database/schema'
 import loc from '@common/locale/locales'
+import type { SessionStatus } from '@common/models/session'
 import {
   formatDateWithYear,
   formatTimeOnly,

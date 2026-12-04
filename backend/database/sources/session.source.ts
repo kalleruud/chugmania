@@ -1,3 +1,5 @@
+import { sessionFields, sessionSignupFields } from '@common/models/session'
+import { pickFields } from '@common/utils/utils'
 import { and, asc, desc, eq, gt, gte, isNull, lte, ne } from 'drizzle-orm'
 import db from '../database'
 import {
@@ -8,10 +10,73 @@ import {
   type SessionResponse,
 } from '../schema'
 
+const columns = pickFields(sessions, sessionFields)
+
 export default class SessionSource {
+  static getRatingSessions() {
+    return db
+      .select({ id: sessions.id })
+      .from(sessions)
+      .where(isNull(sessions.deletedAt))
+      .orderBy(asc(sessions.date), desc(sessions.createdAt))
+      .all()
+  }
+
+  static getActiveDates() {
+    return db
+      .select({ id: sessions.id, date: sessions.date })
+      .from(sessions)
+      .where(isNull(sessions.deletedAt))
+      .all()
+  }
+
+  static findNextScheduled(now: Date) {
+    return db.query.sessions.findFirst({
+      where: and(gt(sessions.date, now), isNull(sessions.deletedAt)),
+      orderBy: asc(sessions.date),
+    })
+  }
+
+  static getActiveSessions() {
+    return db
+      .select(columns)
+      .from(sessions)
+      .where(isNull(sessions.deletedAt))
+      .orderBy(desc(sessions.date), asc(sessions.createdAt))
+  }
+
+  static getActiveSignups(sessionId: string) {
+    return db
+      .select({
+        ...pickFields(sessionSignups, sessionSignupFields),
+        user: users,
+      })
+      .from(sessionSignups)
+      .innerJoin(users, eq(sessionSignups.user, users.id))
+      .where(
+        and(
+          eq(sessionSignups.session, sessionId),
+          isNull(users.deletedAt),
+          isNull(sessionSignups.deletedAt)
+        )
+      )
+      .orderBy(asc(sessionSignups.createdAt))
+  }
+
+  static create(session: typeof sessions.$inferInsert) {
+    db.insert(sessions).values(session).run()
+  }
+
+  static deleteSignups(id: string) {
+    db.update(sessionSignups)
+      .set({ deletedAt: new Date() })
+      .where(eq(sessionSignups.session, id))
+      .run()
+  }
+
   static findStartedWithin(now: Date, earliest: Date, id?: string) {
     return db
-      .select()
+      .select(columns)
       .from(sessions)
       .where(
         and(
@@ -27,7 +92,7 @@ export default class SessionSource {
   }
   static findNext(now: Date) {
     return db
-      .select()
+      .select(columns)
       .from(sessions)
       .where(
         and(
@@ -42,7 +107,7 @@ export default class SessionSource {
 
   static getActiveById(id: string) {
     return db
-      .select()
+      .select(columns)
       .from(sessions)
       .where(and(eq(sessions.id, id), isNull(sessions.deletedAt)))
       .get()

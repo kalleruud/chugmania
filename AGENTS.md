@@ -53,7 +53,7 @@
 - Avoid `as const` assertions; rely on type inference or explicit type annotations
 - Avoid nested ternary operations; extract to helper functions or variables for readability
 - Naming: `name.manager.ts` (backend), `PascalCase.tsx` (React), camelCase vars/funcs
-- Imports: use relative paths `@common/*` for shared code
+- Imports: use `@common/*` for shared code across layers and relative paths within a domain. Frontend code can use `@/*` for frontend modules.
 - Error handling: use `Result<T>` pattern from `common/utils/try-catch.ts` with `{ data, error }` structure
 - No comments unless required; code should be self-documenting
 
@@ -65,21 +65,28 @@
 - Use Tailwind CSS utilities; follow Formula 1 inspired dark-mode design system
 - Use `date-fns` for Calendar component internals, but prefer `luxon` for general date formatting/manipulation in the app
 - After schema changes, run `bun run db:gen` to generate Drizzle migrations
-- Put database access in `backend/database/sources/<entity>.source.ts` (for example `SessionSource`). Managers call source methods and contain no Drizzle queries. Some managers still query the database directly; move those queries into the source when you change them
+- Put database access in `backend/database/sources/<entity>.source.ts` (for example `SessionSource`). Managers call source methods and contain no Drizzle queries.
 - When adding new database tables, include them in the CSV import/export functionality by updating `AdminManager` in `backend/src/managers/admin.manager.ts` (add table to `TABLE_MAP` and `EXCLUDED_COL_EXPORT`). Exception: `webhookCaptures` and `webhookEvents` are backend-private and must remain excluded from client CSV import/export, along with result capture links; preserve this history through SQLite database backups
+
+## Feature ownership
+
+- Define the client-writable fields and runtime guard in `common/models/<domain>.ts`. Validate each field that reaches a read or write, including optional values when present, nullability, nested shapes, and enum membership. Construct writes from accepted fields. Adding a storage column must require an explicit decision before clients can write it.
+- Declare the event and acknowledgement in `common/models/socket.io.ts` and register the manager handler in `backend/src/server.ts`. The manager authorizes the actor, checks business rules, coordinates dependent writes in one transaction, and publishes after commit. Managers or their domain helpers decide state transitions and recipient visibility. Sources encode those decisions in queries and writes. Split complex domains by responsibility, as tournament does for generation, tie-breaking, and visibility.
+- Shared models may import schema types with `import type`. For a public entity derived from a database row, use one field list for both its TypeScript type and its runtime projection. Apply this to scalar fields of joined records too. Map nested entities through their own public projections. Hand-built summaries can construct their declared fields directly. For example, tracks select their public scalar fields in the source and attach minimap metadata in the manager. Route points inside that metadata use their own public field list.
+- Put route entry points in `frontend/app/pages`. A page body embedded by another route can live beside its page as `*Content.tsx`. Put other domain UI in `frontend/components/<domain>` and UI primitives in `frontend/components/ui`. Keep form drafts local. When two components issue the same domain command, share its request construction and acknowledgement handling in a hook.
+- Give each shared dataset one owner for storing and updating its state. Separate list and detail state can respond to the same invalidation. Each route waits for the datasets it renders. Only a dependency of every route behind a loading gate belongs in that gate.
+- Run `bun run check` for import boundaries and handler registration. Use backend integration scenarios for runtime validation, authorization, rollback, and recipient visibility when a change affects those behaviors.
 
 ## Reactive Contract
 
-- Treat the backend as reactive-first: every create/update/delete for tracks, users, lap times, sessions, and session signups must emit Socket.IO change events using the same DTOs as request responses.
-- When adding endpoints, expose a shared fetch helper so the payload used for `emit` matches the payload returned via explicit fetch.
-- Frontend listeners should refresh state through the same data-loading path they use on initial load.
-- Surface change notifications via the shared toast framework; keep toasts reusable for future features like achievements and status alerts.
-- Unexpected updates must still notify users; keep emissions role-aware so clients only receive data they can view.
+- After commit, the manager coordinating the mutation publishes each affected dataset once, including derived data and projections that embed a changed entity. For example, editing a user can change the user shown in session signups. Build initial snapshots, explicit reads when available, and subsequent publications from the same public entity projection for that recipient. The initial socket snapshot counts as a read. Track editing illustrates the envelopes: the acknowledgement contains one track and the event carries the collection. A command can also acknowledge success alone.
+- Apply pushed snapshots through the same state owner used at initial load. For an invalidation event, rerun that owner's fetch. Filter restricted data for each recipient on the server before sending it. See tournament visibility.
+- Use the shared toast framework for meaningful changes another actor or a scheduled operation makes to data the user is viewing. Initial load, reconnect hydration, and identical refreshes are silent. A successful local command gives feedback once. A multi-dataset publication for one action should produce one notification.
 
 ## Project Structure
 
 - `backend/`: Express + Socket.IO server, managers in `src/managers/`, database in `database/`
-- `frontend/`: React + Vite, components in `app/components/`, pages in `app/pages/`
+- `frontend/`: React + Vite, components in `components/`, pages in `app/pages/`
 - `common/`: Shared models/utils consumed by both sides
 
 ## Issue Creation & Formatting

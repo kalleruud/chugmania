@@ -20,11 +20,11 @@ import {
 import UserRow from '@/components/user/UserRow'
 import { userToLookupItem } from '@/lib/lookup-utils'
 import loc from '@common/locale/locales'
+import type { SessionResponse } from '@common/models/session'
 import type { UserInfo } from '@common/models/user'
 import { CircleX, UserPlus } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
-import type { SessionResponse } from '../../../backend/database/schema'
 import type { BaseRowProps } from '../row/RowProps'
 import { RESPONSE_OPTIONS } from './session-signup-utils'
 

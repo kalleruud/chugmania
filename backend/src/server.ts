@@ -160,6 +160,47 @@ server.listen(PORT, () => {
     .forEach(net => console.log(`Network: http://${net.address}:${PORT}/`))
 })
 
+type ApplicationEvent = keyof ClientToServerEvents
+type Handler<E extends ApplicationEvent> = (
+  socket: TypedSocket,
+  request: EventReq<E>
+) => EventRes<E> | Promise<EventRes<E>>
+const handlers: { [E in ApplicationEvent]: Handler<E> } = {
+  login: AuthManager.onLogin,
+  register: UserManager.onRegister,
+  get_user_data: AuthManager.refreshToken,
+  edit_user: UserManager.onEditUser,
+  delete_user: UserManager.onDeleteUser,
+  post_time_entry: TimeEntryManager.onPostTimeEntry,
+  edit_time_entry: TimeEntryManager.onEditTimeEntry,
+  create_session: SessionManager.onCreateSession,
+  edit_session: SessionManager.onEditSession,
+  rsvp_session: SessionManager.onRsvpSession,
+  delete_session_signup: SessionManager.onDeleteSessionSignup,
+  vote_session_date: SessionManager.onVoteSessionDate,
+  delete_session: SessionManager.onDeleteSession,
+  create_tournament: TournamentManager.onCreate,
+  update_tournament: TournamentManager.onUpdate,
+  start_tournament: TournamentManager.onStart,
+  get_tournament: TournamentManager.onGet,
+  rename_tournament_group: TournamentManager.onRenameGroup,
+  delete_tournament: TournamentManager.onDelete,
+  create_match: MatchManager.onCreateMatch,
+  edit_match: MatchManager.onEditMatch,
+  delete_match: MatchManager.onDeleteMatch,
+  swap_match_seats: MatchManager.onSwapMatchSeats,
+  set_active_entry: ActiveEntryManager.onSetActiveEntry,
+  import_track: TrackImportManager.onImportTrack,
+  get_track_sectors: WebhookManager.onGetTrackSectors,
+  edit_track: TrackManager.onEditTrack,
+  delete_track: TrackManager.onDeleteTrack,
+  get_recycle_record: AdminManager.onGetRecycleRecord,
+  get_recycle_bin: AdminManager.onGetRecycleBin,
+  mutate_recycle_bin: AdminManager.onMutateRecycleBin,
+  import_csv: AdminManager.onImportCsv,
+  export_csv: AdminManager.onExportCsv,
+}
+
 io.on('connect', s => Connect(s))
 
 // Initialize session scheduler when server starts
@@ -185,58 +226,28 @@ async function Connect(s: TypedSocket) {
     console.debug(new Date().toISOString(), s.id, 'Disconnected')
   )
 
-  setup(s, 'login', AuthManager.onLogin)
-  setup(s, 'register', UserManager.onRegister)
-
-  setup(s, 'get_user_data', AuthManager.refreshToken)
-  setup(s, 'edit_user', UserManager.onEditUser)
-  setup(s, 'delete_user', UserManager.onDeleteUser)
-
-  setup(s, 'post_time_entry', TimeEntryManager.onPostTimeEntry)
-  setup(s, 'edit_time_entry', TimeEntryManager.onEditTimeEntry)
-
-  setup(s, 'create_session', SessionManager.onCreateSession)
-  setup(s, 'edit_session', SessionManager.onEditSession)
-  setup(s, 'rsvp_session', SessionManager.onRsvpSession)
-  setup(s, 'delete_session_signup', SessionManager.onDeleteSessionSignup)
-  setup(s, 'vote_session_date', SessionManager.onVoteSessionDate)
-  setup(s, 'delete_session', SessionManager.onDeleteSession)
-
-  setup(s, 'create_tournament', TournamentManager.onCreate)
-  setup(s, 'update_tournament', TournamentManager.onUpdate)
-  setup(s, 'start_tournament', TournamentManager.onStart)
-  setup(s, 'get_tournament', TournamentManager.onGet)
-  setup(s, 'rename_tournament_group', TournamentManager.onRenameGroup)
-  setup(s, 'delete_tournament', TournamentManager.onDelete)
-  setup(s, 'create_match', MatchManager.onCreateMatch)
-  setup(s, 'edit_match', MatchManager.onEditMatch)
-  setup(s, 'delete_match', MatchManager.onDeleteMatch)
-  setup(s, 'swap_match_seats', MatchManager.onSwapMatchSeats)
-  setup(s, 'set_active_entry', ActiveEntryManager.onSetActiveEntry)
-
-  setup(s, 'import_track', TrackImportManager.onImportTrack)
-  setup(s, 'edit_track', TrackManager.onEditTrack)
-  setup(s, 'delete_track', TrackManager.onDeleteTrack)
-  setup(s, 'get_track_sectors', WebhookManager.onGetTrackSectors)
-
-  setup(s, 'get_recycle_record', AdminManager.onGetRecycleRecord)
-  setup(s, 'get_recycle_bin', AdminManager.onGetRecycleBin)
-  setup(s, 'mutate_recycle_bin', AdminManager.onMutateRecycleBin)
-  setup(s, 'import_csv', AdminManager.onImportCsv)
-  setup(s, 'export_csv', AdminManager.onExportCsv)
+  for (const event of Object.keys(handlers) as ApplicationEvent[]) {
+    if (event === 'get_user_data') {
+      s.on(event, callback =>
+        acknowledge<EventRes<'get_user_data'>>(
+          () => handlers[event](s, undefined),
+          callback
+        )
+      )
+    } else {
+      setup(s, event, handlers)
+    }
+  }
 }
 
 type SocketCallback<Ev extends keyof ClientToServerEvents> = (
   response: EventRes<Ev> | ErrorResponse
 ) => void
 
-function setup<Ev extends keyof ClientToServerEvents>(
+function setup<Ev extends Exclude<ApplicationEvent, 'get_user_data'>>(
   s: TypedSocket,
   event: Ev,
-  handler: (
-    s: TypedSocket,
-    r: EventReq<Ev>
-  ) => EventRes<Ev> | Promise<EventRes<Ev>>
+  registry: Pick<typeof handlers, Ev>
 ) {
   ;(
     s as TypedSocket & {
@@ -246,12 +257,22 @@ function setup<Ev extends keyof ClientToServerEvents>(
       ) => void
     }
   ).on(event, (r, callback) =>
-    Promise.resolve(handler(s, r))
-      .then(callback)
-      .catch((e: unknown) => {
-        const message = e instanceof Error ? e.message : String(e)
-        console.warn(message)
-        callback({ success: false, message })
-      })
+    acknowledge(() => registry[event](s, r), callback)
   )
+}
+
+async function acknowledge<T>(
+  run: () => T | Promise<T>,
+  callback: (response: T | ErrorResponse) => void
+) {
+  if (typeof callback !== 'function') return
+  let response: T | ErrorResponse
+  try {
+    response = await run()
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    console.warn(message)
+    response = { success: false, message }
+  }
+  callback(response)
 }

@@ -1,4 +1,9 @@
-import type { RoutePoint, TrackMetadata } from '@common/models/minimap'
+import {
+  routePointFields,
+  type RoutePoint,
+  type TrackMetadata,
+} from '@common/models/minimap'
+import { pickFields } from '@common/utils/utils'
 import { and, asc, eq, isNull } from 'drizzle-orm'
 import db from '../database'
 import { trackMetadata, trackRoutePoints, tracks } from '../schema'
@@ -41,14 +46,17 @@ export default class MinimapSource {
       .where(eq(trackMetadata.status, 'ready'))
       .all()
     const points = db
-      .select()
+      .select({
+        track: trackRoutePoints.track,
+        ...pickFields(trackRoutePoints, routePointFields),
+      })
       .from(trackRoutePoints)
       .orderBy(asc(trackRoutePoints.track), asc(trackRoutePoints.seq))
       .all()
     const routes = new Map<string, RoutePoint[]>()
-    for (const { track, x, y, z, distanceM, kind } of points) {
+    for (const { track, ...point } of points) {
       const route = routes.get(track) ?? []
-      route.push({ x, y, z, distanceM, kind })
+      route.push(point)
       routes.set(track, route)
     }
     return new Map(

@@ -1,5 +1,6 @@
 import loc from '@common/locale/locales'
 import type { EditMatchRequest, Match } from '@common/models/match'
+import type { SessionStatus } from '@common/models/session'
 import type { EventReq, EventRes } from '@common/models/socket.io'
 import {
   isDeleteTournamentRequest,
@@ -17,7 +18,6 @@ import {
 import { RATING_CONSTANTS } from '@common/utils/constants'
 import { getTournamentStages } from '@common/utils/tournament'
 import { createHash, randomUUID } from 'node:crypto'
-import type { SessionStatus } from '../../../database/schema'
 import TournamentSource from '../../../database/sources/tournament.source'
 import type { TypedSocket } from '../../server'
 import { broadcast, broadcastTournaments } from '../../server'

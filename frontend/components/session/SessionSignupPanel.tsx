@@ -15,14 +15,17 @@ import { useConnection } from '@/contexts/ConnectionContext'
 import { useData } from '@/contexts/DataContext'
 import { editSession } from '@/lib/session-utils'
 import loc from '@common/locale/locales'
-import { isDatePollOpen, type SessionWithSignups } from '@common/models/session'
+import {
+  isDatePollOpen,
+  type SessionResponse,
+  type SessionWithSignups,
+} from '@common/models/session'
 import type { UserInfo } from '@common/models/user'
 import { isPast, isUpcoming } from '@common/utils/date'
 import { RotateCcwIcon, Trash2 } from 'lucide-react'
 import { useMemo, type ComponentProps } from 'react'
 import { toast } from 'sonner'
 import { twMerge } from 'tailwind-merge'
-import type { SessionResponse } from '../../../backend/database/schema'
 import ManageSessionParticipantsDialog from './ManageSessionParticipantsDialog'
 import { getUserSortName, RESPONSE_OPTIONS } from './session-signup-utils'
 import { DateOptionsDialog } from './SessionDatePoll'

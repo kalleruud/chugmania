@@ -1,8 +1,10 @@
 import { describe, expect, test } from 'bun:test'
+import { sql } from 'drizzle-orm'
 import assert from 'node:assert/strict'
 import SessionManager from '../backend/src/managers/session.manager'
 import { broadcast, type TypedSocket } from '../backend/src/server'
-import { assertResponse, createUser, login } from './utils'
+import { broadcastMock, db } from './setup'
+import { assertResponse, createSession, createUser, login } from './utils'
 
 const CREATED_DESCRIPTION = [
   '# Kveldens plan',
@@ -66,4 +68,32 @@ describe('Session markdown descriptions', () => {
     expect(await fetchDescription()).toBe(EDITED_DESCRIPTION)
     expectBroadcastDescription(EDITED_DESCRIPTION)
   })
+})
+
+test('a failed signup deletion rolls back the session and emits no change', async () => {
+  const admin = createUser('session-delete-rollback', 'admin')
+  const socket = await login(admin)
+  const session = await createSession(socket, [
+    { user: admin.id, response: 'yes' },
+  ])
+  const priorBroadcasts = broadcastMock.mock.calls.length
+  db.run(
+    sql.raw(`CREATE TEMP TRIGGER reject_signup_deletion
+    BEFORE UPDATE OF deleted_at ON session_signups
+    WHEN OLD.session = '${session.id}'
+    BEGIN SELECT RAISE(ABORT, 'signup deletion failed'); END`)
+  )
+  try {
+    await assert.rejects(
+      SessionManager.onDeleteSession(socket, {
+        type: 'DeleteSessionRequest',
+        id: session.id,
+      }),
+      /signup deletion failed/
+    )
+    expect(await SessionManager.getSession(session.id)).toEqual(session)
+    expect(broadcast).toHaveBeenCalledTimes(priorBroadcasts)
+  } finally {
+    db.run(sql.raw('DROP TRIGGER reject_signup_deletion'))
+  }
 })

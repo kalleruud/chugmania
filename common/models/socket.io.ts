@@ -32,8 +32,6 @@ import type {
   VoteSessionDateRequest,
 } from './session'
 import type {
-  AbsoluteTimeEntriesRequest,
-  AbsoluteTimeEntriesResponse,
   CreateTimeEntryRequest,
   EditTimeEntryRequest,
   TimeEntry,
@@ -149,9 +147,6 @@ export interface ClientToServerEvents {
     ) => void
   ) => void
 
-  connect: () => void
-  disconnect: () => void
-  connect_error: (err: Error) => void
   login: (
     r: LoginRequest,
     callback: (r: LoginResponse | ErrorResponse) => void
@@ -208,10 +203,6 @@ export interface ClientToServerEvents {
   export_csv: (
     r: ExportCsvRequest,
     callback: (r: ExportCsvResponse | ErrorResponse) => void
-  ) => void
-  get_absolute_time_entries: (
-    r: AbsoluteTimeEntriesRequest,
-    callback: (r: AbsoluteTimeEntriesResponse | ErrorResponse) => void
   ) => void
   create_match: (
     r: CreateMatchRequest,

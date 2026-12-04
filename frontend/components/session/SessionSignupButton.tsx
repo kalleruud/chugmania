@@ -1,8 +1,11 @@
 import { useAuth } from '@/contexts/AuthContext'
 import { useConnection } from '@/contexts/ConnectionContext'
-import type { SessionResponse } from '@backend/database/schema'
 import loc from '@common/locale/locales'
-import { isDatePollOpen, type SessionWithSignups } from '@common/models/session'
+import {
+  type SessionResponse,
+  type SessionWithSignups,
+  isDatePollOpen,
+} from '@common/models/session'
 import { isPast } from '@common/utils/date'
 import { CircleCheck } from 'lucide-react'
 import { useState } from 'react'

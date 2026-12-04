@@ -1,10 +1,27 @@
 import type { timeEntries } from '../../backend/database/schema'
 import { isRecord } from '../utils/utils'
-import type { SuccessResponse } from './socket.io'
-import type { Track } from './track'
-import type { User } from './user'
 
-export type TimeEntry = typeof timeEntries.$inferSelect
+export const timeEntryFields = [
+  'id',
+  'createdAt',
+  'updatedAt',
+  'deletedAt',
+  'user',
+  'track',
+  'session',
+  'webhookCapture',
+  'chugDurationMs',
+  'duration',
+  'status',
+  'tieBreaker',
+  'amount',
+  'comment',
+] satisfies (keyof typeof timeEntries.$inferSelect)[]
+
+export type TimeEntry = Pick<
+  typeof timeEntries.$inferSelect,
+  (typeof timeEntryFields)[number]
+>
 export type CreateTimeEntry = typeof timeEntries.$inferInsert
 
 export type CreateTimeEntryRequest = {
@@ -46,21 +63,6 @@ export type LeaderboardEntryGap =
 
 export type LeaderboardEntry = Omit<TimeEntry, 'track'> & {
   gap?: LeaderboardEntryGap
-}
-
-export type AbsoluteTimeEntriesRequest = {
-  type: 'AbsoluteTimeEntriesRequest'
-} & (
-  | {
-      user: User['id']
-    }
-  | {
-      track: Track['id']
-    }
-)
-
-export type AbsoluteTimeEntriesResponse = SuccessResponse & {
-  entries: LeaderboardEntry[]
 }
 
 export type GapType = 'leader' | 'interval'

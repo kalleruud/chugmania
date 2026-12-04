@@ -29,8 +29,9 @@ export const broadcastTournaments = mock(
   }
 )
 export const notifyRecycleBin = mock<(except?: TypedSocket) => Promise<void>>()
+export const broadcastMock = mock()
 mock.module('../backend/src/server', () => ({
-  broadcast: mock(),
+  broadcast: broadcastMock,
   broadcastTournaments,
   notifyRecycleBin,
 }))

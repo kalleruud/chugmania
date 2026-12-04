@@ -1,20 +1,16 @@
 import type { CreateMatch, Match } from '@common/models/match'
-import {
-  and,
-  desc,
-  eq,
-  getTableColumns,
-  isNull,
-  notExists,
-  sql,
-} from 'drizzle-orm'
+import { matchFields } from '@common/models/match'
+import { pickFields } from '@common/utils/utils'
+import { and, desc, eq, isNull, notExists, sql } from 'drizzle-orm'
 import db from '../database'
 import { matches, sessions, tournamentMatches } from '../schema'
+
+const columns = pickFields(matches, matchFields)
 
 export default class MatchSource {
   static async getAll(): Promise<Match[]> {
     return await db
-      .select({ ...getTableColumns(matches) })
+      .select(columns)
       .from(matches)
       .leftJoin(sessions, eq(matches.session, sessions.id))
       .where(isNull(matches.deletedAt))
@@ -22,7 +18,7 @@ export default class MatchSource {
   }
   static getAllBySession(sessionId: string): Match[] {
     return db
-      .select()
+      .select(columns)
       .from(matches)
       .where(and(eq(matches.session, sessionId), isNull(matches.deletedAt)))
       .orderBy(desc(matches.createdAt))
@@ -30,7 +26,7 @@ export default class MatchSource {
   }
   static getStandaloneBySession(session: string): Match[] {
     return db
-      .select()
+      .select(columns)
       .from(matches)
       .where(
         and(
@@ -53,7 +49,7 @@ export default class MatchSource {
   }
 
   static findById(id: string): Match | undefined {
-    return db.select().from(matches).where(eq(matches.id, id)).get()
+    return db.select(columns).from(matches).where(eq(matches.id, id)).get()
   }
   static create(entry: CreateMatch): void {
     db.insert(matches).values(entry).run()
@@ -63,7 +59,7 @@ export default class MatchSource {
   }
   static findByCapture(capture: string) {
     return db
-      .select()
+      .select(columns)
       .from(matches)
       .where(eq(matches.webhookCapture, capture))
       .get()
