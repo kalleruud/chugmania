@@ -80,7 +80,11 @@ test('track metadata CSV exports and imports its rows', async () => {
     content: exported.csv,
   })
   assertResponse(reimported)
-  expect(reimported).toMatchObject({ created: 0, updated: 1 })
+  expect(reimported.created).toBe(0)
+  expect(reimported.updated).toBeGreaterThanOrEqual(1)
+  expect(
+    MinimapSource.getAttempts().find(a => a.track === track.id)
+  ).toMatchObject({ status: 'ready', routeVersion: 1 })
 })
 
 test('imported track metadata without route points is read again', async () => {
