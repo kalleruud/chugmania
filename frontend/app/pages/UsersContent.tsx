@@ -44,13 +44,13 @@ function UserRowList({
     )
   }
 
-  const podium = users.slice(0, 3).flatMap(user => {
+  const podium = users.slice(0, 3).flatMap((user, index) => {
     const ranking = rankings.find(r => r.user === user.id)
     if (!ranking) return []
     return [
       {
         user,
-        rank: ranking.ranking,
+        rank: index + 1,
         detail: (
           <span className='flex items-center gap-1'>
             <Award className='size-3.5' />
@@ -67,10 +67,15 @@ function UserRowList({
       <Podium entries={podium} />
       {rest.length > 0 && (
         <div className='rounded-sm bg-background-secondary'>
-          {rest.map(user => (
+          {rest.map((user, index) => (
             <UserRow
               key={user.id}
               item={user}
+              rank={
+                rankings.some(r => r.user === user.id)
+                  ? index + podium.length + 1
+                  : undefined
+              }
               className='py-3 first:pt-4 last:pb-4'
             />
           ))}

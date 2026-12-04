@@ -57,14 +57,14 @@ function PodiumCard({
         </span>
         <span
           className={twMerge(
-            'w-full truncate font-northwell text-3xl text-primary normal-case sm:text-4xl',
+            'w-full font-northwell text-3xl wrap-anywhere text-primary normal-case sm:text-4xl',
             isWinner && 'text-4xl sm:text-5xl'
           )}>
           {user.firstName}
         </span>
         <span
           className={twMerge(
-            'w-full truncate font-f1 text-xs font-bold text-foreground uppercase sm:text-sm',
+            'w-full font-f1 text-xs font-bold wrap-anywhere text-foreground uppercase sm:text-sm',
             isWinner && 'text-sm sm:text-base'
           )}>
           {user.lastName}
