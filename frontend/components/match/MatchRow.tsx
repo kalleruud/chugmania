@@ -90,7 +90,6 @@ export default function MatchRow({
         <SeatName
           name={name(first)}
           userId={first.id}
-          className='flex-none'
           onToggle={canToggleWinner ? toggleWinner : undefined}
         />
         <span className='flex-none font-kh-interface text-sm text-muted-foreground lowercase'>

@@ -73,7 +73,6 @@ export default function ActiveEntryPanel({
                 item={queued.entry}
                 className='bg-background-secondary px-4 py-3'
                 onClick={onOpen(queued)}
-                onChangeGapType={() => undefined}
                 showTrack
               />
             )

@@ -25,7 +25,6 @@ type TimeEntryRowProps = BaseRowProps<TimeEntry> & {
   position?: number | null
   gap?: LeaderboardEntryGap
   gapType?: GapType
-  onChangeGapType: () => void
   showTrack?: boolean
 }
 
@@ -177,7 +176,6 @@ export default function TimeEntryRow({
   required,
   gap,
   gapType,
-  onChangeGapType,
   showTrack,
   ...rest
 }: Readonly<TimeEntryRowProps>) {

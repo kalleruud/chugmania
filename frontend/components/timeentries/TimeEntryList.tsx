@@ -304,8 +304,6 @@ export function TimeEntryList({
             },
             className: 'px-4 py-3',
             gapType,
-            onChangeGapType: () =>
-              setGapType(gapType === 'leader' ? 'interval' : 'leader'),
           }
         }}
       />

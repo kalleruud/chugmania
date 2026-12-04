@@ -331,6 +331,30 @@ describe('Complete simple tournament', () => {
     })
   })
 
+  test.serial('Save manual times on a tournament match', async () => {
+    // Arrange
+    const [match] = await tournament.getMatches('group')
+    const times = {
+      user1DurationMs: 61_234,
+      user2DurationMs: 62_345,
+      user1ChugDurationMs: 7_014,
+      user2ChugDurationMs: 8_125,
+    }
+
+    // Act
+    await MatchManager.onEditMatch(tournament.socket, {
+      type: 'EditMatchRequest',
+      id: match.id,
+      ...times,
+    }).then(assertResponse)
+
+    // Assert
+    const saved = (await MatchManager.getAllMatches()).find(
+      m => m.id === match.id
+    )
+    expect(saved).toMatchObject({ ...times, winner: 'alice' })
+  })
+
   test.serial('Complete semifinals', async () => {
     // Arrange
     const matches = await tournament.getMatches('semi')
