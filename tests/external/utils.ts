@@ -1,6 +1,6 @@
 import type { CreateTrack } from '@common/models/track'
 import TrackSource from '../../backend/database/sources/track.source'
-import MinimapManager from '../../backend/src/managers/minimap.manager'
+import MinimapManager from '../../backend/src/managers/minimap/minimap.manager'
 import TrackImportManager from '../../backend/src/managers/track-import.manager'
 import TrackManager from '../../backend/src/managers/track.manager'
 import { createUser, login } from '../utils'

@@ -1,9 +1,9 @@
 import { useData } from '@/contexts/DataContext'
-import { useUserName } from '@/hooks/useUserName'
 import { formatLength } from '@/lib/minimap'
 import loc from '@common/locale/locales'
 import type { TimeRecord, TrackMetadata } from '@common/models/minimap'
 import type { Track } from '@common/models/track'
+import { getUserFullName } from '@common/models/user'
 import { formatTime } from '@common/utils/time'
 import type { ReactNode } from 'react'
 
@@ -25,7 +25,8 @@ function BestTime({
   label,
   record,
 }: Readonly<{ label: string; record: Record | null | undefined }>) {
-  const userName = useUserName()
+  const { users } = useData()
+  const user = users?.find(u => u.id === record?.user)
   return (
     <Stat label={label}>
       {record
@@ -33,7 +34,7 @@ function BestTime({
         : loc.no.tracks.minimap.noTime}
       {record && (
         <span className='block truncate font-sans text-xs text-muted-foreground not-italic'>
-          {userName(record.user)}
+          {user ? getUserFullName(user) : loc.no.match.unknownUser}
         </span>
       )}
     </Stat>

@@ -13,7 +13,7 @@ import { isRecord } from '@common/utils/utils'
 import TrackSource from '../../database/sources/track.source'
 import { broadcast, type TypedSocket } from '../server'
 import AuthManager from './auth.manager'
-import MinimapManager from './minimap.manager'
+import MinimapManager from './minimap/minimap.manager'
 import TrackManager from './track.manager'
 
 type TrackMetadata = Omit<

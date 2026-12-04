@@ -1,5 +1,6 @@
 import type { RoutePoint, RoutePointKind } from '@common/models/minimap'
 import type { Ghost, GhostSample } from './gbx'
+import { MinimapError } from './minimap.error'
 
 type Point = { x: number; y: number; z: number }
 
@@ -12,10 +13,6 @@ export type Route = {
   respawns: number | null
 }
 
-export type LapInfo = {
-  totalLaps: number | null
-}
-
 const START_DISTANCE = 100
 const SAME_GATE_DISTANCE = 32
 const MAX_SPEED = 350
@@ -23,8 +20,6 @@ const SPEED_WINDOW_MS = 250
 const SIMPLIFY_TOLERANCE = 0.75
 const RESPAWN_REACH = 50
 const REVERSE_STEP = 5
-
-export class MinimapError extends Error {}
 
 function at(samples: GhostSample[], time: number): Point {
   let low = 0
@@ -57,7 +52,7 @@ function isNear(a: Point, b: Point, distance: number): boolean {
 function checkpointsPerLap(
   ghost: Ghost,
   start: Point,
-  { totalLaps }: LapInfo
+  totalLaps: number | null
 ): number {
   const count = ghost.checkpoints.length
   if (totalLaps !== null) {
@@ -203,44 +198,46 @@ function lapBoundaries(ghost: Ghost, perLap: number): number[][] {
   return [...all.slice(1), all[0]]
 }
 
-export function buildRoute(ghost: Ghost, lapInfo: LapInfo): Route {
-  validate(ghost)
-  const { checkpoints } = ghost
-  const perLap = checkpointsPerLap(ghost, ghost.samples[0], lapInfo)
-  const laps = checkpoints.length / perLap
-  const candidates = lapBoundaries(ghost, perLap)
-  const clean = candidates.find(
-    lap => !hasRespawn(ghost.samples, lap[0], lap.at(-1) ?? 0)
-  )
-  const boundaries = clean ?? candidates[0]
-  const { samples, resumed } = clean
-    ? { samples: ghost.samples, resumed: new Set<GhostSample>() }
-    : withoutRespawns(ghost.samples, [ghost.samples[0].time, ...checkpoints])
-  const end: RoutePointKind = laps >= 2 ? 'lap' : 'finish'
-  const points = boundaries.slice(1).flatMap((to, sector) => {
-    const raw = slice(samples, boundaries[sector], to)
-    const kept = simplify(raw, 0, raw.length - 1)
-    const last = sector === boundaries.length - 2
-    return kept
-      .map((index, j) =>
-        point(
-          raw[index],
-          j === 0 ? 0 : length(raw.slice(kept[j - 1], index + 1), resumed),
-          kind(j === kept.length - 1, last, end)
+export default class RouteManager {
+  static build(ghost: Ghost, totalLaps: number | null): Route {
+    validate(ghost)
+    const { checkpoints } = ghost
+    const perLap = checkpointsPerLap(ghost, ghost.samples[0], totalLaps)
+    const laps = checkpoints.length / perLap
+    const candidates = lapBoundaries(ghost, perLap)
+    const clean = candidates.find(
+      lap => !hasRespawn(ghost.samples, lap[0], lap.at(-1) ?? 0)
+    )
+    const boundaries = clean ?? candidates[0]
+    const { samples, resumed } = clean
+      ? { samples: ghost.samples, resumed: new Set<GhostSample>() }
+      : withoutRespawns(ghost.samples, [ghost.samples[0].time, ...checkpoints])
+    const end: RoutePointKind = laps >= 2 ? 'lap' : 'finish'
+    const points = boundaries.slice(1).flatMap((to, sector) => {
+      const raw = slice(samples, boundaries[sector], to)
+      const kept = simplify(raw, 0, raw.length - 1)
+      const last = sector === boundaries.length - 2
+      return kept
+        .map((index, j) =>
+          point(
+            raw[index],
+            j === 0 ? 0 : length(raw.slice(kept[j - 1], index + 1), resumed),
+            kind(j === kept.length - 1, last, end)
+          )
         )
-      )
-      .slice(sector === 0 ? 0 : 1)
-  })
-  points[0].kind = 'start'
-  return {
-    laps,
-    points,
-    lengthM: Math.round(points.reduce((sum, p) => sum + p.distanceM, 0)),
-    topSpeedKmh: Math.round(
-      topSpeed(samples, resumed, boundaries[0], boundaries.at(-1) ?? 0) * 3.6
-    ),
-    raceTimeMs: checkpoints.at(-1) ?? 0,
-    respawns: ghost.respawns,
+        .slice(sector === 0 ? 0 : 1)
+    })
+    points[0].kind = 'start'
+    return {
+      laps,
+      points,
+      lengthM: Math.round(points.reduce((sum, p) => sum + p.distanceM, 0)),
+      topSpeedKmh: Math.round(
+        topSpeed(samples, resumed, boundaries[0], boundaries.at(-1) ?? 0) * 3.6
+      ),
+      raceTimeMs: checkpoints.at(-1) ?? 0,
+      respawns: ghost.respawns,
+    }
   }
 }
 

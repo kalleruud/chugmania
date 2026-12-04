@@ -103,6 +103,7 @@ const no = {
       sessions: 'Sessions',
       timeEntries: 'Rundetider',
       tracks: 'Baner',
+      trackMetadata: 'Banekart',
       users: 'Spillere',
       matches: 'Matcher',
     } satisfies Record<ExportCsvRequest['table'], string>,

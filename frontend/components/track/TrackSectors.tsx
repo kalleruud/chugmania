@@ -1,7 +1,8 @@
-import { useUserName } from '@/hooks/useUserName'
+import { useData } from '@/contexts/DataContext'
 import { formatLength, sectorColor, sectorLengths } from '@/lib/minimap'
 import loc from '@common/locale/locales'
 import type { RoutePoint, SectorRecord } from '@common/models/minimap'
+import { getUserFullName } from '@common/models/user'
 import { formatTime } from '@common/utils/time'
 
 type TrackSectorsProps = {
@@ -13,7 +14,7 @@ export default function TrackSectors({
   route,
   sectors,
 }: Readonly<TrackSectorsProps>) {
-  const userName = useUserName()
+  const { users } = useData()
   return (
     <div className='flex flex-col gap-1'>
       <span className='text-xs text-muted-foreground uppercase'>
@@ -21,6 +22,7 @@ export default function TrackSectors({
       </span>
       {sectorLengths(route).map((length, index) => {
         const record = sectors.find(s => s.sector === index)
+        const user = users?.find(u => u.id === record?.user)
         return (
           <div
             key={index}
@@ -38,7 +40,8 @@ export default function TrackSectors({
               {formatLength(length)}
             </span>
             <span className='ml-auto min-w-0 truncate text-right text-sm text-muted-foreground'>
-              {record ? userName(record.user) : ''}
+              {record &&
+                (user ? getUserFullName(user) : loc.no.match.unknownUser)}
             </span>
             <span className='font-f1-italic w-20 text-right tabular-nums'>
               {record ? formatTime(record.durationMs, true) : '–'}

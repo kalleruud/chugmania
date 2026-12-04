@@ -1,15 +1,8 @@
 import type { TrackRow } from '@common/models/track'
 import { tryCatchAsync } from '@common/utils/try-catch'
 import { isRecord } from '@common/utils/utils'
-import MinimapSource, {
-  type MinimapAttempt,
-  type TrackMetadataRow,
-} from '../../database/sources/minimap.source'
-import TrackSource from '../../database/sources/track.source'
-import { broadcast } from '../server'
-import { readGhost } from '../utils/gbx'
-import { buildRoute, MinimapError, type Route } from '../utils/route'
-import TrackManager from './track.manager'
+import { readGhost, type Ghost } from './gbx'
+import { MinimapError, NetworkError } from './minimap.error'
 
 type Candidate = { url: string; uid: string }
 
@@ -17,9 +10,6 @@ type Source = {
   ghosts: () => Iterable<Candidate> | AsyncIterable<Candidate>
 }
 
-type Minimap = Route & { sourceUrl: string }
-
-const ROUTE_VERSION = 1
 const TIMEOUT_MS = 15_000
 const MAX_FILE_BYTES = 8_000_000
 const DOWNLOAD_DELAY_MS = 1_000
@@ -28,8 +18,6 @@ const TURBOLADDER_PER_PAGE = 8
 const NEXT_LEADERBOARD_SIZE = 10
 const TURBO_REPLAY =
   /^https:\/\/mp\d+-(pc|ps4|xb1)\.turbo\.trackmania\.com(:443)?\/data\/official_replays\/[\w./-]+$/
-
-class NetworkError extends Error {}
 
 async function request(url: string): Promise<Response> {
   const { data: response, error } = await tryCatchAsync(
@@ -156,62 +144,27 @@ function ghostSource(track: TrackRow): Source | undefined {
   return undefined
 }
 
-function isDue(
-  track: TrackRow,
-  attempt: MinimapAttempt | undefined,
-  retryFailed: boolean
-): boolean {
-  if (track.deletedAt || !ghostSource(track)) return false
-  if (!attempt || attempt.routeVersion !== ROUTE_VERSION) return true
-  return retryFailed && attempt.status !== 'ready'
-}
-
-export default class MinimapManager {
-  private static readonly queue = new Set<string>()
-  private static started = false
-  private static running = false
-
-  static start() {
-    MinimapManager.started = true
-    MinimapManager.refresh(true)
+export default class GhostManager {
+  static hasSource(track: TrackRow): boolean {
+    return ghostSource(track) !== undefined
   }
 
-  static refresh(retryFailed = false) {
-    const attempts = new Map(MinimapSource.getAttempts().map(a => [a.track, a]))
-    void TrackSource.getAll().then(tracks => {
-      for (const track of tracks)
-        if (isDue(track, attempts.get(track.id), retryFailed))
-          MinimapManager.queue.add(track.id)
-      if (MinimapManager.started) void MinimapManager.process()
-    })
-  }
-
-  private static async process() {
-    if (MinimapManager.running) return
-    MinimapManager.running = true
-    for (const id of MinimapManager.queue) {
-      MinimapManager.queue.delete(id)
-      const { error } = await tryCatchAsync(MinimapManager.generate(id))
-      if (error) console.warn(new Date().toISOString(), 'Minimap', id, error)
-    }
-    MinimapManager.running = false
-  }
-
-  private static async create(
+  static async first<T extends object>(
     track: TrackRow,
-    current: Source
-  ): Promise<Minimap> {
+    use: (ghost: Ghost) => T
+  ): Promise<T & { sourceUrl: string }> {
+    const source = ghostSource(track)
+    if (!source) throw new MinimapError('No source for this track')
     let reason = 'No recorded run found'
     let first = true
-    for await (const { url, uid } of current.ghosts()) {
+    for await (const { url, uid } of source.ghosts()) {
       if (!first) await Bun.sleep(DOWNLOAD_DELAY_MS)
       first = false
       const { data, error } = await tryCatchAsync(
         download(url).then(bytes => {
           const ghost = readGhost(bytes, uid)
           if (!ghost) throw new MinimapError('No ghost for this map')
-          const route = buildRoute(ghost, { totalLaps: track.totalLaps })
-          return { ...route, sourceUrl: url }
+          return { ...use(ghost), sourceUrl: url }
         })
       )
       if (error === null) return data
@@ -219,46 +172,5 @@ export default class MinimapManager {
       reason = error.message
     }
     throw new MinimapError(reason)
-  }
-
-  static async generate(id: string): Promise<TrackMetadataRow | undefined> {
-    const track = TrackSource.getActiveById(id)
-    const current = track && ghostSource(track)
-    if (!track || !current) return undefined
-
-    const { data, error } = await tryCatchAsync(
-      MinimapManager.create(track, current)
-    )
-    if (error && !(error instanceof MinimapError)) throw error
-    const latest = TrackSource.getActiveById(id)
-    if (latest?.totalLaps !== track.totalLaps) {
-      MinimapManager.queue.add(id)
-      return undefined
-    }
-
-    const metadata = MinimapSource.save(
-      {
-        track: track.id,
-        status: data ? 'ready' : 'unavailable',
-        failureReason: error?.message ?? null,
-        sourceUrl: data?.sourceUrl ?? null,
-        routeVersion: ROUTE_VERSION,
-        raceTimeMs: data?.raceTimeMs ?? null,
-        respawns: data?.respawns ?? null,
-        lengthM: data?.lengthM ?? null,
-        topSpeedKmh: data?.topSpeedKmh ?? null,
-      },
-      data?.points ?? [],
-      data && data.laps > 1 && track.totalLaps === null ? data.laps : null
-    )
-    console.info(
-      new Date().toISOString(),
-      'Minimap',
-      track.name,
-      metadata.status,
-      metadata.failureReason ?? metadata.sourceUrl
-    )
-    broadcast('all_tracks', await TrackManager.getAllTracks())
-    return metadata
   }
 }

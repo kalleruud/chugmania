@@ -1,7 +1,8 @@
 import { expect, test } from 'bun:test'
+import MinimapSource from '../backend/database/sources/minimap.source'
 import AdminManager from '../backend/src/managers/admin.manager'
 import TrackManager from '../backend/src/managers/track.manager'
-import { assertResponse, createUser, login } from './utils'
+import { assertResponse, createTracks, createUser, login } from './utils'
 
 test('track CSV round trips preserve numeric text and numeric medal times', async () => {
   const socket = await login(createUser('csv-track-admin', 'admin'))
@@ -59,4 +60,25 @@ test('track CSV imports allow unknown levels and preserve raw map metadata', asy
     environment: null,
     mapType: null,
   })
+})
+
+test('track metadata CSV exports and imports its rows', async () => {
+  const socket = await login(createUser('csv-metadata-admin', 'admin'))
+  const [track] = createTracks()
+  MinimapSource.save(
+    { track: track.id, status: 'ready', routeVersion: 1, lengthM: 1234 },
+    [],
+    null
+  )
+  const exported = await AdminManager.onExportCsv(socket, {
+    table: 'trackMetadata',
+  })
+  assertResponse(exported)
+  expect(exported.csv).toContain(track.id)
+  const reimported = await AdminManager.onImportCsv(socket, {
+    table: 'trackMetadata',
+    content: exported.csv,
+  })
+  assertResponse(reimported)
+  expect(reimported).toMatchObject({ created: 0, updated: 1 })
 })
