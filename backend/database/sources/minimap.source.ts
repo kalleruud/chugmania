@@ -1,5 +1,5 @@
 import type { RoutePoint, TrackMetadata } from '@common/models/minimap'
-import { and, asc, eq, isNull, sql } from 'drizzle-orm'
+import { and, asc, eq, isNull } from 'drizzle-orm'
 import db from '../database'
 import { trackMetadata, trackRoutePoints, tracks } from '../schema'
 import TransactionSource from './transaction.source'
@@ -16,18 +16,22 @@ type SaveMetadata = Omit<
 
 export default class MinimapSource {
   static getAttempts(): MinimapAttempt[] {
+    const routed = new Set(
+      db
+        .selectDistinct({ track: trackRoutePoints.track })
+        .from(trackRoutePoints)
+        .all()
+        .map(row => row.track)
+    )
     return db
       .select({
         track: trackMetadata.track,
         status: trackMetadata.status,
         routeVersion: trackMetadata.routeVersion,
-        hasRoute:
-          sql`exists (select 1 from ${trackRoutePoints} where ${trackRoutePoints.track} = ${trackMetadata.track})`.mapWith(
-            Boolean
-          ),
       })
       .from(trackMetadata)
       .all()
+      .map(attempt => ({ ...attempt, hasRoute: routed.has(attempt.track) }))
   }
 
   static getReady(): Map<string, TrackMetadata> {
