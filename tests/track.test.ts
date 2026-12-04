@@ -556,13 +556,14 @@ describe('track minimaps', () => {
     )
     assert(enriched?.metadata)
     const { route, lengthM, topSpeedKmh } = enriched.metadata
-    expect(route[0]).toEqual({
-      kind: 'start',
-      distanceM: 0,
-      x: expect.any(Number),
-      y: expect.any(Number),
-      z: expect.any(Number),
-    })
+    expect(Object.keys(route[0]).sort()).toEqual([
+      'distanceM',
+      'kind',
+      'x',
+      'y',
+      'z',
+    ])
+    expect(route[0]).toMatchObject({ kind: 'start', distanceM: 0 })
     expect(route.at(-1)?.kind).toBe('lap')
     expect(route.filter(p => p.kind === 'checkpoint')).toHaveLength(1)
     expect(
