@@ -15,6 +15,11 @@ import type {
   SwapMatchSeatsRequest,
 } from './match'
 import type {
+  MoveRecordingRequest,
+  Recording,
+  RecordingsRequest,
+} from './recording'
+import type {
   RecyclePage,
   RecyclePageRequest,
   RecycleRecord,
@@ -222,6 +227,16 @@ export interface ClientToServerEvents {
   ) => void
   delete_match: (
     r: DeleteMatchRequest,
+    callback: (r: SuccessResponse | ErrorResponse) => void
+  ) => void
+  get_recordings: (
+    r: RecordingsRequest,
+    callback: (
+      r: { success: true; recordings: Recording[] } | ErrorResponse
+    ) => void
+  ) => void
+  move_recording: (
+    r: MoveRecordingRequest,
     callback: (r: SuccessResponse | ErrorResponse) => void
   ) => void
   swap_match_seats: (

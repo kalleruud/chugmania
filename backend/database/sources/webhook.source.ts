@@ -1,4 +1,4 @@
-import { and, asc, eq } from 'drizzle-orm'
+import { and, asc, desc, eq, isNull } from 'drizzle-orm'
 import db from '../database'
 import { webhookCaptures, webhookEvents } from '../schema'
 
@@ -10,6 +10,26 @@ export default class WebhookSource {
       .select()
       .from(webhookCaptures)
       .where(eq(webhookCaptures.gameId, gameId))
+      .get()
+  }
+  static getCapturesBySession(session: string): WebhookCapture[] {
+    return db
+      .select()
+      .from(webhookCaptures)
+      .where(
+        and(
+          eq(webhookCaptures.session, session),
+          isNull(webhookCaptures.deletedAt)
+        )
+      )
+      .orderBy(desc(webhookCaptures.createdAt))
+      .all()
+  }
+  static findCaptureById(id: string): WebhookCapture | undefined {
+    return db
+      .select()
+      .from(webhookCaptures)
+      .where(and(eq(webhookCaptures.id, id), isNull(webhookCaptures.deletedAt)))
       .get()
   }
   static createCapture(capture: typeof webhookCaptures.$inferInsert) {
