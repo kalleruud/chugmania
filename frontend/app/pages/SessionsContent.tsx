@@ -161,7 +161,9 @@ export function SubscribeButton({
   if (!loggedInUser) return undefined
 
   const openCalendar = async () => {
-    const response = await socket.emitWithAck('get_calendar_url')
+    const response = await socket.emitWithAck('get_calendar_url', {
+      type: 'CalendarUrlRequest',
+    })
     if (!response.success) {
       toast.error(response.message)
       return
