@@ -697,6 +697,9 @@ const no = {
       personal: 'Personlig beste chug',
     },
   },
+  podium: {
+    place: (place: number) => `${place}. plass`,
+  },
   users: {
     title: 'Spillere',
     description: 'Oversikt over alle spillere.',

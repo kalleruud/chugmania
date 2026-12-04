@@ -12,6 +12,7 @@ import { ChevronDown } from 'lucide-react'
 import MatchList from '../match/MatchList'
 import SegmentedProgress from '../SegmentedProgress'
 import { Empty } from '../ui/empty'
+import Podium from '../user/Podium'
 import UserRow from '../user/UserRow'
 import DeleteTournamentDialog from './DeleteTournamentDialog'
 import TournamentGroupPanel from './TournamentGroupPanel'
@@ -38,6 +39,12 @@ export default function TournamentPanel({
   const allMatchesPlayed =
     details.progress.total > 0 &&
     details.progress.decided === details.progress.total
+  const standings = details.standings.flatMap(row => {
+    const user = users?.find(u => u.id === row.user)
+    return user ? [{ user, rank: row.rank }] : []
+  })
+  const podium = standings.slice(0, 3)
+  const rest = standings.slice(3)
   for (const match of details.matches) {
     const stageMatches = matchesByStage.get(match.stage) ?? []
     stageMatches.push(match)
@@ -108,20 +115,21 @@ export default function TournamentPanel({
       )}
 
       {details.completed && (
-        <section className='flex flex-col gap-2 rounded-sm border bg-background p-4'>
+        <section className='flex flex-col gap-4 rounded-sm border bg-background p-4'>
           <h3 className='p-2'>{loc.no.tournament.finalStandings}</h3>
-          {details.standings.map(row => {
-            const user = users?.find(u => u.id === row.user)
-            if (!user) return null
-            return (
-              <UserRow
-                key={row.user}
-                className='p-0'
-                item={user}
-                rank={row.rank}
-              />
-            )
-          })}
+          <Podium entries={podium} />
+          {rest.length > 0 && (
+            <div className='rounded-sm bg-background-secondary'>
+              {rest.map(entry => (
+                <UserRow
+                  key={entry.user.id}
+                  className='py-3 first:pt-4 last:pb-4'
+                  item={entry.user}
+                  rank={entry.rank}
+                />
+              ))}
+            </div>
+          )}
         </section>
       )}
 
