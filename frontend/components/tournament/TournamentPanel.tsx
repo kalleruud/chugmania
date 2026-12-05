@@ -115,7 +115,7 @@ export default function TournamentPanel({
       )}
 
       {details.completed && (
-        <section className='flex flex-col gap-4 rounded-sm border bg-background p-4'>
+        <section className='flex flex-col gap-4'>
           <h3 className='p-2'>{loc.no.tournament.finalStandings}</h3>
           <Podium entries={podium} />
           {rest.length > 0 && (
