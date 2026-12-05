@@ -21,6 +21,7 @@ import {
   DialogTrigger,
 } from '../ui/dialog'
 import { Spinner } from '../ui/spinner'
+import MergeUser from './MergeUser'
 import UserForm from './UserForm'
 
 type UserCardProps = {
@@ -145,6 +146,14 @@ export default function UserCard({
                 onSubmitResponse={() => setOpen(false)}
                 disabled={isLoading}
               />
+
+              {isAdmin && (
+                <MergeUser
+                  user={user}
+                  disabled={isLoading}
+                  onMerged={() => setOpen(false)}
+                />
+              )}
 
               <DialogFooter>
                 <DialogClose asChild>

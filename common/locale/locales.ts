@@ -152,6 +152,25 @@ const no = {
         error: (e: Error) => `Endring feilet: ${e.message}`,
       },
     },
+    merge: {
+      title: 'Slå sammen bruker',
+      description: (name: string) =>
+        `Flytt alt fra en duplikatbruker over til ${name}. Tomme felter fylles ut, og duplikatet slettes.`,
+      placeholder: 'Velg duplikatbruker',
+      button: 'Slå sammen',
+      request: {
+        loading: 'Slår sammen brukere...',
+        success: 'Brukerne ble slått sammen!',
+        error: (e: Error) => `Sammenslåing feilet: ${e.message}`,
+      },
+      error: {
+        same_user: 'Du kan ikke slå sammen en bruker med seg selv.',
+        shared_match: 'Brukerne har kjørt en match mot hverandre.',
+        shared_tournament: 'Brukerne deltar i samme turnering.',
+        shared_tie_breaker:
+          'Brukerne har begge en tie-breaker på samme bane i samme session.',
+      },
+    },
     form: {
       email: 'E-post',
       firstName: 'Fornavn',
