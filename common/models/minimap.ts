@@ -45,3 +45,26 @@ export type TrackSectorsResponse = {
   sectors: SectorRecord[]
   bestLap: TimeRecord | null
 }
+
+export type SectorTimesRequest = { type: 'SectorTimesRequest' }
+
+export function isSectorTimesRequest(
+  data: unknown
+): data is SectorTimesRequest {
+  return isRecord(data) && data.type === 'SectorTimesRequest'
+}
+
+export type SectorKind = 'global' | 'personal' | 'slower'
+
+export type EntrySector = {
+  durationMs: number
+  lap: number
+  kind: SectorKind
+} | null
+
+export type EntrySectors = { entry: string; sectors: EntrySector[] }
+
+export type SectorTimesResponse = {
+  success: true
+  entries: EntrySectors[]
+}

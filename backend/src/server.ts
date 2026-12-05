@@ -218,6 +218,7 @@ async function Connect(s: TypedSocket) {
   setup(s, 'edit_track', TrackManager.onEditTrack)
   setup(s, 'delete_track', TrackManager.onDeleteTrack)
   setup(s, 'get_track_sectors', WebhookManager.onGetTrackSectors)
+  setup(s, 'get_sector_times', WebhookManager.onGetSectorTimes)
 
   setup(s, 'get_recycle_record', AdminManager.onGetRecycleRecord)
   setup(s, 'get_recycle_bin', AdminManager.onGetRecycleBin)
