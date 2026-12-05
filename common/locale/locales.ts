@@ -396,7 +396,6 @@ const no = {
 
     pending: 'Venter',
     frozen: 'Gruppefordeling låst',
-    finalStandings: 'Sluttresultat',
     provisional: 'Foreløpig resultat',
     saved: 'Turneringen er lagret',
     deleted: 'Turneringen er slettet',
