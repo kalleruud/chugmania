@@ -46,7 +46,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '../ui/select'
-import MatchOdds from './MatchOdds'
 import SwapSeatsButton from './SwapSeatsButton'
 
 type MatchInputProps = {
@@ -235,11 +234,6 @@ export default function MatchInput({
     )
   }
 
-  const odds =
-    user1?.id === inputMatch.user1 && user2?.id === inputMatch.user2
-      ? inputMatch.odds
-      : null
-
   function handleSetWinner(userId: string) {
     if (!userId || userId === 'none') {
       setWinner('none')
@@ -288,9 +282,6 @@ export default function MatchInput({
               }
             />
           )}
-          {!isCreating && (
-            <MatchOdds odds={odds?.user1} className='mt-1 px-1' />
-          )}
         </div>
 
         <div className='flex items-center justify-center gap-2'>
@@ -325,9 +316,6 @@ export default function MatchInput({
             setChugDigits={setUser2ChugDigits}
             disabled={disabled}
           />
-          {!isCreating && (
-            <MatchOdds odds={odds?.user2} className='mt-1 px-1' />
-          )}
         </div>
       </div>
 
