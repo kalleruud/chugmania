@@ -49,9 +49,12 @@ export function TrackRow({
           </span>
           {track ? (
             <div className='min-w-0 flex-1'>
-              <p className='line-clamp-2 [overflow-wrap:anywhere]'>
-                {getTrackName(track)}
-              </p>
+              <p className='truncate'>{getTrackName(track)}</p>
+              {track.nickname && (
+                <p className='truncate text-sm font-bold text-muted-foreground uppercase'>
+                  {'# ' + track.name}
+                </p>
+              )}
             </div>
           ) : (
             <span className='text-muted-foreground/50'>000</span>
