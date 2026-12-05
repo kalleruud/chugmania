@@ -80,7 +80,7 @@ async function emitData(socket: TypedSocket) {
   socket.emit('all_time_entries', timeEntries)
   socket.emit('all_matches', matches)
   socket.emit('all_rankings', RatingManager.onGetRatings())
-  socket.emit('all_achievements', await AchievementManager.getAchievements())
+  socket.emit('all_achievements', AchievementManager.getAchievements())
   socket.emit('all_chug_times', await ChugTimeManager.getChugTimes())
   socket.emit('active_entry_overrides', ActiveEntryManager.getOverrides())
   TournamentSecurity.emit(socket, TournamentManager.getAllTournaments())

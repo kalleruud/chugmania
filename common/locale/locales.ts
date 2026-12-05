@@ -1,7 +1,4 @@
-import type {
-  AchievementGroup,
-  AchievementType,
-} from '@common/models/achievement'
+import type { AchievementType } from '@common/models/achievement'
 import type { ChugMode } from '@common/models/chugTime'
 import type { EntryStatus } from '@common/models/entry'
 import type { ExportCsvRequest } from '@common/models/importCsv'
@@ -25,15 +22,8 @@ const no = {
   chugmania: 'Chugmania',
   achievement: {
     title: 'Prestasjoner',
-    since: 'Låst opp',
-    locked: 'Ikke låst opp ennå',
     unlocked: (name: string, achievement: string) =>
       `${name} låste opp ${achievement}!`,
-    groups: {
-      cmwc: 'CMWC',
-      tracks: 'Baner med over 10 spillere',
-      entries: 'Resultater',
-    } satisfies Record<AchievementGroup, string>,
     names: {
       noob: 'Noob',
       royal_world_champion: 'Royal World Champion',
@@ -56,11 +46,11 @@ const no = {
       lance_stroll: 'Har dårligst vinn/tap-forhold',
       hall_of_chug: 'Har vunnet et Chugmania World Championship',
       world_champion: 'Vant siste Chugmania World Championship',
-      kimi_chugonelli: 'Topp 5 på en bane',
-      charles_lechug: 'Topp 3 på 2 baner',
-      fernando_chuglonso: 'Topp 3 på 3 baner',
-      chug_norris: 'Raskest på 3 baner',
-      max_chugstappen: 'Raskest på alle baner',
+      kimi_chugonelli: 'Topp 5 på en bane med over 10 spillere',
+      charles_lechug: 'Topp 3 på 2 baner med over 10 spillere',
+      fernando_chuglonso: 'Topp 3 på 3 baner med over 10 spillere',
+      chug_norris: 'Raskest på 3 baner med over 10 spillere',
+      max_chugstappen: 'Raskest på alle baner med over 10 spillere',
       chugger: '20 fullførte resultater',
       chugster: '50 fullførte resultater',
       chugtender: '75 fullførte resultater',

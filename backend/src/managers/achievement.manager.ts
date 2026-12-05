@@ -1,6 +1,10 @@
 import {
-  ENTRY_THRESHOLDS,
+  ACHIEVEMENT_GROUPS,
+  EMPTY_STATS,
+  getAchievementProgress,
+  isAchieved,
   type AchievementSnapshot,
+  type AchievementStats,
   type AchievementType,
   type EarnedAchievement,
   type UserAchievement,
@@ -47,14 +51,15 @@ function matchPlayers(match: Match, active: Set<string>): string[] {
   )
 }
 
-function countEntries(
+function countResults(
+  stats: Map<string, AchievementStats>,
   entries: TimeEntry[],
   matches: Match[],
   active: Set<string>
 ) {
-  const counts = new Map<string, number>()
   for (const entry of entries)
-    if (entry.user && (entry.duration ?? 0) > 0) increment(counts, entry.user)
+    if (entry.user && (entry.duration ?? 0) > 0)
+      stat(stats, entry.user).results++
   for (const match of matches) {
     const seats: [string | null, number | null][] = [
       [match.user1, match.user1DurationMs],
@@ -62,9 +67,8 @@ function countEntries(
     ]
     for (const [user, duration] of seats)
       if (user && active.has(user) && (!match.webhookCapture || duration))
-        increment(counts, user)
+        stat(stats, user).results++
   }
-  return counts
 }
 
 function awardMatchRecord(held: Held, matches: Match[], active: Set<string>) {
@@ -92,7 +96,11 @@ function tournamentWinners(details: TournamentDetails, active: Set<string>) {
     .map(row => row.user)
 }
 
-function awardTournaments(held: Held, active: Set<string>) {
+function awardTournaments(
+  held: Held,
+  stats: Map<string, AchievementStats>,
+  active: Set<string>
+) {
   const tournaments = TournamentManager.getAllTournaments().filter(
     t => t.completed && !t.cancelled
   )
@@ -114,10 +122,12 @@ function awardTournaments(held: Held, active: Set<string>) {
         (a.session?.date?.getTime() ?? 0) - (b.session?.date?.getTime() ?? 0)
     )
   for (const { tournament } of championships)
-    awardAll(held, tournamentWinners(tournament, active), 'hall_of_chug')
+    for (const user of tournamentWinners(tournament, active))
+      stat(stats, user).cmwcWins++
   const latest = championships.at(-1)?.tournament
   if (latest)
-    awardAll(held, tournamentWinners(latest, active), 'world_champion')
+    for (const user of tournamentWinners(latest, active))
+      stat(stats, user).latestCmwcWins++
 }
 
 function getTrackBests(
@@ -150,41 +160,32 @@ function getTrackBests(
   )
 }
 
-function awardTracks(
-  held: Held,
+function countPodiums(
+  stats: Map<string, AchievementStats>,
   entries: TimeEntry[],
   matches: Match[],
   active: Set<string>
 ) {
   const tracks = getTrackBests(entries, matches, active)
-  const podiums = new Map<number, Map<string, number>>([
-    [1, new Map()],
-    [3, new Map()],
-    [5, new Map()],
-  ])
   for (const [, bests] of tracks) {
     const durations = [...bests.values()]
     for (const [user, duration] of bests) {
       const position = durations.filter(d => d < duration).length + 1
-      for (const [limit, counts] of podiums)
-        if (position <= limit) increment(counts, user)
+      const userStats = stat(stats, user)
+      if (position <= 5) userStats.top5++
+      if (position <= 3) userStats.top3++
+      if (position === 1) userStats.top1++
     }
   }
-  const count = (limit: number, user: string) =>
-    podiums.get(limit)?.get(user) ?? 0
-  for (const user of held.keys()) {
-    const awards: [AchievementType, boolean][] = [
-      ['kimi_chugonelli', count(5, user) >= 1],
-      ['charles_lechug', count(3, user) >= 2],
-      ['fernando_chuglonso', count(3, user) >= 3],
-      ['chug_norris', count(1, user) >= 3],
-      [
-        'max_chugstappen',
-        tracks.length > 0 && count(1, user) === tracks.length,
-      ],
-    ]
-    for (const [type, earned] of awards) if (earned) held.get(user)?.add(type)
-  }
+  return tracks.length
+}
+
+function stat(stats: Map<string, AchievementStats>, user: string) {
+  const existing = stats.get(user)
+  if (existing) return existing
+  const created = { ...EMPTY_STATS }
+  stats.set(user, created)
+  return created
 }
 
 function toEarned(row: UserAchievement): EarnedAchievement {
@@ -196,13 +197,22 @@ function toEarned(row: UserAchievement): EarnedAchievement {
 }
 
 export default class AchievementManager {
-  static async getAchievements(): Promise<AchievementSnapshot> {
-    const { entries, matches, active } = await AchievementManager.load()
-    return AchievementManager.snapshot(countEntries(entries, matches, active))
+  private static stats: Pick<AchievementSnapshot, 'stats' | 'eligibleTracks'> =
+    { stats: {}, eligibleTracks: 0 }
+
+  static getAchievements(): AchievementSnapshot {
+    return {
+      earned: AchievementSource.getAll().map(toEarned),
+      ...AchievementManager.stats,
+    }
   }
 
   static async publish(): Promise<void> {
-    const { held, entryCounts } = await AchievementManager.evaluate()
+    const { held, stats, eligibleTracks } = await AchievementManager.evaluate()
+    AchievementManager.stats = {
+      stats: Object.fromEntries(stats),
+      eligibleTracks,
+    }
     const stored = AchievementSource.getAll()
     AchievementSource.revoke(
       stored.filter(a => !held.get(a.user)?.has(a.achievement)).map(a => a.id)
@@ -215,7 +225,7 @@ export default class AchievementManager {
           .map(achievement => ({ user, achievement }))
       )
     )
-    broadcast('all_achievements', AchievementManager.snapshot(entryCounts))
+    broadcast('all_achievements', AchievementManager.getAchievements())
     if (granted.length > 0)
       broadcast(
         'achievement_unlocked',
@@ -226,16 +236,7 @@ export default class AchievementManager {
       )
   }
 
-  private static snapshot(
-    entryCounts: Map<string, number>
-  ): AchievementSnapshot {
-    return {
-      earned: AchievementSource.getAll().map(toEarned),
-      entryCounts: Object.fromEntries(entryCounts),
-    }
-  }
-
-  private static async load() {
+  private static async evaluate() {
     const users = AchievementSource.getActiveUserIds()
     const active = new Set(users)
     const [allEntries, allMatches] = await Promise.all([
@@ -248,22 +249,22 @@ export default class AchievementManager {
     const matches = allMatches.filter(
       m => m.status === 'completed' && !isInactiveFinalReset(m)
     )
-    return { users, active, entries, matches }
-  }
-
-  private static async evaluate() {
-    const { users, active, entries, matches } = await AchievementManager.load()
     const held: Held = new Map(users.map(user => [user, new Set()]))
-    const entryCounts = countEntries(entries, matches, active)
-    for (const { type, threshold } of ENTRY_THRESHOLDS)
-      awardAll(
-        held,
-        users.filter(user => (entryCounts.get(user) ?? 0) >= threshold),
-        type
-      )
+    const stats = new Map<string, AchievementStats>()
+    countResults(stats, entries, matches, active)
+    const eligibleTracks = countPodiums(stats, entries, matches, active)
     awardMatchRecord(held, matches, active)
-    awardTournaments(held, active)
-    awardTracks(held, entries, matches, active)
-    return { held, entryCounts }
+    awardTournaments(held, stats, active)
+    const levels = Object.values(ACHIEVEMENT_GROUPS).flat()
+    for (const user of users)
+      for (const type of levels) {
+        const progress = getAchievementProgress(
+          type,
+          stats.get(user) ?? EMPTY_STATS,
+          eligibleTracks
+        )
+        if (progress && isAchieved(progress)) held.get(user)?.add(type)
+      }
+    return { held, stats, eligibleTracks }
   }
 }
