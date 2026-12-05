@@ -37,11 +37,14 @@ export function hasMedalTimes(track: Track): boolean {
   return medalTimes(track).length > 0
 }
 
-export function byMedal(track: Track): Grouping<TimeEntry> {
+export function byMedal(
+  track: Track,
+  durationOf: (entry: TimeEntry) => number | null
+): Grouping<TimeEntry> {
   const medals = medalTimes(track)
   return {
     key: entry => {
-      const { duration } = entry
+      const duration = durationOf(entry)
       if (entry.status !== 'completed' || !duration) return NO_MEDAL
       return medals.find(([, ms]) => duration <= ms)?.[0] ?? NO_MEDAL
     },

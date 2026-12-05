@@ -565,6 +565,7 @@ const no = {
     title: 'Rundetider',
     receivedUpdate: 'Rundetidene ble oppdatert',
     dnf: 'DNF',
+    drivingTime: 'Kjøretid',
     medals: {
       author: 'Author',
       gold: 'Gull',

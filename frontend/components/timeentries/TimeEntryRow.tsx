@@ -2,10 +2,11 @@ import { useData } from '@/contexts/DataContext'
 import { useRowBreakpoints } from '@/hooks/useRowBreakpoints'
 import loc from '@common/locale/locales'
 import type { EntryStatus } from '@common/models/entry'
-import type {
-  GapType,
-  LeaderboardEntryGap,
-  TimeEntry,
+import {
+  getDrivingDuration,
+  type GapType,
+  type LeaderboardEntryGap,
+  type TimeEntry,
 } from '@common/models/timeEntry'
 import { getTrackName } from '@common/models/track'
 import { getChugBest, getLapBest } from '@common/utils/bests'
@@ -26,6 +27,7 @@ type TimeEntryRowProps = BaseRowProps<TimeEntry> & {
   gap?: LeaderboardEntryGap
   gapType?: GapType
   showTrack?: boolean
+  drivingTime?: boolean
 }
 
 export function PositionBadgePart({
@@ -184,6 +186,7 @@ export default function TimeEntryRow({
   gap,
   gapType,
   showTrack,
+  drivingTime,
   ...rest
 }: Readonly<TimeEntryRowProps>) {
   const { containerRef, show } = useRowBreakpoints()
@@ -219,7 +222,7 @@ export default function TimeEntryRow({
         'flex cursor-pointer items-center gap-4 rounded-md hover:bg-foreground/5',
         (isDNF || lapTime.status === 'cancelled') && 'opacity-50',
         className,
-        bestRowClassName(lapBest)
+        !drivingTime && bestRowClassName(lapBest)
       )}
       title={lapTime.comment ?? undefined}
       {...rest}>
@@ -251,7 +254,12 @@ export default function TimeEntryRow({
 
       {show.gap && gap && <GapPart gap={gap} gapType={gapType} />}
       {show.time && (
-        <TimePart duration={lapTime.duration} status={lapTime.status} />
+        <TimePart
+          duration={
+            drivingTime ? getDrivingDuration(lapTime) : lapTime.duration
+          }
+          status={lapTime.status}
+        />
       )}
       <NowButton kind='timeEntry' entry={lapTime} subject={name} />
     </div>

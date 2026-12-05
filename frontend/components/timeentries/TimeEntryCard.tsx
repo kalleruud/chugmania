@@ -1,7 +1,7 @@
 import { useData } from '@/contexts/DataContext'
 import { useActiveEntries } from '@/hooks/useActiveEntries'
 import loc from '@common/locale/locales'
-import type { TimeEntry } from '@common/models/timeEntry'
+import { getDrivingDuration, type TimeEntry } from '@common/models/timeEntry'
 import { getUserFullName } from '@common/models/user'
 import type { ComponentProps } from 'react'
 import { twMerge } from 'tailwind-merge'
@@ -13,11 +13,13 @@ import { Marker, NameCellPart, TimePart } from './TimeEntryRow'
 type TimeEntryCardProps = {
   item: TimeEntry
   hideTrack?: boolean
+  drivingTime?: boolean
 } & ComponentProps<'div'>
 
 export default function TimeEntryCard({
   item: entry,
   hideTrack,
+  drivingTime,
   className,
   ...props
 }: Readonly<TimeEntryCardProps>) {
@@ -50,7 +52,10 @@ export default function TimeEntryCard({
           symbol='*'
         />
         <span className='mr-auto' />
-        <TimePart duration={entry.duration} status={entry.status} />
+        <TimePart
+          duration={drivingTime ? getDrivingDuration(entry) : entry.duration}
+          status={entry.status}
+        />
         <NowButton kind='timeEntry' entry={entry} subject={name} />
       </div>
       {track !== undefined && !hideTrack && (

@@ -64,3 +64,10 @@ export type AbsoluteTimeEntriesResponse = SuccessResponse & {
 }
 
 export type GapType = 'leader' | 'interval'
+
+export function getDrivingDuration(
+  entry: Pick<TimeEntry, 'duration' | 'chugDurationMs'>
+): number | null {
+  if (entry.duration === null || entry.chugDurationMs === null) return null
+  return entry.duration - entry.chugDurationMs
+}

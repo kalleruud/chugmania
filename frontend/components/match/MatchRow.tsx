@@ -2,7 +2,11 @@ import { useData } from '@/contexts/DataContext'
 import { useMatch } from '@/hooks/useMatch'
 import { useRowBreakpoints } from '@/hooks/useRowBreakpoints'
 import loc from '@common/locale/locales'
-import type { GapType, LeaderboardEntryGap } from '@common/models/timeEntry'
+import {
+  getDrivingDuration,
+  type GapType,
+  type LeaderboardEntryGap,
+} from '@common/models/timeEntry'
 import { getTrackName } from '@common/models/track'
 import type { UserInfo } from '@common/models/user'
 import { getChugBest, getLapBest, getWinnerDuration } from '@common/utils/bests'
@@ -26,6 +30,7 @@ import type { MatchProps } from './MatchProps'
 type MatchRowProps = MatchProps & {
   gap?: LeaderboardEntryGap
   gapType?: GapType
+  drivingTime?: boolean
 }
 
 export default function MatchRow({
@@ -34,6 +39,7 @@ export default function MatchRow({
   hideTrack,
   gap,
   gapType,
+  drivingTime,
   children,
   ...rest
 }: Readonly<MatchRowProps>) {
@@ -64,10 +70,16 @@ export default function MatchRow({
       seat.slot
     )
 
-  const winnerDuration = getWinnerDuration(match, match.winner)
+  const totalDuration = getWinnerDuration(match, match.winner)
+  const winnerDuration = drivingTime
+    ? getDrivingDuration({
+        duration: totalDuration,
+        chugDurationMs: winnerSeat?.chug ?? null,
+      })
+    : totalDuration
   const lapBest =
     bests &&
-    getLapBest(bests, match.winner, match.track, winnerDuration, match.status)
+    getLapBest(bests, match.winner, match.track, totalDuration, match.status)
   const chugBest = (seat: (typeof seats)[number]) =>
     bests && getChugBest(bests, seat.id, seat.chug, match.status)
 
@@ -78,7 +90,7 @@ export default function MatchRow({
         'flex cursor-pointer items-center gap-4 rounded-md hover:bg-foreground/5',
         isCancelled && 'opacity-50',
         className,
-        bestRowClassName(lapBest)
+        !drivingTime && bestRowClassName(lapBest)
       )}
       title={match.comment ?? undefined}
       {...rest}>
