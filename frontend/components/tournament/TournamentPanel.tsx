@@ -122,7 +122,7 @@ export default function TournamentPanel({
               {rest.map(entry => (
                 <UserRow
                   key={entry.user.id}
-                  className='py-3 first:pt-4 last:pb-4'
+                  className='py-2.5'
                   item={entry.user}
                   rank={entry.rank}
                   highlight

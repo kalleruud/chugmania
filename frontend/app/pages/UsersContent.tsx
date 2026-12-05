@@ -78,7 +78,7 @@ function UserRowList({
                   ? index + podium.length + 1
                   : undefined
               }
-              className='py-3 first:pt-4 last:pb-4'
+              className='py-2.5'
             />
           ))}
         </div>
