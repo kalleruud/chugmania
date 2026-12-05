@@ -4,6 +4,7 @@ import type {
   ImportCsvRequest,
   ImportCsvResponse,
 } from '@common/models/importCsv'
+import type { AchievementSnapshot, UnlockedAchievement } from './achievement'
 import type { ActiveEntryOverrides, SetActiveEntryRequest } from './activeEntry'
 import type { LoginRequest, RegisterRequest } from './auth'
 import type { ChugTimes } from './chugTime'
@@ -86,6 +87,8 @@ export interface ServerToClientEvents {
   all_sessions: (r: SessionWithSignups[]) => void
   all_matches: (r: Match[]) => void
   all_rankings: (r: Ranking[]) => void
+  all_achievements: (r: AchievementSnapshot) => void
+  achievement_unlocked: (r: UnlockedAchievement[]) => void
   all_chug_times: (r: ChugTimes) => void
   active_entry_overrides: (r: ActiveEntryOverrides) => void
 }
