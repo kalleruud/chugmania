@@ -57,6 +57,7 @@ import type {
   DeleteUserRequest,
   EditUserRequest,
   LoginResponse,
+  MergeUsersRequest,
   UserInfo,
 } from './user'
 
@@ -167,6 +168,10 @@ export interface ClientToServerEvents {
   ) => void
   delete_user: (
     r: DeleteUserRequest,
+    callback: (r: SuccessResponse | ErrorResponse) => void
+  ) => void
+  merge_users: (
+    r: MergeUsersRequest,
     callback: (r: SuccessResponse | ErrorResponse) => void
   ) => void
   post_time_entry: (

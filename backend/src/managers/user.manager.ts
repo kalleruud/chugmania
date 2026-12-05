@@ -4,6 +4,7 @@ import type { EventReq, EventRes } from '@common/models/socket.io'
 import {
   isDeleteUserRequest,
   isEditUserRequest,
+  isMergeUsersRequest,
   type LoginResponse,
   type User,
   type UserInfo,
@@ -12,9 +13,12 @@ import { tryCatchAsync } from '@common/utils/try-catch'
 import { eq, isNull } from 'drizzle-orm'
 import db, { database } from '../../database/database'
 import { users } from '../../database/schema'
-import { broadcast, type TypedSocket } from '../server'
+import TransactionSource from '../../database/sources/transaction.source'
+import UserSource from '../../database/sources/user.source'
+import { broadcast, notifyRecycleBin, type TypedSocket } from '../server'
 import AuthManager from './auth.manager'
 import ChugTimeManager from './chugtime.manager'
+import MatchManager from './match.manager'
 import RatingManager from './rating.manager'
 import SessionManager from './session.manager'
 import TimeEntryManager from './timeEntry.manager'
@@ -244,6 +248,61 @@ export default class UserManager {
     return {
       success: true,
     }
+  }
+
+  static async onMergeUsers(
+    socket: TypedSocket,
+    request: EventReq<'merge_users'>
+  ): Promise<EventRes<'merge_users'>> {
+    if (!isMergeUsersRequest(request)) {
+      throw new Error(
+        loc.no.error.messages.invalid_request('MergeUsersRequest')
+      )
+    }
+
+    const actor = await AuthManager.checkAuth(socket, ['admin', 'moderator'])
+    const errors = loc.no.user.merge.error
+    if (request.source === request.target) throw new Error(errors.same_user)
+
+    const merged = TransactionSource.run(() => {
+      const source = UserSource.getActiveById(request.source)
+      const target = UserSource.getActiveById(request.target)
+      if (!source)
+        throw new Error(loc.no.error.messages.not_in_db(request.source))
+      if (!target)
+        throw new Error(loc.no.error.messages.not_in_db(request.target))
+      const touchesAdmin = source.role === 'admin' || target.role === 'admin'
+      if (touchesAdmin && actor.role !== 'admin') throw new Error(errors.admin)
+
+      const conflict = UserSource.findMergeConflict(source.id, target.id)
+      if (conflict) throw new Error(errors[conflict])
+
+      return { source: UserSource.merge(source, target), target }
+    }, true)
+
+    console.info(
+      new Date().toISOString(),
+      socket.id,
+      `Merged user '${merged.target.email}' into '${merged.source.email}'`
+    )
+
+    await notifyRecycleBin(socket)
+    RatingManager.recalculate()
+    const [allUsers, sessions, timeEntries, matches] = await Promise.all([
+      UserManager.getAllUsers(),
+      SessionManager.getAllSessions(),
+      TimeEntryManager.getAllTimeEntries(),
+      MatchManager.getAllMatches(),
+    ])
+    broadcast('all_users', allUsers)
+    broadcast('all_sessions', sessions)
+    broadcast('all_time_entries', timeEntries)
+    broadcast('all_matches', matches)
+    broadcast('all_rankings', RatingManager.onGetRatings())
+    await ChugTimeManager.publish()
+    TournamentManager.publish(socket.id)
+
+    return { success: true }
   }
 
   static async onRegister(

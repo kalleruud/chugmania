@@ -41,3 +41,18 @@ export function getUserFullName(
 ) {
   return [user.firstName, user.lastName].filter(Boolean).join(' ').trim()
 }
+
+export type MergeUsersRequest = {
+  type: 'MergeUsersRequest'
+  source: User['id']
+  target: User['id']
+}
+
+export function isMergeUsersRequest(data: unknown): data is MergeUsersRequest {
+  if (!isRecord(data)) return false
+  return (
+    data.type === 'MergeUsersRequest' &&
+    typeof data.source === 'string' &&
+    typeof data.target === 'string'
+  )
+}
