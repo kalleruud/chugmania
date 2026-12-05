@@ -1,15 +1,8 @@
 import Markdown from '@/components/Markdown'
-import { Badge } from '@/components/ui/badge'
 import { getGoogleMapsUrl } from '@/lib/maps'
 import type { SessionStatus } from '@backend/database/schema'
 import loc from '@common/locale/locales'
-import {
-  formatDateWithYear,
-  formatTimeOnly,
-  isOngoing,
-  isPast,
-  isUpcoming,
-} from '@common/utils/date'
+import { formatDateWithYear, formatTimeOnly } from '@common/utils/date'
 import {
   CalendarIcon,
   CheckCircleIcon,
@@ -123,22 +116,8 @@ export default function SessionCard({
           )}
         </div>
 
-        <div className='flex flex-col items-end gap-4'>
-          {isPast(session) && (
-            <Badge variant='outline'>{loc.no.session.status.past}</Badge>
-          )}
-          {isOngoing(session) && (
-            <Badge className='animate-pulse'>
-              {loc.no.session.status.ongoing}
-            </Badge>
-          )}
-          {isUpcoming(session) && (
-            <Badge variant='outline'>{loc.no.session.status.upcoming}</Badge>
-          )}
-
-          <div className='relative'>
-            <SessionSignupButton key={session.id} session={session} />
-          </div>
+        <div className='relative'>
+          <SessionSignupButton key={session.id} session={session} />
         </div>
       </div>
     </div>
