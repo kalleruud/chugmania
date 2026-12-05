@@ -48,7 +48,11 @@ export function TrackRow({
             #
           </span>
           {track ? (
-            <span className='min-w-0 [overflow-wrap:anywhere]'>
+            <span
+              className={twMerge(
+                'min-w-0 [overflow-wrap:anywhere]',
+                hideLink && 'truncate'
+              )}>
               {getTrackName(track)}
             </span>
           ) : (

@@ -188,7 +188,7 @@ export default function TimeEntryInputProvider({
       <Dialog
         open={mode !== 'closed'}
         onOpenChange={open => setMode(open ? mode : 'closed')}>
-        <DialogContent>
+        <DialogContent className='max-h-[calc(100dvh-2rem)] grid-cols-[minmax(0,1fr)] overflow-y-auto'>
           <DialogHeader>
             <DialogTitle>{localeStrings.title}</DialogTitle>
             <DialogDescription>{localeStrings.description}</DialogDescription>

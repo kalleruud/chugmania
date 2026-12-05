@@ -151,7 +151,11 @@ export default function Combobox<T extends ComboboxLookupItem>({
             )}
 
             {CustomRow && selected && (
-              <CustomRow item={selected} hideLink className='flex-1 p-0' />
+              <CustomRow
+                item={selected}
+                hideLink
+                className='min-w-0 flex-1 p-0'
+              />
             )}
 
             {!CustomRow && selected && <Row item={selected} />}

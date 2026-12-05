@@ -555,27 +555,25 @@ function applyMatchResult(match: Match, request: EditMatchRequest): void {
   }
   if (request.comment !== undefined) match.comment = request.comment
   if (request.duration !== undefined) match.duration = request.duration
-  if (match.webhookCapture) {
-    if (status === 'planned') {
-      Object.assign(match, {
-        webhookCapture: null,
-        duration: null,
-        user1DurationMs: null,
-        user2DurationMs: null,
-        user1ChugDurationMs: null,
-        user2ChugDurationMs: null,
-      })
-      return
-    }
-    if (request.user1DurationMs !== undefined)
-      match.user1DurationMs = request.user1DurationMs
-    if (request.user2DurationMs !== undefined)
-      match.user2DurationMs = request.user2DurationMs
-    if (request.user1ChugDurationMs !== undefined)
-      match.user1ChugDurationMs = request.user1ChugDurationMs
-    if (request.user2ChugDurationMs !== undefined)
-      match.user2ChugDurationMs = request.user2ChugDurationMs
+  if (match.webhookCapture && status === 'planned') {
+    Object.assign(match, {
+      webhookCapture: null,
+      duration: null,
+      user1DurationMs: null,
+      user2DurationMs: null,
+      user1ChugDurationMs: null,
+      user2ChugDurationMs: null,
+    })
+    return
   }
+  if (request.user1DurationMs !== undefined)
+    match.user1DurationMs = request.user1DurationMs
+  if (request.user2DurationMs !== undefined)
+    match.user2DurationMs = request.user2DurationMs
+  if (request.user1ChugDurationMs !== undefined)
+    match.user1ChugDurationMs = request.user1ChugDurationMs
+  if (request.user2ChugDurationMs !== undefined)
+    match.user2ChugDurationMs = request.user2ChugDurationMs
 }
 
 function groupCode(index: number): string {
