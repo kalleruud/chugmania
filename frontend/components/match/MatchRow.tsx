@@ -44,7 +44,6 @@ export default function MatchRow({
   const isCancelled = match.status === 'cancelled' && !match.tournament?.awarded
   const isPlanned = match.status === 'planned'
   const canToggleWinner = canSetResult && isPlanned
-  const user2First = !!match.winner && match.winner === match.user2
   const seats = [
     {
       id: match.user1,
@@ -57,7 +56,7 @@ export default function MatchRow({
       chug: match.user2ChugDurationMs,
     },
   ]
-  const [first, second] = user2First ? seats.toReversed() : seats
+  const winnerSeat = seats.find(seat => !!seat.id && seat.id === match.winner)
   const name = (seat: (typeof seats)[number]) =>
     shortName(
       users?.find(u => u.id === seat.id),
@@ -88,18 +87,18 @@ export default function MatchRow({
 
       <div className='flex min-w-0 items-center gap-1.5'>
         <SeatName
-          name={name(first)}
-          userId={first.id}
-          className='max-w-32'
+          name={name(seats[0])}
+          userId={seats[0].id}
+          winner={match.winner}
           onToggle={canToggleWinner ? toggleWinner : undefined}
         />
         <span className='flex-none font-kh-interface text-sm text-muted-foreground lowercase'>
           {loc.no.match.vs}
         </span>
         <SeatName
-          name={name(second)}
-          userId={second.id}
-          className='min-w-9 text-muted-foreground'
+          name={name(seats[1])}
+          userId={seats[1].id}
+          winner={match.winner}
           onToggle={canToggleWinner ? toggleWinner : undefined}
         />
       </div>
@@ -125,7 +124,7 @@ export default function MatchRow({
       <div className='ml-auto flex flex-none items-center gap-4'>
         {children}
 
-        <BestChugIcon kind={chugBest(first)} />
+        {winnerSeat && <BestChugIcon kind={chugBest(winnerSeat)} />}
 
         {show.gap && gap && <GapPart gap={gap} gapType={gapType} />}
         {winnerDuration === null ? (
@@ -148,30 +147,32 @@ export default function MatchRow({
 function SeatName({
   name,
   userId,
-  className,
+  winner,
   onToggle,
 }: Readonly<{
   name: string
   userId: string | null
-  className?: string
+  winner: string | null
   onToggle?: (userId: string) => void
 }>) {
-  if (!onToggle || !userId)
-    return (
-      <NameCellPart name={name} className={twMerge('min-w-0', className)} />
-    )
+  const isWinner = !!userId && userId === winner
+  const className = twMerge(
+    'max-w-32 min-w-9 border-b-2 border-transparent',
+    isWinner && 'border-primary',
+    !!winner && !isWinner && 'text-muted-foreground'
+  )
+  const content = <NameCellPart name={name} />
+
+  if (!onToggle || !userId) return <div className={className}>{content}</div>
   return (
     <button
       type='button'
-      className={twMerge(
-        'min-w-0 border-b-2 border-transparent transition-colors hover:border-primary',
-        className
-      )}
+      className={twMerge(className, 'transition-colors hover:border-primary')}
       onClick={e => {
         e.stopPropagation()
         onToggle(userId)
       }}>
-      <NameCellPart name={name} />
+      {content}
     </button>
   )
 }
