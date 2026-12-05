@@ -14,6 +14,7 @@ import AdminSource from '../../database/sources/admin.source'
 import RecycleBinSource from '../../database/sources/recycleBin.source'
 import { broadcast, notifyRecycleBin, type TypedSocket } from '../server'
 import CsvParser from '../utils/csv-parser'
+import AchievementManager from './achievement.manager'
 import AuthManager from './auth.manager'
 import ChugTimeManager from './chugtime.manager'
 import MatchManager from './match.manager'
@@ -89,6 +90,7 @@ export default class AdminManager {
     broadcast('all_time_entries', timeEntries)
     broadcast('all_matches', matches)
     broadcast('all_rankings', RatingManager.onGetRatings())
+    await AchievementManager.publish()
     TournamentManager.publish(socket.id)
     return { success: true }
   }
@@ -149,6 +151,7 @@ export default class AdminManager {
     broadcast('all_time_entries', timeEntries)
     broadcast('all_matches', matches)
     broadcast('all_rankings', RatingManager.onGetRatings())
+    await AchievementManager.publish()
     await ChugTimeManager.publish()
     TournamentManager.publish(socket.id)
 
