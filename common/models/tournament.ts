@@ -109,7 +109,6 @@ export type TournamentDetails = {
     participants: number
     groups: number
     matches: number
-    tracks: number
     minMatches: number
     maxMatches: number
   }

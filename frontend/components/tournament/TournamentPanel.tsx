@@ -88,9 +88,9 @@ export default function TournamentPanel({
               </dd>
             </div>
             <div>
-              <dt className='text-muted-foreground'>Baner</dt>
+              <dt className='text-muted-foreground'>{loc.no.match.title}</dt>
               <dd className='font-kh-interface text-lg tabular-nums'>
-                {workload.tracks}
+                {workload.matches}
               </dd>
             </div>
             <div>

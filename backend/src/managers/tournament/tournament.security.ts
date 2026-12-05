@@ -144,7 +144,6 @@ export default class TournamentSecurity {
         participants: details.workloadSummary.participants,
         groups: details.workloadSummary.groups,
         matches: details.workloadSummary.matches,
-        tracks: details.workloadSummary.tracks,
         minMatches: details.workloadSummary.minMatches,
         maxMatches: details.workloadSummary.maxMatches,
       },

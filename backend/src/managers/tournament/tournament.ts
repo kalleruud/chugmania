@@ -655,9 +655,6 @@ function workloadSummary(
     participants: state.participants.length,
     groups: state.groups.length,
     matches: state.fixtures.filter(f => !isInactiveFinalReset(f.match)).length,
-    tracks: new Set(
-      state.fixtures.flatMap(f => (f.match.track ? [f.match.track] : []))
-    ).size,
     minMatches: 0,
     maxMatches: 0,
   }
