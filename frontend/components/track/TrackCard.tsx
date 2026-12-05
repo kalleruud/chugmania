@@ -78,9 +78,9 @@ export default function TrackCard({
             nameClassName(compact, name)
           )}>
           <span className='shrink-0 text-primary'>#</span>
-          <span className='line-clamp-2 min-w-0 [overflow-wrap:anywhere]'>
-            {name}
-          </span>
+          <div className='min-w-0 flex-1'>
+            <p className='line-clamp-2 [overflow-wrap:anywhere]'>{name}</p>
+          </div>
         </div>
         {track.nickname && (
           <p
