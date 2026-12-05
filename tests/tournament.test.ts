@@ -1164,6 +1164,7 @@ test.serial(
     expect(ready.details.matches).toHaveLength(5)
     expect(ready.details.notReadyReason).toBeNull()
     expect(ready.details.workloadSummary).toMatchObject({
+      matches: 5,
       minMatches: 2,
       maxMatches: 3,
     })
