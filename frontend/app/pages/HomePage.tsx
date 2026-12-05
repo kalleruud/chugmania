@@ -41,17 +41,17 @@ export default function Home() {
         className='rounded-sm border bg-background p-2'
         showLink
       />
-      <ChugsContent
-        className='rounded-sm border bg-background p-2'
-        limit={5}
-        showLink
-      />
       <TracksContent
         className='rounded-sm border bg-background p-2'
         limit={5}
         showLink
       />
       <UsersContent
+        className='rounded-sm border bg-background p-2'
+        limit={5}
+        showLink
+      />
+      <ChugsContent
         className='rounded-sm border bg-background p-2'
         limit={5}
         showLink
