@@ -211,7 +211,7 @@ export function TracksContent({
       )}
 
       {canImport && <ImportTrackDialog />}
-      {showLink && <SeeMoreLink className='mt-2' to='/tracks' />}
+      {showLink && <SeeMoreLink to='/tracks' />}
     </div>
   )
 }

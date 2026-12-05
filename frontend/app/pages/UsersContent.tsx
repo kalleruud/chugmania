@@ -36,7 +36,12 @@ export type UsersContentProps = {
 function UserRowList({
   users,
   rankings,
-}: Readonly<{ users: UserInfo[]; rankings: Ranking[] }>) {
+  showPodium,
+}: Readonly<{
+  users: UserInfo[]
+  rankings: Ranking[]
+  showPodium?: boolean
+}>) {
   if (users.length === 0) {
     return (
       <Empty className='border border-input text-sm text-muted-foreground'>
@@ -45,7 +50,7 @@ function UserRowList({
     )
   }
 
-  const podium = users.slice(0, 3).flatMap((user, index) => {
+  const podium = users.slice(0, showPodium ? 3 : 0).flatMap((user, index) => {
     const ranking = rankings.find(r => r.user === user.id)
     if (!ranking) return []
     return [
@@ -141,9 +146,9 @@ export function UsersContent({
         Icon={UsersIcon}
       />
 
-      <UserRowList users={users} rankings={rankings} />
+      <UserRowList users={users} rankings={rankings} showPodium={showLink} />
 
-      {showLink && <SeeMoreLink className='mt-2' to='/users' />}
+      {showLink && <SeeMoreLink to='/users' />}
 
       {isModerator && !showLink && (
         <Dialog open={open} onOpenChange={setOpen}>

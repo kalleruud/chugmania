@@ -71,7 +71,7 @@ export function ChugsContent({
     .filter(chug => users.some(u => u.id === chug.user))
     .slice(0, limit)
 
-  const podium = chugs.slice(0, 3).flatMap((chug, index) => {
+  const podium = chugs.slice(0, showLink ? 3 : 0).flatMap((chug, index) => {
     const user = users.find(u => u.id === chug.user)
     if (!user) return []
     return [
