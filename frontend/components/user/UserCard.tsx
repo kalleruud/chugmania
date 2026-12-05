@@ -47,9 +47,6 @@ export default function UserCard({
   const isSelf = loggedInUser?.id === user.id
   const isAdmin = loggedInUser?.role === 'admin'
   const canEdit = isSelf || isAdmin
-  const canMerge =
-    (isAdmin || loggedInUser?.role === 'moderator') &&
-    (isAdmin || user.role !== 'admin')
 
   const handleDeleteUser = () => {
     toast.promise(
@@ -115,18 +112,16 @@ export default function UserCard({
         </div>
       </div>
 
-      {(canEdit || canMerge) && (
+      {canEdit && (
         <div className='flex justify-center gap-2'>
-          {canEdit && (
-            <ConfirmationButton
-              variant='destructive'
-              size='sm'
-              disabled={isSelf || isLoading}
-              onClick={handleDeleteUser}>
-              <Trash2 />
-              {loc.no.common.delete}
-            </ConfirmationButton>
-          )}
+          <ConfirmationButton
+            variant='destructive'
+            size='sm'
+            disabled={isSelf || isLoading}
+            onClick={handleDeleteUser}>
+            <Trash2 />
+            {loc.no.common.delete}
+          </ConfirmationButton>
 
           <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
@@ -143,18 +138,16 @@ export default function UserCard({
                 </DialogDescription>
               </DialogHeader>
 
-              {canEdit && (
-                <UserForm
-                  id='editForm'
-                  variant='edit'
-                  user={user}
-                  className='py-2'
-                  onSubmitResponse={() => setOpen(false)}
-                  disabled={isLoading}
-                />
-              )}
+              <UserForm
+                id='editForm'
+                variant='edit'
+                user={user}
+                className='py-2'
+                onSubmitResponse={() => setOpen(false)}
+                disabled={isLoading}
+              />
 
-              {canMerge && (
+              {isAdmin && (
                 <MergeUser
                   user={user}
                   disabled={isLoading}
@@ -168,11 +161,9 @@ export default function UserCard({
                     {loc.no.common.cancel}
                   </Button>
                 </DialogClose>
-                {canEdit && (
-                  <ConfirmationButton form='editForm' disabled={isLoading}>
-                    {loc.no.common.continue}
-                  </ConfirmationButton>
-                )}
+                <ConfirmationButton form='editForm' disabled={isLoading}>
+                  {loc.no.common.continue}
+                </ConfirmationButton>
               </DialogFooter>
             </DialogContent>
           </Dialog>

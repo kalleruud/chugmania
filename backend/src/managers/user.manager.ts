@@ -260,7 +260,7 @@ export default class UserManager {
       )
     }
 
-    const actor = await AuthManager.checkAuth(socket, ['admin', 'moderator'])
+    await AuthManager.checkAuth(socket, ['admin'])
     const errors = loc.no.user.merge.error
     if (request.source === request.target) throw new Error(errors.same_user)
 
@@ -271,8 +271,6 @@ export default class UserManager {
         throw new Error(loc.no.error.messages.not_in_db(request.source))
       if (!target)
         throw new Error(loc.no.error.messages.not_in_db(request.target))
-      const touchesAdmin = source.role === 'admin' || target.role === 'admin'
-      if (touchesAdmin && actor.role !== 'admin') throw new Error(errors.admin)
 
       const conflict = UserSource.findMergeConflict(source.id, target.id)
       if (conflict) throw new Error(errors[conflict])

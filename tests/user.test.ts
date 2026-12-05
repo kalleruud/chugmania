@@ -30,7 +30,7 @@ describe('Merge users', () => {
   test.serial(
     'moves references to the kept user and fills its empty fields',
     async () => {
-      const moderator = await login(createUser('merge-moderator', 'moderator'))
+      const admin = await login(createUser('merge-admin-1', 'admin'))
       const source = createUser('merge-source', 'user', 'merge-source')
       const target = createUser('merge-target', 'user', 'merge-target')
       const other = createUser('merge-other', 'user', 'merge-other')
@@ -39,11 +39,11 @@ describe('Merge users', () => {
         .where(eq(users.id, target.id))
         .run()
       const [track] = createTracks()
-      const shared = await createSession(moderator, [
+      const shared = await createSession(admin, [
         { user: source.id, response: 'yes' },
         { user: target.id, response: 'no' },
       ])
-      const targetOnly = await createSession(moderator, [
+      const targetOnly = await createSession(admin, [
         { user: target.id, response: 'maybe' },
       ])
       db.insert(sessionDateVotes)
@@ -53,7 +53,7 @@ describe('Merge users', () => {
           { session: targetOnly.id, user: target.id, dates: [3] },
         ])
         .run()
-      await TimeEntryManager.onPostTimeEntry(moderator, {
+      await TimeEntryManager.onPostTimeEntry(admin, {
         type: 'CreateTimeEntryRequest',
         id: 'merge-lap',
         user: target.id,
@@ -61,7 +61,7 @@ describe('Merge users', () => {
         session: targetOnly.id,
         duration: 60000,
       }).then(assertResponse)
-      await MatchManager.onCreateMatch(moderator, {
+      await MatchManager.onCreateMatch(admin, {
         type: 'CreateMatchRequest',
         user1: other.id,
         user2: target.id,
@@ -71,7 +71,7 @@ describe('Merge users', () => {
       }).then(assertResponse)
 
       assertResponse(
-        await UserManager.onMergeUsers(moderator, {
+        await UserManager.onMergeUsers(admin, {
           type: 'MergeUsersRequest',
           source: source.id,
           target: target.id,
@@ -133,7 +133,7 @@ describe('Merge users', () => {
     }
   )
 
-  test('rejects players without permission and admin merges by moderators', async () => {
+  test('rejects merges by players, moderators and of a user into itself', async () => {
     const player = createUser('merge-player')
     const moderator = createUser('merge-mod-2', 'moderator')
     const admin = createUser('merge-admin', 'admin')
@@ -149,8 +149,8 @@ describe('Merge users', () => {
     await assert.rejects(
       UserManager.onMergeUsers(await login(moderator), {
         type: 'MergeUsersRequest',
-        source: duplicate.id,
-        target: admin.id,
+        source: player.id,
+        target: duplicate.id,
       })
     )
     await assert.rejects(
@@ -161,7 +161,6 @@ describe('Merge users', () => {
       })
     )
     expect(getUser(duplicate.id).deletedAt).toBeNull()
-    expect(getUser(admin.id).deletedAt).toBeNull()
   })
 
   test('rejects users who raced each other in a match', async () => {

@@ -1,5 +1,4 @@
 import Combobox from '@/components/combobox'
-import { useAuth } from '@/contexts/AuthContext'
 import { useConnection } from '@/contexts/ConnectionContext'
 import { useData } from '@/contexts/DataContext'
 import { userToLookupItem } from '@/lib/lookup-utils'
@@ -25,14 +24,9 @@ export default function MergeUser({
 }: Readonly<MergeUserProps>) {
   const { socket } = useConnection()
   const { users } = useData()
-  const { loggedInUser } = useAuth()
   const [target, setTarget] = useState<UserInfo | null>(null)
 
-  const isAdmin = loggedInUser?.role === 'admin'
-  const candidates = (users ?? []).filter(
-    candidate =>
-      candidate.id !== user.id && (isAdmin || candidate.role !== 'admin')
-  )
+  const candidates = (users ?? []).filter(candidate => candidate.id !== user.id)
 
   function handleMerge() {
     if (!target) return

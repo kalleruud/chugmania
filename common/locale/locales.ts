@@ -165,7 +165,6 @@ const no = {
       },
       error: {
         same_user: 'Du kan ikke slå sammen en bruker med seg selv.',
-        admin: 'Bare administratorer kan slå sammen administratorer.',
         shared_match: 'Brukerne har kjørt en match mot hverandre.',
         shared_tournament: 'Brukerne deltar i samme turnering.',
         shared_tie_breaker:
