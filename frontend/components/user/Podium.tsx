@@ -57,6 +57,10 @@ function PodiumCard({
           aria-hidden
           className='pointer-events-none absolute inset-0 bg-linear-to-b from-white/30 via-white/5 via-40% to-transparent opacity-80 transition-opacity duration-300 group-hover:opacity-100'
         />
+        <span
+          aria-hidden
+          className='pointer-events-none absolute inset-0 bg-white opacity-0 transition-opacity duration-300 group-hover:opacity-15'
+        />
         <span className='sr-only'>{loc.no.podium.place(rank)}</span>
         <span
           className={twMerge(
