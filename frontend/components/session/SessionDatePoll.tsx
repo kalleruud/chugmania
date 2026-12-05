@@ -252,6 +252,9 @@ export function DateOptionsDialog({
   }
 
   const isPollOpen = isDatePollOpen(session)
+  const label = isPollOpen
+    ? loc.no.session.datePoll.editActive
+    : loc.no.session.datePoll.edit
 
   function handleSave() {
     const time = new Date(session.date ?? options.at(0) ?? Date.now())
@@ -284,12 +287,12 @@ export function DateOptionsDialog({
       <DialogTrigger asChild>
         <Button size='sm' variant='outline'>
           <CalendarDaysIcon />
-          {loc.no.session.datePoll.edit}
+          {label}
         </Button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{loc.no.session.datePoll.edit}</DialogTitle>
+          <DialogTitle>{label}</DialogTitle>
           <DialogDescription>
             {loc.no.session.datePoll.description}
             {!isPollOpen && ` ${loc.no.session.datePoll.warning}`}
