@@ -1,5 +1,5 @@
 import {
-  ACHIEVEMENT_GROUPS,
+  ACHIEVEMENT_TYPES,
   EMPTY_STATS,
   getAchievementProgress,
   isAchieved,
@@ -104,12 +104,6 @@ function awardTournaments(
   const tournaments = TournamentManager.getAllTournaments().filter(
     t => t.completed && !t.cancelled
   )
-  const wins = new Map<string, number>()
-  for (const tournament of tournaments)
-    for (const user of tournamentWinners(tournament, active))
-      increment(wins, user)
-  awardAll(held, extremes(wins, 'max'), 'royal_world_champion')
-
   const sessions = new Map(AchievementSource.getSessions().map(s => [s.id, s]))
   const championships = tournaments
     .map(tournament => ({
@@ -121,9 +115,13 @@ function awardTournaments(
       (a, b) =>
         (a.session?.date?.getTime() ?? 0) - (b.session?.date?.getTime() ?? 0)
     )
+  const wins = new Map<string, number>()
   for (const { tournament } of championships)
-    for (const user of tournamentWinners(tournament, active))
+    for (const user of tournamentWinners(tournament, active)) {
       stat(stats, user).cmwcWins++
+      increment(wins, user)
+    }
+  awardAll(held, extremes(wins, 'max'), 'royal_world_champion')
   const latest = championships.at(-1)?.tournament
   if (latest)
     for (const user of tournamentWinners(latest, active))
@@ -255,9 +253,8 @@ export default class AchievementManager {
     const eligibleTracks = countPodiums(stats, entries, matches, active)
     awardMatchRecord(held, matches, active)
     awardTournaments(held, stats, active)
-    const levels = Object.values(ACHIEVEMENT_GROUPS).flat()
     for (const user of users)
-      for (const type of levels) {
+      for (const type of ACHIEVEMENT_TYPES) {
         const progress = getAchievementProgress(
           type,
           stats.get(user) ?? EMPTY_STATS,

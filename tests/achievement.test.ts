@@ -298,7 +298,7 @@ describe('Achievements', () => {
     expect(fetchAchievements(duplicate.id).held).toEqual([])
   })
 
-  test.serial('awards CMWC titles and the most tournament wins', async () => {
+  test.serial('awards CMWC titles and the most championship wins', async () => {
     const admin = createUser('ach-cup-admin', 'admin', 'ach-cup-admin')
     const champion = createUser('ach-champion', 'user', 'ach-champion')
     const latest = createUser('ach-latest', 'user', 'ach-latest')
@@ -318,11 +318,19 @@ describe('Achievements', () => {
     )
     await playTournament(
       admin,
-      'Spring Cup',
-      new Date(Date.UTC(2031, 5, 1)),
+      'Chugmania World Championship 2030',
+      new Date(Date.UTC(2030, 0, 1)),
       players,
       champion
     )
+    for (const month of [3, 6])
+      await playTournament(
+        admin,
+        'Spring Cup',
+        new Date(Date.UTC(2031, month, 1)),
+        players,
+        latest
+      )
     await playTournament(
       admin,
       'Chugmania World Championship 2033 Qualifier',

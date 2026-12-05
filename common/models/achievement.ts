@@ -16,25 +16,22 @@ export type AchievementType =
   | 'chugtender'
   | 'chugmaniac'
 
-export type AchievementGroup = 'cmwc' | 'tracks' | 'entries'
-
-export const STANDALONE_ACHIEVEMENTS: AchievementType[] = [
+export const ACHIEVEMENT_TYPES: AchievementType[] = [
   'noob',
   'royal_world_champion',
   'lance_stroll',
+  'hall_of_chug',
+  'world_champion',
+  'kimi_chugonelli',
+  'charles_lechug',
+  'fernando_chuglonso',
+  'chug_norris',
+  'max_chugstappen',
+  'chugger',
+  'chugster',
+  'chugtender',
+  'chugmaniac',
 ]
-
-export const ACHIEVEMENT_GROUPS: Record<AchievementGroup, AchievementType[]> = {
-  cmwc: ['hall_of_chug', 'world_champion'],
-  tracks: [
-    'kimi_chugonelli',
-    'charles_lechug',
-    'fernando_chuglonso',
-    'chug_norris',
-    'max_chugstappen',
-  ],
-  entries: ['chugger', 'chugster', 'chugtender', 'chugmaniac'],
-}
 
 export type AchievementStats = {
   results: number

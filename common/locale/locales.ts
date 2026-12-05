@@ -42,7 +42,7 @@ const no = {
     } satisfies Record<AchievementType, string>,
     descriptions: {
       noob: 'Har spilt færre enn 5 matcher',
-      royal_world_champion: 'Har vunnet flest turneringer',
+      royal_world_champion: 'Har vunnet flest Chugmania World Championships',
       lance_stroll: 'Har dårligst vinn/tap-forhold',
       hall_of_chug: 'Har vunnet et Chugmania World Championship',
       world_champion: 'Vant siste Chugmania World Championship',
