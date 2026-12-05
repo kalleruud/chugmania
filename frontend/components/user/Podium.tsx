@@ -45,7 +45,7 @@ function PodiumCard({
         to={`/users/${user.id}`}
         title={getUserFullName(user)}
         className={twMerge(
-          'group relative flex h-full min-h-24 min-w-0 flex-col items-center justify-center overflow-hidden rounded-sm border bg-linear-to-br px-1 py-3 text-center transition-transform duration-300 ease-out hover:-translate-y-1 sm:min-h-32 sm:px-3 sm:py-4',
+          'group relative flex h-full min-h-24 min-w-0 flex-col items-center justify-center overflow-hidden rounded-sm border bg-linear-to-br px-1 py-3 text-center transition-transform duration-150 ease-out hover:-translate-y-1 sm:min-h-32 sm:px-3 sm:py-4',
           medalStyle(rank)
         )}>
         <span
@@ -55,11 +55,11 @@ function PodiumCard({
         </span>
         <span
           aria-hidden
-          className='pointer-events-none absolute inset-0 bg-linear-to-b from-white/30 via-white/5 via-40% to-transparent opacity-80 transition-opacity duration-300 group-hover:opacity-100'
+          className='pointer-events-none absolute inset-0 bg-linear-to-b from-white/30 via-white/5 via-40% to-transparent opacity-80 transition-opacity duration-150 group-hover:opacity-100'
         />
         <span
           aria-hidden
-          className='pointer-events-none absolute inset-0 bg-white opacity-0 transition-opacity duration-300 group-hover:opacity-15'
+          className='pointer-events-none absolute inset-0 bg-white opacity-0 transition-opacity duration-150 group-hover:opacity-15'
         />
         <span className='sr-only'>{loc.no.podium.place(rank)}</span>
         <span

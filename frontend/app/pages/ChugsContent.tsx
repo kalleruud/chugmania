@@ -138,7 +138,7 @@ export function ChugsContent({
                     key={chug.user}
                     to={`/users/${chug.user}`}
                     className={twMerge(
-                      'flex items-center gap-4 rounded-md px-4 py-3 transition-colors duration-300 hover:bg-foreground/5',
+                      'flex items-center gap-4 rounded-md px-4 py-3 transition-colors duration-150 hover:bg-foreground/5',
                       chug.user === loggedInUser?.id && 'bg-foreground/3'
                     )}>
                     <PositionBadgePart
