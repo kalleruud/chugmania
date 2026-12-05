@@ -114,13 +114,6 @@ export default function MatchRow({
           {getTrackName(track)}
         </span>
       )}
-      {match.stage && (
-        <Badge
-          variant='outline'
-          className='-mx-2 flex-none text-muted-foreground'>
-          {match.tournament?.label ?? stageName(match.stage)}
-        </Badge>
-      )}
       {match.tournament?.awarded && <Badge>{loc.no.tournament.awarded}</Badge>}
       {isInactiveFinalReset(match) && isPlanned && (
         <Badge>{loc.no.tournament.conditional}</Badge>
@@ -130,6 +123,11 @@ export default function MatchRow({
         {children}
 
         {winnerSeat && <BestChugIcon kind={chugBest(winnerSeat)} />}
+        {match.stage && (
+          <Badge variant='outline' className='flex-none text-muted-foreground'>
+            {match.tournament?.label ?? stageName(match.stage)}
+          </Badge>
+        )}
 
         {show.gap && gap && <GapPart gap={gap} gapType={gapType} />}
         {winnerDuration === null ? (
