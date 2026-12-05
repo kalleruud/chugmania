@@ -126,6 +126,7 @@ export default function TournamentPanel({
                   className='py-3 first:pt-4 last:pb-4'
                   item={entry.user}
                   rank={entry.rank}
+                  highlight
                 />
               ))}
             </div>

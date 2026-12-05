@@ -64,7 +64,7 @@ function PodiumCard({
         <span className='sr-only'>{loc.no.podium.place(rank)}</span>
         <span
           className={twMerge(
-            'relative z-1 -mb-2.5 w-full font-northwell text-3xl leading-none wrap-anywhere text-primary normal-case sm:text-4xl',
+            'relative z-1 -mb-2.5 w-full font-northwell text-3xl leading-none wrap-anywhere normal-case sm:text-4xl',
             isWinner && 'text-4xl sm:text-5xl'
           )}>
           {user.firstName}

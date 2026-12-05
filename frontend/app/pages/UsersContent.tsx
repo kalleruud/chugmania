@@ -71,6 +71,7 @@ function UserRowList({
             <UserRow
               key={user.id}
               item={user}
+              highlight
               rank={
                 rankings.some(r => r.user === user.id)
                   ? index + podium.length + 1

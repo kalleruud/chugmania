@@ -91,7 +91,7 @@ export default function UserRow({
     <Item
       key={user.id}
       className={twMerge(
-        'group relative flex-nowrap hover:bg-accent/50',
+        'group relative flex-nowrap duration-300 hover:bg-accent/50',
         className
       )}
       {...props}>
