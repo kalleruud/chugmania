@@ -32,18 +32,20 @@ function byName(a: Tile, b: Tile) {
 
 function AchievementTile({ type, progress }: Readonly<Tile>) {
   return (
-    <div
-      className={twMerge(
-        'flex flex-col items-center gap-1 text-center',
-        progress && 'opacity-40'
-      )}>
-      <AchievementIcon type={type} className='size-10' />
-      <span className='font-f1 text-xs font-bold uppercase'>
-        {loc.no.achievement.names[type]}
-      </span>
-      <span className='text-xs text-muted-foreground'>
-        {loc.no.achievement.descriptions[type]}
-      </span>
+    <div className='flex flex-col items-center gap-1 text-center'>
+      <div
+        className={twMerge(
+          'flex flex-col items-center gap-1',
+          progress && 'opacity-40'
+        )}>
+        <AchievementIcon type={type} className='size-10' />
+        <span className='font-f1 text-xs font-bold uppercase'>
+          {loc.no.achievement.names[type]}
+        </span>
+        <span className='text-xs text-muted-foreground'>
+          {loc.no.achievement.descriptions[type]}
+        </span>
+      </div>
       {progress && (
         <Tooltip>
           <TooltipTrigger asChild>
