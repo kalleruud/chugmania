@@ -45,32 +45,31 @@ function PodiumCard({
         to={`/users/${user.id}`}
         title={getUserFullName(user)}
         className={twMerge(
-          'flex h-full min-w-0 flex-col items-center gap-1 rounded-sm border bg-linear-to-b px-1 py-3 text-center transition-colors hover:brightness-125 sm:px-3 sm:py-4',
+          'relative flex h-full min-h-24 min-w-0 flex-col items-center justify-center overflow-hidden rounded-sm border bg-linear-to-b px-1 py-3 text-center transition-colors hover:brightness-125 sm:min-h-32 sm:px-3 sm:py-4',
           medalStyle(rank)
         )}>
         <span
-          className={twMerge(
-            'font-f1 text-xs font-black uppercase tabular-nums sm:text-sm',
-            isWinner && 'text-sm sm:text-base'
-          )}>
-          {loc.no.podium.place(rank)}
+          aria-hidden
+          className='pointer-events-none absolute top-1/2 -left-4 -translate-y-1/2 font-kh-interface text-[10rem] leading-none font-black tabular-nums opacity-20 sm:-left-5 sm:text-[12rem]'>
+          {rank}
         </span>
+        <span className='sr-only'>{loc.no.podium.place(rank)}</span>
         <span
           className={twMerge(
-            'w-full font-northwell text-3xl wrap-anywhere text-primary normal-case sm:text-4xl',
+            'relative z-1 -mb-2.5 w-full font-northwell text-3xl leading-none wrap-anywhere text-primary normal-case sm:text-4xl',
             isWinner && 'text-4xl sm:text-5xl'
           )}>
           {user.firstName}
         </span>
         <span
           className={twMerge(
-            'w-full font-f1 text-xs font-bold wrap-anywhere text-foreground uppercase sm:text-sm',
+            'relative w-full font-f1 text-xs leading-none font-bold wrap-anywhere text-foreground uppercase sm:text-sm',
             isWinner && 'text-sm sm:text-base'
           )}>
           {user.lastName}
         </span>
         {detail && (
-          <span className='font-kh-interface text-sm text-muted-foreground tabular-nums'>
+          <span className='relative mt-1 font-kh-interface text-sm text-muted-foreground tabular-nums'>
             {detail}
           </span>
         )}
