@@ -38,8 +38,8 @@ export function TrackRow({
           )}
         </ItemMedia>
       )}
-      <ItemContent className='min-w-0 flex-row items-center justify-between gap-2'>
-        <ItemTitle className='min-w-0 flex-1 items-start font-kh-interface text-2xl tracking-tight tabular-nums'>
+      <ItemContent className='min-w-0 flex-row items-center justify-between gap-3'>
+        <ItemTitle className='w-auto min-w-0 flex-1 items-start font-kh-interface text-2xl tracking-tight tabular-nums'>
           <span
             className={twMerge(
               'shrink-0 text-primary',
@@ -48,13 +48,11 @@ export function TrackRow({
             #
           </span>
           {track ? (
-            <span
-              className={twMerge(
-                'min-w-0 [overflow-wrap:anywhere]',
-                hideLink && 'truncate'
-              )}>
-              {getTrackName(track)}
-            </span>
+            <div className='min-w-0 flex-1'>
+              <p className='line-clamp-2 [overflow-wrap:anywhere]'>
+                {getTrackName(track)}
+              </p>
+            </div>
           ) : (
             <span className='text-muted-foreground/50'>000</span>
           )}
