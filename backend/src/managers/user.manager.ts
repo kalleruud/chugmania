@@ -16,6 +16,7 @@ import { users } from '../../database/schema'
 import TransactionSource from '../../database/sources/transaction.source'
 import UserSource from '../../database/sources/user.source'
 import { broadcast, type TypedSocket } from '../server'
+import AchievementManager from './achievement.manager'
 import AuthManager from './auth.manager'
 import ChugTimeManager from './chugtime.manager'
 import MatchManager from './match.manager'
@@ -199,6 +200,7 @@ export default class UserManager {
     if (request.deletedAt !== undefined) {
       RatingManager.recalculate()
       broadcast('all_rankings', RatingManager.onGetRatings())
+      await AchievementManager.publish()
       await ChugTimeManager.publish()
       broadcast('all_sessions', await SessionManager.getAllSessions())
     }
@@ -241,6 +243,7 @@ export default class UserManager {
     broadcast('all_users', await UserManager.getAllUsers())
     broadcast('all_time_entries', await TimeEntryManager.getAllTimeEntries())
     broadcast('all_rankings', RatingManager.onGetRatings())
+    await AchievementManager.publish()
     await ChugTimeManager.publish()
     broadcast('all_sessions', await SessionManager.getAllSessions())
     TournamentManager.publish(socket.id)
@@ -296,6 +299,7 @@ export default class UserManager {
     broadcast('all_time_entries', timeEntries)
     broadcast('all_matches', matches)
     broadcast('all_rankings', RatingManager.onGetRatings())
+    await AchievementManager.publish()
     await ChugTimeManager.publish()
     TournamentManager.publish(socket.id)
 
@@ -348,6 +352,7 @@ export default class UserManager {
     )
 
     broadcast('all_users', await UserManager.getAllUsers())
+    await AchievementManager.publish()
 
     return { success: true }
   }

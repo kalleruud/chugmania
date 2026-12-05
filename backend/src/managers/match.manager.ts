@@ -13,6 +13,7 @@ import type { EventReq, EventRes } from '@common/models/socket.io'
 import MatchSource from '../../database/sources/match.source'
 import TournamentSource from '../../database/sources/tournament.source'
 import { broadcast, type TypedSocket } from '../server'
+import AchievementManager from './achievement.manager'
 import AuthManager from './auth.manager'
 import ChugTimeManager from './chugtime.manager'
 import RatingManager from './rating.manager'
@@ -123,6 +124,7 @@ export default class MatchManager {
     RatingManager.recalculate()
     broadcast('all_matches', await MatchManager.getAllMatches())
     broadcast('all_rankings', RatingManager.onGetRatings())
+    await AchievementManager.publish()
     await ChugTimeManager.publish()
     TournamentManager.publish(socket.id)
 
@@ -148,6 +150,7 @@ export default class MatchManager {
     if (TournamentManager.editMatch(request)) {
       RatingManager.recalculate()
       broadcast('all_rankings', RatingManager.onGetRatings())
+      await AchievementManager.publish()
       await ChugTimeManager.publish()
       broadcast('all_matches', await MatchManager.getAllMatches())
       broadcast('all_time_entries', await TimeEntryManager.getAllTimeEntries())
@@ -184,6 +187,7 @@ export default class MatchManager {
     RatingManager.recalculate()
     broadcast('all_matches', await MatchManager.getAllMatches())
     broadcast('all_rankings', RatingManager.onGetRatings())
+    await AchievementManager.publish()
     await ChugTimeManager.publish()
     TournamentManager.publish(socket.id)
 
@@ -229,6 +233,7 @@ export default class MatchManager {
     broadcast('all_matches', await MatchManager.getAllMatches())
     broadcast('all_time_entries', await TimeEntryManager.getAllTimeEntries())
     broadcast('all_rankings', RatingManager.onGetRatings())
+    await AchievementManager.publish()
     await ChugTimeManager.publish()
     TournamentManager.publish(socket.id)
 

@@ -1,3 +1,4 @@
+import UserAchievements from '@/components/achievement/UserAchievements'
 import TrackLeaderboard from '@/components/track/TrackLeaderboard'
 import {
   Breadcrumb,
@@ -50,6 +51,8 @@ export default function UserPage() {
       </Breadcrumb>
 
       <UserCard user={user} />
+
+      <UserAchievements user={user.id} />
 
       {tracks.map(track => (
         <TrackLeaderboard
