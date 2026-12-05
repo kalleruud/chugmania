@@ -1,4 +1,5 @@
 import { PageHeader } from '@/components/PageHeader'
+import { SeeMoreLink } from '@/components/SeeMoreLink'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -13,22 +14,29 @@ import {
 import { Empty } from '@/components/ui/empty'
 import { Item, ItemContent, ItemMedia } from '@/components/ui/item'
 import { Skeleton } from '@/components/ui/skeleton'
+import Podium from '@/components/user/Podium'
 import UserForm from '@/components/user/UserForm'
 import UserRow from '@/components/user/UserRow'
 import { useAuth } from '@/contexts/AuthContext'
 import { useData } from '@/contexts/DataContext'
 import loc from '@common/locale/locales'
+import type { Ranking } from '@common/models/ranking'
 import type { UserInfo } from '@common/models/user'
 import { PlusIcon, UsersIcon } from '@heroicons/react/24/solid'
+import { Award } from 'lucide-react'
 import { useState, type ComponentProps } from 'react'
 import { twMerge } from 'tailwind-merge'
 
 export type UsersContentProps = {
+  limit?: number
   showAll?: boolean
   showLink?: boolean
 } & ComponentProps<'div'>
 
-function UserRowList({ users }: Readonly<{ users: UserInfo[] }>) {
+function UserRowList({
+  users,
+  rankings,
+}: Readonly<{ users: UserInfo[]; rankings: Ranking[] }>) {
   if (users.length === 0) {
     return (
       <Empty className='border border-input text-sm text-muted-foreground'>
@@ -36,21 +44,52 @@ function UserRowList({ users }: Readonly<{ users: UserInfo[] }>) {
       </Empty>
     )
   }
+
+  const podium = users.slice(0, 3).flatMap((user, index) => {
+    const ranking = rankings.find(r => r.user === user.id)
+    if (!ranking) return []
+    return [
+      {
+        user,
+        rank: index + 1,
+        detail: (
+          <span className='flex items-center gap-1'>
+            <Award className='size-3.5' />
+            {ranking.totalRating.toFixed()}
+          </span>
+        ),
+      },
+    ]
+  })
+  const rest = users.slice(podium.length)
+
   return (
-    <div className='rounded-sm bg-background-secondary'>
-      {users.map(user => (
-        <UserRow
-          key={user.id}
-          item={user}
-          className='py-3 first:pt-4 last:pb-4'
-        />
-      ))}
+    <div className='flex flex-col gap-4'>
+      <Podium entries={podium} />
+      {rest.length > 0 && (
+        <div className='rounded-sm bg-background-secondary'>
+          {rest.map((user, index) => (
+            <UserRow
+              key={user.id}
+              item={user}
+              highlight
+              rank={
+                rankings.some(r => r.user === user.id)
+                  ? index + podium.length + 1
+                  : undefined
+              }
+              className='py-2.5'
+            />
+          ))}
+        </div>
+      )}
     </div>
   )
 }
 
 export function UsersContent({
   className,
+  limit,
   showAll,
   showLink,
 }: Readonly<UsersContentProps>) {
@@ -91,6 +130,7 @@ export function UsersContent({
         rankings.find(r => r.user === b.id)?.ranking ?? Number.MAX_SAFE_INTEGER
       return rankA - rankB
     })
+    .slice(0, limit)
 
   return (
     <div className={twMerge('flex flex-col', className)}>
@@ -101,9 +141,11 @@ export function UsersContent({
         Icon={UsersIcon}
       />
 
-      <UserRowList users={users} />
+      <UserRowList users={users} rankings={rankings} />
 
-      {isModerator && (
+      {showLink && <SeeMoreLink to='/users' />}
+
+      {isModerator && !showLink && (
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
             <Button

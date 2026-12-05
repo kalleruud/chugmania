@@ -22,6 +22,19 @@ export type MatchListProps = {
   trackSeparators?: boolean
 }
 
+type TrackGroup = { track: Match['track']; matches: Match[] }
+
+function groupByTrack(matches: Match[], byTrack?: boolean): TrackGroup[] {
+  if (!byTrack) return [{ track: null, matches }]
+  const groups: TrackGroup[] = []
+  for (const match of matches) {
+    const last = groups.at(-1)
+    if (last?.track === match.track) last.matches.push(match)
+    else groups.push({ track: match.track, matches: [match] })
+  }
+  return groups
+}
+
 export default function MatchList({
   matches,
   track,
@@ -56,37 +69,38 @@ export default function MatchList({
 
   return (
     <div className='flex flex-col gap-2'>
-      <div className='flex flex-col rounded-sm bg-background-secondary'>
-        {matches.map((match, index) => {
-          const isNow = !!getNow('match', match.id)
-          const MatchComponent = isNow ? MatchCard : MatchRow
-          const showTrackSeparator =
-            trackSeparators &&
-            (index === 0 || match.track !== matches.at(index - 1)?.track)
-          const separatorTrack =
-            match.track === null
-              ? null
-              : tracks?.find(track => track.id === match.track)
-          return (
-            <Fragment key={match.id}>
-              {showTrackSeparator && separatorTrack !== undefined && (
-                <TrackRow
-                  item={separatorTrack}
-                  className='border-b px-2 py-3'
-                />
-              )}
-              <MatchComponent
-                item={match}
-                className={isNow ? 'rounded-none px-4 py-3' : 'px-4 py-3'}
-                onClick={() => {
-                  if (!match.tournament?.readOnly) openMatch(match)
-                }}
-                hideTrack={hideTrack || trackSeparators || (isNow && !!track)}
-              />
-            </Fragment>
-          )
-        })}
-      </div>
+      {groupByTrack(matches, trackSeparators).map(group => {
+        const separatorTrack =
+          group.track === null
+            ? null
+            : tracks?.find(track => track.id === group.track)
+        return (
+          <Fragment key={group.matches[0].id}>
+            {trackSeparators && separatorTrack !== undefined && (
+              <TrackRow item={separatorTrack} className='border-b px-2 py-3' />
+            )}
+            <div className='flex flex-col rounded-sm bg-background-secondary'>
+              {group.matches.map(match => {
+                const isNow = !!getNow('match', match.id)
+                const MatchComponent = isNow ? MatchCard : MatchRow
+                return (
+                  <MatchComponent
+                    key={match.id}
+                    item={match}
+                    className={isNow ? 'rounded-none px-4 py-3' : 'px-4 py-3'}
+                    onClick={() => {
+                      if (!match.tournament?.readOnly) openMatch(match)
+                    }}
+                    hideTrack={
+                      hideTrack || trackSeparators || (isNow && !!track)
+                    }
+                  />
+                )
+              })}
+            </div>
+          </Fragment>
+        )
+      })}
 
       {isLoggedIn && !managed && (
         <Button

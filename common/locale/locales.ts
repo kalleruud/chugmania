@@ -396,7 +396,6 @@ const no = {
 
     pending: 'Venter',
     frozen: 'Gruppefordeling låst',
-    finalStandings: 'Sluttresultat',
     provisional: 'Foreløpig resultat',
     saved: 'Turneringen er lagret',
     deleted: 'Turneringen er slettet',
@@ -697,6 +696,9 @@ const no = {
       personal: 'Personlig beste chug',
     },
   },
+  podium: {
+    place: (place: number) => `${place}. plass`,
+  },
   users: {
     title: 'Spillere',
     description: 'Oversikt over alle spillere.',
@@ -739,6 +741,7 @@ const no = {
       'Her var det tomt...',
       'Har du gått feil?',
     ]),
+    seeMore: 'Se mer',
     showMore: 'Vis flere',
     showLess: 'Vis færre',
     groupBy: {
