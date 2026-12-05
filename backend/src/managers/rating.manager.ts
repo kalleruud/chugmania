@@ -28,8 +28,8 @@ export default class RatingManager {
       const matches = MatchSource.getAllBySession(id).filter(
         m => m.status === 'completed' && m.user1 && m.user2 && m.winner
       )
-      const entries = TimeEntrySource.getAllLatestAfterSession(id).filter(
-        e => e.user && e.track
+      const entries = TimeEntrySource.getAllBySession(id).filter(
+        e => e.status === 'completed' && e.user && e.track && e.duration
       )
       if (!matches.length && !entries.length) continue
       recent.push({ matches, entries })

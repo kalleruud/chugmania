@@ -100,47 +100,28 @@ export class MatchRatingCalculator extends RatingCalculator {
 
 export class TrackRatingCalculator extends RatingCalculator {
   public processTimeEntries(timeEntries: TimeEntry[]) {
-    const entriesByTrack = new Map<Track['id'], TimeEntry[]>()
-    for (const entry of timeEntries) {
-      if (entry.status !== 'completed' || !entry.user || !entry.track) continue
-      entriesByTrack.set(entry.track, [
-        ...(entriesByTrack.get(entry.track) ?? []),
-        entry,
-      ])
+    const bestByTrack = new Map<Track['id'], Map<UserInfo['id'], number>>()
+    for (const { status, user, track, duration } of timeEntries) {
+      if (status !== 'completed' || !user || !track || !duration) continue
+      const best = bestByTrack.get(track) ?? new Map<UserInfo['id'], number>()
+      bestByTrack.set(track, best)
+      best.set(user, Math.min(best.get(user) ?? duration, duration))
     }
 
-    for (const entries of entriesByTrack.values()) {
-      const leaderboard = this.getLeaderboard(entries)
-      const race = this.glicko2.makeRace(leaderboard)
-      this.glicko2.updateRatings(race)
+    const matches: [Player, Player, number][] = []
+    for (const best of bestByTrack.values()) {
+      const field = Array.from(best).toSorted((a, b) => a[1] - b[1])
+      field.forEach(([user, time], i) => {
+        const player = this.getPlayer(user)
+        for (const [opponent, other] of field.slice(i + 1))
+          matches.push([
+            player,
+            this.getPlayer(opponent),
+            time < other ? 1 : 0.5,
+          ])
+      })
     }
-  }
-
-  // Returns a list of players sorted by lap time.
-  // Players with the same lap time are grouped together.
-  private getLeaderboard(entries: TimeEntry[]): Player[][] {
-    const sortedEntries = entries.toSorted(
-      (a, b) =>
-        (a.duration ?? Number.MAX_SAFE_INTEGER) -
-        (b.duration ?? Number.MAX_SAFE_INTEGER)
-    )
-
-    const leaderboard: Player[][] = []
-    let lastDuration: number | undefined = undefined
-
-    for (const entry of sortedEntries) {
-      if (!entry.user) continue
-      const player = this.getPlayer(entry.user)
-      const duration = entry.duration ?? Number.MAX_SAFE_INTEGER
-
-      if (lastDuration === duration) {
-        leaderboard.at(-1)?.push(player)
-      } else {
-        lastDuration = duration
-        leaderboard.push([player])
-      }
-    }
-
-    return leaderboard
+    if (bestByTrack.size === 0) return
+    this.glicko2.updateRatings(matches)
   }
 }
