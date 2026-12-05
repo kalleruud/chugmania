@@ -1,11 +1,9 @@
 import { useData } from '@/contexts/DataContext'
 import loc from '@common/locale/locales'
 import {
-  ACHIEVEMENT_GROUPS,
+  ACHIEVEMENT_TYPES,
   EMPTY_STATS,
   getAchievementProgress,
-  STANDALONE_ACHIEVEMENTS,
-  type AchievementGroup,
   type AchievementProgress,
   type AchievementType,
 } from '@common/models/achievement'
@@ -17,27 +15,30 @@ import { Spinner } from '../ui/spinner'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip'
 import AchievementIcon from './AchievementIcon'
 
-const GROUPS: AchievementGroup[] = ['cmwc', 'tracks', 'entries']
-
-type AchievementTileProps = {
+type Tile = {
   type: AchievementType
-  unlocked: boolean
   progress?: AchievementProgress
 }
 
-function AchievementTile({
-  type,
-  unlocked,
-  progress,
-}: Readonly<AchievementTileProps>) {
+function completion({ progress }: Tile) {
+  return progress ? progress.value / progress.target : 0
+}
+
+function byName(a: Tile, b: Tile) {
+  return loc.no.achievement.names[a.type].localeCompare(
+    loc.no.achievement.names[b.type]
+  )
+}
+
+function AchievementTile({ type, progress }: Readonly<Tile>) {
   return (
     <div
       className={twMerge(
         'flex flex-col items-center gap-1 text-center',
-        !unlocked && 'opacity-40'
+        progress && 'opacity-40'
       )}>
-      <AchievementIcon type={type} className='size-16' />
-      <span className='font-f1 text-sm font-bold uppercase'>
+      <AchievementIcon type={type} className='size-10' />
+      <span className='font-f1 text-xs font-bold uppercase'>
         {loc.no.achievement.names[type]}
       </span>
       <span className='text-xs text-muted-foreground'>
@@ -46,9 +47,9 @@ function AchievementTile({
       {progress && (
         <Tooltip>
           <TooltipTrigger asChild>
-            <div className='w-full max-w-28 cursor-default py-1'>
+            <div className='w-full max-w-24 cursor-default py-1'>
               <Progress
-                value={(progress.value / Math.max(progress.target, 1)) * 100}
+                value={(progress.value / progress.target) * 100}
                 aria-valuetext={`${progress.value}/${progress.target}`}
                 className='h-1.5'
               />
@@ -80,32 +81,31 @@ export default function UserAchievements({
     achievements.earned.filter(a => a.user === user).map(a => a.type)
   )
   const stats = achievements.stats[user] ?? EMPTY_STATS
-  const progressOf = (type: AchievementType) =>
-    getAchievementProgress(type, stats, achievements.eligibleTracks)
+  const unlocked: Tile[] = ACHIEVEMENT_TYPES.filter(type => held.has(type))
+    .map(type => ({ type }))
+    .toSorted(byName)
+  const inProgress: Tile[] = ACHIEVEMENT_TYPES.filter(type => !held.has(type))
+    .map(type => ({
+      type,
+      progress: getAchievementProgress(
+        type,
+        stats,
+        achievements.eligibleTracks
+      ),
+    }))
+    .filter(tile => completion(tile) > 0)
+    .toSorted((a, b) => completion(b) - completion(a) || byName(a, b))
+  const tiles = [...unlocked, ...inProgress]
 
-  const groupTile = (group: AchievementGroup) => {
-    const levels = ACHIEVEMENT_GROUPS[group]
-    const reached = levels.findLastIndex(type => held.has(type))
-    const shown = levels[Math.max(reached, 0)]
-    const next = reached < 0 ? shown : (levels[reached + 1] ?? shown)
-    return (
-      <AchievementTile
-        key={group}
-        type={shown}
-        unlocked={reached >= 0}
-        progress={progressOf(next)}
-      />
-    )
-  }
+  if (tiles.length === 0) return undefined
 
   return (
     <section className={twMerge('flex flex-col gap-4', className)} {...props}>
       <h3>{loc.no.achievement.title}</h3>
-      <div className='grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3'>
-        {STANDALONE_ACHIEVEMENTS.map(type => (
-          <AchievementTile key={type} type={type} unlocked={held.has(type)} />
+      <div className='grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-4'>
+        {tiles.map(tile => (
+          <AchievementTile key={tile.type} {...tile} />
         ))}
-        {GROUPS.map(groupTile)}
       </div>
     </section>
   )
