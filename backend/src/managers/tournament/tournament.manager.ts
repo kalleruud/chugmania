@@ -156,6 +156,12 @@ export default class TournamentManager {
   }
 
   static getDetails(session: string): TournamentDetails | null {
+    const details = this.loadDetails(session)
+    if (!details) return null
+    return { ...details, matches: details.matches.map(RatingManager.withOdds) }
+  }
+
+  private static loadDetails(session: string): TournamentDetails | null {
     const row = TournamentSource.findActiveTournament(session)
     if (!row || row.status === 'started') {
       this.previews.delete(session)

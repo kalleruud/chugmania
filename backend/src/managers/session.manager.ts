@@ -230,8 +230,9 @@ export default class SessionManager {
     console.debug(new Date().toISOString(), socket.id, 'Updated session', id)
 
     RatingManager.recalculate()
-    if (request.deletedAt) {
+    if (request.date !== undefined || request.deletedAt !== undefined)
       broadcast('all_matches', await MatchManager.getAllMatches())
+    if (request.deletedAt) {
       broadcast('all_time_entries', await TimeEntryManager.getAllTimeEntries())
     }
     broadcast('all_sessions', await SessionManager.getAllSessions())

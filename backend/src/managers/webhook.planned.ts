@@ -202,6 +202,6 @@ export default class WebhookPlanned {
           broadcast('all_sessions', rows)
         )
     }
-    if (latched) TournamentManager.publish()
+    if (completed || latched) TournamentManager.publish()
   }
 }

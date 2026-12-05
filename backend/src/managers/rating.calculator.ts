@@ -1,9 +1,28 @@
-import type { Match } from '@common/models/match'
+import type { Match, MatchOdds } from '@common/models/match'
 import type { TimeEntry } from '@common/models/timeEntry'
 import type { Track } from '@common/models/track'
 import type { UserInfo } from '@common/models/user'
 import { RATING_CONSTANTS } from '@common/utils/constants'
 import { Glicko2, type Player } from 'glicko2'
+
+const defaultPlayer = new Glicko2({
+  rating: RATING_CONSTANTS.INITIAL_RATING,
+}).makePlayer(RATING_CONSTANTS.INITIAL_RATING)
+
+function decimalOdds(probability: number): number {
+  return Math.round(100 / probability) / 100
+}
+
+export function toMatchOdds(user1Probability: number): MatchOdds {
+  const odds = {
+    user1: decimalOdds(user1Probability),
+    user2: decimalOdds(1 - user1Probability),
+  }
+  if (user1Probability === 0.5 || odds.user1 !== odds.user2) return odds
+  const underdog = user1Probability > 0.5 ? 'user2' : 'user1'
+  odds[underdog] = Math.round(odds[underdog] * 100 + 1) / 100
+  return odds
+}
 
 abstract class RatingCalculator {
   protected glicko2: Glicko2
@@ -46,33 +65,21 @@ abstract class RatingCalculator {
     )
   }
 
-  public predict(
-    user1: UserInfo['id'],
-    user2: UserInfo['id']
-  ): number | undefined {
-    if (!user1 || !user2) return undefined
-
-    const p1 = this.players.get(user1)
-    const p2 = this.players.get(user2)
-
-    if (!p1 || !p2) {
-      console.warn('Player(s) has no rating', user1, user2)
-      return undefined
-    }
-
-    return this.glicko2.predict(p1, p2)
-  }
-
   public getOdds(
-    user1: UserInfo['id'],
-    user2: UserInfo['id']
-  ): { p1Odds: number; p2Odds: number } | undefined {
-    const p1WinProbability = this.predict(user1, user2)
-    if (p1WinProbability === undefined) return undefined
-    return {
-      p1Odds: 1 / p1WinProbability,
-      p2Odds: 1 / (1 - p1WinProbability),
-    }
+    user1: UserInfo['id'] | null,
+    user2: UserInfo['id'] | null
+  ): MatchOdds | null {
+    if (!user1 || !user2) return null
+    const probability = this.glicko2.predict(
+      this.players.get(user1) ?? defaultPlayer,
+      this.players.get(user2) ?? defaultPlayer
+    )
+    if (!Number.isFinite(probability)) return null
+    const user1Probability = Math.min(
+      Math.max(probability, RATING_CONSTANTS.MIN_WIN_PROBABILITY),
+      1 - RATING_CONSTANTS.MIN_WIN_PROBABILITY
+    )
+    return toMatchOdds(user1Probability)
   }
 }
 
