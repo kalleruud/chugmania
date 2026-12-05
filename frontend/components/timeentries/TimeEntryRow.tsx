@@ -1,5 +1,6 @@
 import { useData } from '@/contexts/DataContext'
 import { useRowBreakpoints } from '@/hooks/useRowBreakpoints'
+import { sectorLengths } from '@/lib/minimap'
 import loc from '@common/locale/locales'
 import type { EntryStatus } from '@common/models/entry'
 import type {
@@ -19,6 +20,7 @@ import NowButton from '../now/NowButton'
 import { BestChugIcon } from '../row/BestChugIcon'
 import { bestRowClassName } from '../row/bestRow'
 import type { BaseRowProps } from '../row/RowProps'
+import SectorBar from './SectorBar'
 
 type TimeEntryRowProps = BaseRowProps<TimeEntry> & {
   required?: boolean
@@ -187,7 +189,8 @@ export default function TimeEntryRow({
   ...rest
 }: Readonly<TimeEntryRowProps>) {
   const { containerRef, show } = useRowBreakpoints()
-  const { users, tracks, bests } = useData()
+  const { users, tracks, bests, sectorTimes } = useData()
+  const sectors = sectorTimes.get(lapTime.id)
   const lapBest =
     bests &&
     getLapBest(
@@ -201,9 +204,10 @@ export default function TimeEntryRow({
     bests &&
     getChugBest(bests, lapTime.user, lapTime.chugDurationMs, lapTime.status)
   const userInfo = users ? users.find(u => u.id === lapTime.user) : null
-  const track = showTrack
-    ? tracks?.find(t => t.id === lapTime.track)
-    : undefined
+  const entryTrack = tracks?.find(t => t.id === lapTime.track)
+  const track = showTrack ? entryTrack : undefined
+  const route = entryTrack?.metadata?.route
+  const lengths = route ? sectorLengths(route) : []
   const name =
     userInfo?.shortName ??
     userInfo?.lastName ??
@@ -244,7 +248,15 @@ export default function TimeEntryRow({
         </span>
       )}
 
-      <span className='mr-auto' />
+      {sectors && (
+        <SectorBar
+          sectors={sectors}
+          lengths={lengths}
+          showLap={(entryTrack?.totalLaps ?? 1) > 1}
+          className='hidden min-w-0 flex-1 px-4 sm:flex lg:px-8'
+        />
+      )}
+      <span className={twMerge('mr-auto', sectors && 'sm:hidden')} />
 
       <Marker show={required} symbol='!' />
       <BestChugIcon kind={chugBest} />
