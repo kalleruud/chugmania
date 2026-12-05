@@ -15,7 +15,7 @@ import db, { database } from '../../database/database'
 import { users } from '../../database/schema'
 import TransactionSource from '../../database/sources/transaction.source'
 import UserSource from '../../database/sources/user.source'
-import { broadcast, notifyRecycleBin, type TypedSocket } from '../server'
+import { broadcast, type TypedSocket } from '../server'
 import AuthManager from './auth.manager'
 import ChugTimeManager from './chugtime.manager'
 import MatchManager from './match.manager'
@@ -286,7 +286,6 @@ export default class UserManager {
       `Merged user '${merged.target.email}' into '${merged.source.email}'`
     )
 
-    await notifyRecycleBin(socket)
     RatingManager.recalculate()
     const [allUsers, sessions, timeEntries, matches] = await Promise.all([
       UserManager.getAllUsers(),

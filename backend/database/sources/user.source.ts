@@ -164,7 +164,7 @@ export default class UserSource {
       .run()
 
     db.update(users)
-      .set({ shortName: null, deletedAt: now })
+      .set({ shortName: source.shortName ? undefined : null, deletedAt: now })
       .where(eq(users.id, target.id))
       .run()
 
