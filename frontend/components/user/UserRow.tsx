@@ -2,6 +2,7 @@ import { Item, ItemActions, ItemContent, ItemTitle } from '@/components/ui/item'
 import { useData } from '@/contexts/DataContext'
 import { getUserFullName, type UserInfo } from '@common/models/user'
 import { ChevronRight, Minus } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { twMerge } from 'tailwind-merge'
 import type { BaseRowProps } from '../row/RowProps'
@@ -10,6 +11,7 @@ import { Spinner } from '../ui/spinner'
 type UserRowProps = BaseRowProps<UserInfo> & {
   hideRanking?: boolean
   rank?: number
+  trailing?: ReactNode
 }
 
 export default function UserRow({
@@ -20,6 +22,7 @@ export default function UserRow({
   hideRanking,
   children,
   rank,
+  trailing,
   ...props
 }: Readonly<UserRowProps>) {
   const { rankings, isLoadingData } = useData()
@@ -66,6 +69,8 @@ export default function UserRow({
             {children}
           </div>
         )}
+
+        {trailing && <div className='flex-none'>{trailing}</div>}
       </ItemContent>
       {!hideLink && (
         <ItemActions className='relative z-10'>

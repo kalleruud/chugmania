@@ -9,6 +9,15 @@ import {
 } from '../schema'
 
 export default class SessionSource {
+  static getRatingSessionIds() {
+    return db
+      .select({ id: sessions.id })
+      .from(sessions)
+      .where(isNull(sessions.deletedAt))
+      .orderBy(asc(sessions.date), desc(sessions.createdAt))
+      .all()
+  }
+
   static findStartedWithin(now: Date, earliest: Date, id?: string) {
     return db
       .select()
