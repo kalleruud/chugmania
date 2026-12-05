@@ -5,6 +5,7 @@ import type { Match } from '@common/models/match'
 import { getUserFullName, type UserInfo } from '@common/models/user'
 import { Trophy } from 'lucide-react'
 import { twMerge } from 'tailwind-merge'
+import MatchOdds from '../match/MatchOdds'
 import { FitText, HeroChug, HeroTime } from './EntryHero'
 
 export default function MatchHero({ match }: Readonly<{ match: Match }>) {
@@ -18,12 +19,14 @@ export default function MatchHero({ match }: Readonly<{ match: Match }>) {
       slot: match.tournament?.slot1,
       duration: match.user1DurationMs,
       chug: match.user1ChugDurationMs,
+      odds: match.odds?.user1,
     },
     {
       user: users?.find(u => u.id === match.user2),
       slot: match.tournament?.slot2,
       duration: match.user2DurationMs,
       chug: match.user2ChugDurationMs,
+      odds: match.odds?.user2,
     },
   ]
   const winner = (user: UserInfo | undefined) =>
@@ -56,6 +59,7 @@ function MatchSeat({
   slot,
   duration,
   chug,
+  odds,
   status,
   isWinner,
   isLoser,
@@ -65,6 +69,7 @@ function MatchSeat({
   slot: string | undefined
   duration: number | null
   chug: number | null
+  odds: number | undefined
   status: EntryStatus
   isWinner: boolean
   isLoser: boolean
@@ -107,6 +112,7 @@ function MatchSeat({
         className={twMerge(isWinner && 'text-primary')}
       />
       <HeroChug durationMs={chug} className='text-[min(3.5vh,1.75rem)]' />
+      <MatchOdds odds={odds} className='text-[min(3vh,1.5rem)]' />
     </div>
   )
 }
