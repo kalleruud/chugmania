@@ -742,6 +742,7 @@ const no = {
       'Her var det tomt...',
       'Har du gått feil?',
     ]),
+    seeMore: 'Se mer',
     showMore: 'Vis flere',
     showLess: 'Vis færre',
     groupBy: {

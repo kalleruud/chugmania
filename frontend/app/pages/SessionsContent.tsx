@@ -1,4 +1,5 @@
 import { PageHeader } from '@/components/PageHeader'
+import { SeeMoreLink } from '@/components/SeeMoreLink'
 import type { Grouping } from '@/components/grouped-list/grouping'
 import {
   byMonth,
@@ -107,6 +108,7 @@ export function SessionsContent({
           hideCreate
         />
       )}
+      {showLink && <SeeMoreLink to='/sessions' />}
     </div>
   )
 }

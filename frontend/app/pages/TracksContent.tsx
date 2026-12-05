@@ -1,4 +1,5 @@
 import { PageHeader } from '@/components/PageHeader'
+import { SeeMoreLink } from '@/components/SeeMoreLink'
 import EnvironmentLogo from '@/components/track/EnvironmentLogo'
 import ImportTrackDialog from '@/components/track/ImportTrackDialog'
 import TrackCard from '@/components/track/TrackCard'
@@ -210,6 +211,7 @@ export function TracksContent({
       )}
 
       {canImport && <ImportTrackDialog />}
+      {showLink && <SeeMoreLink className='mt-2' to='/tracks' />}
     </div>
   )
 }

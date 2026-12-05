@@ -1,4 +1,5 @@
 import { PageHeader } from '@/components/PageHeader'
+import { SeeMoreLink } from '@/components/SeeMoreLink'
 import {
   GapPart,
   NameCellPart,
@@ -162,6 +163,7 @@ export function ChugsContent({
           )}
         </div>
       )}
+      {showLink && <SeeMoreLink to='/chugs' />}
     </div>
   )
 }

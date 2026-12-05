@@ -1,4 +1,5 @@
 import { PageHeader } from '@/components/PageHeader'
+import { SeeMoreLink } from '@/components/SeeMoreLink'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -142,7 +143,9 @@ export function UsersContent({
 
       <UserRowList users={users} rankings={rankings} />
 
-      {isModerator && (
+      {showLink && <SeeMoreLink className='mt-2' to='/users' />}
+
+      {isModerator && !showLink && (
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
             <Button
