@@ -8,6 +8,7 @@ import type { UserInfo } from '@common/models/user'
 import { getChugBest, getLapBest, getWinnerDuration } from '@common/utils/bests'
 import { isInactiveFinalReset, stageName } from '@common/utils/tournament'
 import { MinusIcon } from '@heroicons/react/24/solid'
+import { Swords } from 'lucide-react'
 import { twMerge } from 'tailwind-merge'
 import NowButton from '../now/NowButton'
 import { BestChugIcon } from '../row/BestChugIcon'
@@ -82,7 +83,11 @@ export default function MatchRow({
       title={match.comment ?? undefined}
       {...rest}>
       {show.pos && (
-        <PositionBadgePart position={gap?.position} status={match.status} />
+        <PositionBadgePart
+          position={gap?.position}
+          status={match.status}
+          EmptyIcon={Swords}
+        />
       )}
 
       <div className='flex min-w-0 items-center gap-1.5'>

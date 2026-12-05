@@ -13,7 +13,7 @@ import { formatTime } from '@common/utils/time'
 import * as HeroIcons from '@heroicons/react/24/solid'
 import { MinusIcon } from '@heroicons/react/24/solid'
 import { ClipboardClock, FilePenLine, Timer } from 'lucide-react'
-import { type ComponentProps } from 'react'
+import { type ComponentProps, type ComponentType } from 'react'
 import { twMerge } from 'tailwind-merge'
 import NowButton from '../now/NowButton'
 import { BestChugIcon } from '../row/BestChugIcon'
@@ -31,9 +31,11 @@ type TimeEntryRowProps = BaseRowProps<TimeEntry> & {
 export function PositionBadgePart({
   position,
   status,
+  EmptyIcon,
 }: Readonly<{
   position: TimeEntryRowProps['position']
   status: EntryStatus
+  EmptyIcon?: ComponentType<{ className?: string }>
 }>) {
   const isPending =
     status === 'draft' || status === 'in_progress' || status === 'planned'
@@ -64,11 +66,16 @@ export function PositionBadgePart({
           className='size-5 text-muted-foreground'
         />
       )}
-      {!position && !isPending && (
-        <MinusIcon className='text-muted-foreground' />
-      )}
+      {!position && !isPending && <EmptyPositionIcon Icon={EmptyIcon} />}
     </div>
   )
+}
+
+function EmptyPositionIcon({
+  Icon,
+}: Readonly<{ Icon?: ComponentType<{ className?: string }> }>) {
+  if (!Icon) return <MinusIcon className='text-muted-foreground' />
+  return <Icon className='size-5 text-muted-foreground' />
 }
 
 export function NameCellPart({

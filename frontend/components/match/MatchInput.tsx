@@ -257,7 +257,15 @@ export default function MatchInput({
       onSubmit={onSubmit ?? (isCreating ? handleCreate : handleUpdate)}
       {...rest}>
       <div className='grid gap-4'>
-        <div>
+        <div className='flex flex-col gap-2'>
+          <SeatTimes
+            seat='user1'
+            digits={user1Digits}
+            setDigits={setUser1Digits}
+            chugDigits={user1ChugDigits}
+            setChugDigits={setUser1ChugDigits}
+            disabled={disabled}
+          />
           {users && (
             <Combobox
               className='w-full'
@@ -274,14 +282,6 @@ export default function MatchInput({
               }
             />
           )}
-          <SeatTimes
-            seat='user1'
-            digits={user1Digits}
-            setDigits={setUser1Digits}
-            chugDigits={user1ChugDigits}
-            setChugDigits={setUser1ChugDigits}
-            disabled={disabled}
-          />
         </div>
 
         <div className='flex items-center justify-center gap-2'>
@@ -291,7 +291,7 @@ export default function MatchInput({
           {canSwapSeats && <SwapSeatsButton onClick={handleSwapSeats} />}
         </div>
 
-        <div>
+        <div className='flex flex-col gap-2'>
           {users && (
             <Combobox
               className='w-full'
@@ -319,7 +319,7 @@ export default function MatchInput({
         </div>
       </div>
 
-      <div className='grid gap-2'>
+      <div className='grid grid-cols-1 gap-2'>
         {tracks && (
           <Combobox
             className='w-full'
@@ -345,7 +345,7 @@ export default function MatchInput({
         )}
       </div>
 
-      <div className='grid grid-flow-col gap-2'>
+      <div className='grid grid-cols-2 gap-2 sm:grid-cols-3'>
         <div className='flex flex-col gap-1'>
           <Label>{loc.no.match.form.stage}</Label>
           <div className='flex items-center gap-2'>
@@ -353,7 +353,7 @@ export default function MatchInput({
               value={stage ?? undefined}
               onValueChange={v => setStage(v as MatchStage)}
               disabled={locked}>
-              <SelectTrigger>
+              <SelectTrigger className='w-full'>
                 <SelectValue placeholder={loc.no.match.placeholder.none} />
               </SelectTrigger>
               <SelectContent>
@@ -396,7 +396,7 @@ export default function MatchInput({
             value={status}
             onValueChange={handleSetStatus}
             disabled={disabled || (!!tournament && (!user1 || !user2))}>
-            <SelectTrigger>
+            <SelectTrigger className='w-full'>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -419,7 +419,7 @@ export default function MatchInput({
               (status !== 'completed' &&
                 !(tournament && status === 'cancelled'))
             }>
-            <SelectTrigger>
+            <SelectTrigger className='w-full'>
               <SelectValue placeholder={loc.no.match.placeholder.none} />
             </SelectTrigger>
             <SelectContent>
@@ -477,7 +477,7 @@ function SeatTimes({
     },
   ]
   return (
-    <div className='mt-2 flex flex-col gap-2'>
+    <div className='flex flex-col gap-2'>
       {fields.map(field => (
         <div key={field.label} className='flex flex-col items-center gap-1'>
           <Label className='text-xs text-muted-foreground'>{field.label}</Label>
