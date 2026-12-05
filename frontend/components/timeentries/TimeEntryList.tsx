@@ -4,10 +4,11 @@ import { useTimeEntryInput } from '@/contexts/TimeEntryInputContext'
 import { useActiveEntries } from '@/hooks/useActiveEntries'
 import loc from '@common/locale/locales'
 import type { Match } from '@common/models/match'
-import type {
-  GapType,
-  LeaderboardEntryGap,
-  TimeEntry,
+import {
+  getDrivingDuration,
+  type GapType,
+  type LeaderboardEntryGap,
+  type TimeEntry,
 } from '@common/models/timeEntry'
 import { getWinnerDuration } from '@common/utils/bests'
 import { PlusIcon } from '@heroicons/react/24/solid'
@@ -18,6 +19,8 @@ import MatchCard from '../match/MatchCard'
 import MatchRow from '../match/MatchRow'
 import { Button } from '../ui/button'
 import { Empty } from '../ui/empty'
+import { Label } from '../ui/label'
+import { Switch } from '../ui/switch'
 import { ToggleGroup, ToggleGroupItem } from '../ui/toggle-group'
 import { byMedal, hasMedalTimes } from './timeEntry.groupings'
 import TimeEntryCard from './TimeEntryCard'
@@ -25,8 +28,18 @@ import TimeEntryRow, { Marker } from './TimeEntryRow'
 
 type FilterType = 'all' | 'best' | 'latest'
 
-function sortEntries<T extends TimeEntry>(entries: T[]): T[] {
+type DurationOf = (entry: TimeEntry) => number | null
+
+const totalDuration: DurationOf = entry => entry.duration
+
+function sortEntries<T extends TimeEntry>(
+  entries: T[],
+  durationOf: DurationOf
+): T[] {
   return entries.toSorted((a, b) => {
+    const aDuration = durationOf(a)
+    const bDuration = durationOf(b)
+
     if ((a.status === 'completed') !== (b.status === 'completed'))
       return a.status === 'completed' ? -1 : 1
 
@@ -34,14 +47,14 @@ function sortEntries<T extends TimeEntry>(entries: T[]): T[] {
       return a.status === 'cancelled' ? 1 : -1
 
     // Entries with valid duration first, sorted by lowest duration
-    if (a.duration && b.duration) {
-      return a.duration - b.duration
+    if (aDuration && bDuration) {
+      return aDuration - bDuration
     }
     // Entry with duration comes before null/0
-    if (a.duration && !b.duration) {
+    if (aDuration && !bDuration) {
       return -1
     }
-    if (!a.duration && b.duration) {
+    if (!aDuration && bDuration) {
       return 1
     }
     // Both null/0: sort by createdAt (oldest first)
@@ -49,17 +62,26 @@ function sortEntries<T extends TimeEntry>(entries: T[]): T[] {
   })
 }
 
-function isBetterEntry<T extends TimeEntry>(current: T, existing: T): boolean {
-  if (!current.duration) return false
-  if (!existing.duration) return true
-  return current.duration < existing.duration
+function isBetterEntry<T extends TimeEntry>(
+  current: T,
+  existing: T,
+  durationOf: DurationOf
+): boolean {
+  const currentDuration = durationOf(current)
+  const existingDuration = durationOf(existing)
+  if (!currentDuration) return false
+  if (!existingDuration) return true
+  return currentDuration < existingDuration
 }
 
-function getBestByUser<T extends TimeEntry>(entries: T[]): T[] {
+function getBestByUser<T extends TimeEntry>(
+  entries: T[],
+  durationOf: DurationOf
+): T[] {
   const bestByUser = new Map<string, T>()
   for (const entry of entries) {
     const existing = bestByUser.get(entry.user ?? entry.id)
-    if (!existing || isBetterEntry(entry, existing)) {
+    if (!existing || isBetterEntry(entry, existing, durationOf)) {
       bestByUser.set(entry.user ?? entry.id, entry)
     }
   }
@@ -79,13 +101,17 @@ function getLatestByUser<T extends TimeEntry>(entries: T[]): T[] {
 
 function filterEntries<T extends TimeEntry>(
   entries: T[],
-  filterType: FilterType
+  filterType: FilterType,
+  durationOf: DurationOf
 ): T[] {
   let filtered = entries
 
   if (filterType === 'best') {
     filtered = [
-      ...getBestByUser(entries.filter(entry => entry.status === 'completed')),
+      ...getBestByUser(
+        entries.filter(entry => entry.status === 'completed'),
+        durationOf
+      ),
       ...entries.filter(entry => entry.status !== 'completed'),
     ]
   } else if (filterType === 'latest') {
@@ -95,22 +121,25 @@ function filterEntries<T extends TimeEntry>(
     ]
   }
 
-  return sortEntries(filtered)
+  return sortEntries(filtered, durationOf)
 }
 
 function getGap(
   i: number,
   entry: TimeEntry,
   compareEntry: TimeEntry | undefined,
-  leader?: TimeEntry
+  leader: TimeEntry | undefined,
+  durationOf: DurationOf
 ): LeaderboardEntryGap | undefined {
-  if (entry.status !== 'completed' || !entry.duration) return undefined
+  const duration = durationOf(entry)
+  if (entry.status !== 'completed' || !duration) return undefined
 
   // For leader gap type, calculate gap to the leader (first entry)
   if (leader) {
+    const leaderDuration = durationOf(leader)
     return {
       position: i,
-      leader: leader.duration ? entry.duration - leader.duration : undefined,
+      leader: leaderDuration ? duration - leaderDuration : undefined,
       previous: undefined,
     }
   }
@@ -119,7 +148,7 @@ function getGap(
   return {
     position: i,
     previous: compareEntry
-      ? entry.duration - (compareEntry.duration ?? 0)
+      ? duration - (durationOf(compareEntry) ?? 0)
       : undefined,
   }
 }
@@ -170,6 +199,7 @@ function TimeEntryListItem({
         item={match}
         gap={props.gap}
         gapType={props.gapType}
+        drivingTime={props.drivingTime}
         onClick={props.onClick}
         className={props.className}
         hideTrack
@@ -182,6 +212,7 @@ function TimeEntryListItem({
     <TimeEntryCard
       item={item}
       onClick={props.onClick}
+      drivingTime={props.drivingTime}
       hideTrack
       className='rounded-none px-4 py-3'
     />
@@ -209,22 +240,30 @@ export function TimeEntryList({
   const { tracks } = useData()
   const [gapType, setGapType] = useState<GapType>('interval')
   const [filterType, setFilterType] = useState<FilterType>(filter)
+  const [drivingTime, setDrivingTime] = useState(false)
   const { open, openMatch } = useTimeEntryInput()
 
-  const filteredEntries = filterEntries<ListEntry>(
-    [
-      ...entries,
-      ...matches
-        .filter(match => getWinnerDuration(match, match.winner) !== null)
-        .map(matchToEntry),
-    ],
-    filterType
+  const durationOf = drivingTime ? getDrivingDuration : totalDuration
+  const allEntries: ListEntry[] = [
+    ...entries,
+    ...matches
+      .filter(match => getWinnerDuration(match, match.winner) !== null)
+      .map(matchToEntry),
+  ]
+  const filteredEntries = filterEntries(
+    drivingTime
+      ? allEntries.filter(e => e.chugDurationMs !== null)
+      : allEntries,
+    filterType,
+    durationOf
   )
   const trackInfo = tracks?.find(t => t.id === track)
   const grouping =
-    trackInfo && hasMedalTimes(trackInfo) ? byMedal(trackInfo) : undefined
+    trackInfo && hasMedalTimes(trackInfo)
+      ? byMedal(trackInfo, durationOf)
+      : undefined
 
-  if (filteredEntries.length === 0) {
+  if (allEntries.length === 0) {
     return (
       <Empty className='border border-input text-sm text-muted-foreground'>
         <Button
@@ -241,7 +280,7 @@ export function TimeEntryList({
 
   return (
     <div className='flex flex-col gap-2'>
-      <div className='flex w-full justify-between'>
+      <div className='flex w-full flex-wrap items-center justify-between gap-2'>
         <ToggleGroup
           type='single'
           value={filterType}
@@ -262,6 +301,11 @@ export function TimeEntryList({
             Latest
           </ToggleGroupItem>
         </ToggleGroup>
+
+        <Label className='ml-auto'>
+          {loc.no.timeEntry.drivingTime}
+          <Switch checked={drivingTime} onCheckedChange={setDrivingTime} />
+        </Label>
 
         <ToggleGroup
           type='single'
@@ -296,8 +340,10 @@ export function TimeEntryList({
               i + 1,
               entry,
               gapType === 'interval' ? filteredEntries.at(i - 1) : undefined,
-              gapType === 'leader' ? filteredEntries.at(0) : undefined
+              gapType === 'leader' ? filteredEntries.at(0) : undefined,
+              durationOf
             ),
+            drivingTime,
             onClick: () => {
               if (!entry.match) open(entry)
               else if (!entry.match.tournament?.readOnly) openMatch(entry.match)
