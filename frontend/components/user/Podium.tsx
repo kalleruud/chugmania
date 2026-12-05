@@ -15,9 +15,9 @@ type PodiumProps = {
 } & ComponentProps<'ol'>
 
 const MEDAL_STYLES = [
-  'border-yellow-400/60 from-yellow-400/35 to-yellow-400/5 text-yellow-300',
-  'border-gray-300/50 from-gray-300/30 to-gray-300/5 text-gray-200',
-  'border-amber-600/60 from-amber-600/35 to-amber-600/5 text-amber-500',
+  'border-yellow-300 from-yellow-300/80 via-yellow-600/50 to-yellow-900/40 text-yellow-100 shadow-[0_0_24px_-4px] shadow-yellow-400/60',
+  'border-gray-200 from-gray-100/70 via-gray-400/40 to-gray-700/40 text-white shadow-[0_0_20px_-6px] shadow-gray-200/50',
+  'border-amber-500 from-amber-400/70 via-amber-700/50 to-amber-950/40 text-amber-200 shadow-[0_0_20px_-6px] shadow-amber-500/50',
 ]
 
 const SLOT_STYLES = [
@@ -45,31 +45,35 @@ function PodiumCard({
         to={`/users/${user.id}`}
         title={getUserFullName(user)}
         className={twMerge(
-          'relative flex h-full min-h-24 min-w-0 flex-col items-center justify-center overflow-hidden rounded-sm border bg-linear-to-b px-1 py-3 text-center transition-colors hover:brightness-125 sm:min-h-32 sm:px-3 sm:py-4',
+          'relative flex h-full min-h-24 min-w-0 flex-col items-center justify-center overflow-hidden rounded-sm border bg-linear-to-br px-1 py-3 text-center transition-colors hover:brightness-125 sm:min-h-32 sm:px-3 sm:py-4',
           medalStyle(rank)
         )}>
         <span
           aria-hidden
-          className='pointer-events-none absolute top-1/2 -left-4 -translate-y-1/2 font-kh-interface text-[10rem] leading-none font-black tabular-nums opacity-20 sm:-left-5 sm:text-[12rem]'>
+          className='pointer-events-none absolute top-1/2 -left-4 -translate-y-1/2 font-kh-interface text-[10rem] leading-none font-black tabular-nums opacity-25 sm:-left-5 sm:text-[12rem]'>
           {rank}
         </span>
+        <span
+          aria-hidden
+          className='pointer-events-none absolute inset-0 bg-linear-to-b from-white/30 via-white/5 via-40% to-transparent'
+        />
         <span className='sr-only'>{loc.no.podium.place(rank)}</span>
         <span
           className={twMerge(
-            'relative z-1 -mb-2.5 w-full font-northwell text-3xl leading-none wrap-anywhere text-primary normal-case sm:text-4xl',
+            'relative z-1 -mb-2.5 w-full font-northwell text-3xl leading-none wrap-anywhere text-primary normal-case drop-shadow-md sm:text-4xl',
             isWinner && 'text-4xl sm:text-5xl'
           )}>
           {user.firstName}
         </span>
         <span
           className={twMerge(
-            'relative w-full font-f1 text-xs leading-none font-bold wrap-anywhere text-foreground uppercase sm:text-sm',
+            'relative w-full font-f1 text-xs leading-none font-bold wrap-anywhere text-foreground uppercase drop-shadow-md sm:text-sm',
             isWinner && 'text-sm sm:text-base'
           )}>
           {user.lastName}
         </span>
         {detail && (
-          <span className='relative mt-1 font-kh-interface text-sm text-muted-foreground tabular-nums'>
+          <span className='relative mt-1 font-kh-interface text-sm text-foreground/80 tabular-nums drop-shadow-md'>
             {detail}
           </span>
         )}
