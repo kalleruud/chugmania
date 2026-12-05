@@ -48,12 +48,12 @@ export default function Home() {
       />
       <UsersContent
         className='rounded-sm border bg-background p-2'
-        limit={5}
+        limit={3}
         showLink
       />
       <ChugsContent
         className='rounded-sm border bg-background p-2'
-        limit={5}
+        limit={3}
         showLink
       />
     </div>

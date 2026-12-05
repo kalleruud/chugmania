@@ -36,12 +36,7 @@ export type UsersContentProps = {
 function UserRowList({
   users,
   rankings,
-  showPodium,
-}: Readonly<{
-  users: UserInfo[]
-  rankings: Ranking[]
-  showPodium?: boolean
-}>) {
+}: Readonly<{ users: UserInfo[]; rankings: Ranking[] }>) {
   if (users.length === 0) {
     return (
       <Empty className='border border-input text-sm text-muted-foreground'>
@@ -50,7 +45,7 @@ function UserRowList({
     )
   }
 
-  const podium = users.slice(0, showPodium ? 3 : 0).flatMap((user, index) => {
+  const podium = users.slice(0, 3).flatMap((user, index) => {
     const ranking = rankings.find(r => r.user === user.id)
     if (!ranking) return []
     return [
@@ -146,7 +141,7 @@ export function UsersContent({
         Icon={UsersIcon}
       />
 
-      <UserRowList users={users} rankings={rankings} showPodium={showLink} />
+      <UserRowList users={users} rankings={rankings} />
 
       {showLink && <SeeMoreLink to='/users' />}
 
