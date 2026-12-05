@@ -45,7 +45,7 @@ function PodiumCard({
         to={`/users/${user.id}`}
         title={getUserFullName(user)}
         className={twMerge(
-          'relative flex h-full min-h-24 min-w-0 flex-col items-center justify-center overflow-hidden rounded-sm border bg-linear-to-br px-1 py-3 text-center transition-colors hover:brightness-125 sm:min-h-32 sm:px-3 sm:py-4',
+          'group relative flex h-full min-h-24 min-w-0 flex-col items-center justify-center overflow-hidden rounded-sm border bg-linear-to-br px-1 py-3 text-center transition-transform duration-300 ease-out hover:-translate-y-1 sm:min-h-32 sm:px-3 sm:py-4',
           medalStyle(rank)
         )}>
         <span
@@ -55,25 +55,25 @@ function PodiumCard({
         </span>
         <span
           aria-hidden
-          className='pointer-events-none absolute inset-0 bg-linear-to-b from-white/30 via-white/5 via-40% to-transparent'
+          className='pointer-events-none absolute inset-0 bg-linear-to-b from-white/30 via-white/5 via-40% to-transparent opacity-80 transition-opacity duration-300 group-hover:opacity-100'
         />
         <span className='sr-only'>{loc.no.podium.place(rank)}</span>
         <span
           className={twMerge(
-            'relative z-1 -mb-2.5 w-full font-northwell text-3xl leading-none wrap-anywhere text-primary normal-case drop-shadow-md sm:text-4xl',
+            'relative z-1 -mb-2.5 w-full font-northwell text-3xl leading-none wrap-anywhere text-primary normal-case sm:text-4xl',
             isWinner && 'text-4xl sm:text-5xl'
           )}>
           {user.firstName}
         </span>
         <span
           className={twMerge(
-            'relative w-full font-f1 text-xs leading-none font-bold wrap-anywhere text-foreground uppercase drop-shadow-md sm:text-sm',
+            'relative w-full font-f1 text-xs leading-none font-bold wrap-anywhere text-foreground uppercase sm:text-sm',
             isWinner && 'text-sm sm:text-base'
           )}>
           {user.lastName}
         </span>
         {detail && (
-          <span className='relative mt-1 font-kh-interface text-sm text-foreground/80 tabular-nums drop-shadow-md'>
+          <span className='relative mt-1 font-kh-interface text-sm text-foreground/80 tabular-nums'>
             {detail}
           </span>
         )}
