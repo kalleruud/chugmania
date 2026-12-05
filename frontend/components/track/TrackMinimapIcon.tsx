@@ -1,8 +1,7 @@
 import { drawIcon, ICON_STYLE } from '@/lib/minimap'
-import type { Track } from '@common/models/track'
+import type { Track, TrackLevel } from '@common/models/track'
 import { useId, useMemo } from 'react'
 import { twMerge } from 'tailwind-merge'
-import type { TrackLevel } from '../../../backend/database/schema'
 import MinimapLine from './MinimapLine'
 
 const levelColors: Record<TrackLevel, string> = {

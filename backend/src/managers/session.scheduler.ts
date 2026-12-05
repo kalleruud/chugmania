@@ -1,7 +1,5 @@
 import type { SessionWithSignups } from '@common/models/session'
-import { and, asc, gt, isNull } from 'drizzle-orm'
-import db from '../../database/database'
-import { sessions } from '../../database/schema'
+import SessionSource from '../../database/sources/session.source'
 import { broadcast } from '../server'
 import SessionManager from './session.manager'
 
@@ -36,10 +34,7 @@ export default class SessionScheduler {
   private static async findNextSession(): Promise<SessionWithSignups | null> {
     const now = new Date()
 
-    const nextSessionRow = await db.query.sessions.findFirst({
-      where: and(gt(sessions.date, now), isNull(sessions.deletedAt)),
-      orderBy: asc(sessions.date),
-    })
+    const nextSessionRow = await SessionSource.findNextScheduled(now)
 
     if (!nextSessionRow) return null
     return SessionManager.getSession(nextSessionRow.id)

@@ -1,4 +1,4 @@
-import type { SessionResponse } from '@backend/database/schema'
+import type { SessionResponse } from '@common/models/session'
 import type { UserInfo } from '@common/models/user'
 import type { VariantProps } from 'class-variance-authority'
 import {

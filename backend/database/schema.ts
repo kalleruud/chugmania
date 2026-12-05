@@ -16,12 +16,17 @@ import { randomUUID } from 'node:crypto'
 import type { MatchStage } from '../../common/models/match'
 import type { RoutePointKind } from '../../common/models/minimap'
 import type {
+  SessionResponse,
+  SessionStatus,
+} from '../../common/models/session'
+import type {
   EliminationType,
   PreviewVisibility,
   Slot,
   TournamentStatus,
 } from '../../common/models/tournament'
-import type { Game, Platform } from '../../common/models/track'
+import type { Game, Platform, TrackLevel } from '../../common/models/track'
+import type { UserRole } from '../../common/models/user'
 
 const metadata = {
   id: text().primaryKey().$defaultFn(randomUUID),
@@ -34,11 +39,14 @@ const metadata = {
   deletedAt: integer('deleted_at', { mode: 'timestamp_ms' }),
 }
 
-export type UserRole = 'admin' | 'moderator' | 'user'
-export type SessionResponse = 'yes' | 'no' | 'maybe'
-export type SessionStatus = 'confirmed' | 'tentative' | 'cancelled'
+export type {
+  SessionResponse,
+  SessionStatus,
+} from '../../common/models/session'
+export type { UserRole } from '../../common/models/user'
 
 export type { MatchStage } from '../../common/models/match'
+export type { TrackLevel } from '../../common/models/track'
 
 export const users = sqliteTable('users', {
   ...metadata,
@@ -53,7 +61,6 @@ export const users = sqliteTable('users', {
     .$default(() => 'user'),
 })
 
-export type TrackLevel = 'white' | 'green' | 'blue' | 'red' | 'black' | 'custom'
 export const tracks = sqliteTable('tracks', {
   ...metadata,
   level: text().$type<TrackLevel>(),

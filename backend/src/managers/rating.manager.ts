@@ -1,9 +1,7 @@
 import type { Ranking } from '@common/models/ranking'
 import type { User } from '@common/models/user'
 import { RATING_CONSTANTS } from '@common/utils/constants'
-import { asc, desc, isNull } from 'drizzle-orm'
-import db from '../../database/database'
-import { sessions } from '../../database/schema'
+import SessionSource from '../../database/sources/session.source'
 import MatchManager from './match.manager'
 import {
   MatchRatingCalculator,
@@ -19,12 +17,7 @@ export default class RatingManager {
     const trackCalculator = new TrackRatingCalculator()
     matchCalculator.reset()
     trackCalculator.reset()
-    const rows = db
-      .select()
-      .from(sessions)
-      .where(isNull(sessions.deletedAt))
-      .orderBy(asc(sessions.date), desc(sessions.createdAt))
-      .all()
+    const rows = SessionSource.getRatingSessions()
     for (const session of rows) {
       matchCalculator.processMatches(MatchManager.getAllBySession(session.id))
       trackCalculator.processTimeEntries(

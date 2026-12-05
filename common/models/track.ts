@@ -4,7 +4,36 @@ import type { TrackMetadata } from './minimap'
 
 export type Game = 'next' | 'turbo'
 export type Platform = 'pc' | 'ps4' | 'xb1'
-export type TrackRow = typeof tracks.$inferSelect
+export const trackFields = [
+  'id',
+  'createdAt',
+  'updatedAt',
+  'deletedAt',
+  'level',
+  'mapType',
+  'game',
+  'platform',
+  'uid',
+  'mapId',
+  'exchangeId',
+  'name',
+  'nickname',
+  'author',
+  'authorId',
+  'environment',
+  'authorMedalMs',
+  'goldMedalMs',
+  'silverMedalMs',
+  'bronzeMedalMs',
+  'isLaps',
+  'totalLaps',
+  'checkpointsPerLap',
+] satisfies (keyof typeof tracks.$inferSelect)[]
+
+export type TrackRow = Pick<
+  typeof tracks.$inferSelect,
+  (typeof trackFields)[number]
+>
 export type Track = TrackRow & { metadata: TrackMetadata | null }
 export type CreateTrack = typeof tracks.$inferInsert
 
@@ -113,3 +142,5 @@ export function trackLinks(track: TrackLinkFields): TrackLinks | undefined {
 export function sanitizeTrackName(name: string): string {
   return /^\d{1,2}$/.test(name) ? name.padStart(3, '0') : name
 }
+
+export type TrackLevel = 'white' | 'green' | 'blue' | 'red' | 'black' | 'custom'

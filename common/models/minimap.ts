@@ -1,14 +1,19 @@
+import type { trackRoutePoints } from '../../backend/database/schema'
 import { isRecord } from '../utils/utils'
 
 export type RoutePointKind = 'start' | 'checkpoint' | 'lap' | 'finish' | 'point'
 
-export type RoutePoint = {
-  x: number
-  y: number
-  z: number
-  distanceM: number
-  kind: RoutePointKind
-}
+export const routePointFields = [
+  'x',
+  'y',
+  'z',
+  'distanceM',
+  'kind',
+] satisfies (keyof typeof trackRoutePoints.$inferSelect)[]
+export type RoutePoint = Pick<
+  typeof trackRoutePoints.$inferSelect,
+  (typeof routePointFields)[number]
+>
 
 export type TrackMetadata = {
   lengthM: number

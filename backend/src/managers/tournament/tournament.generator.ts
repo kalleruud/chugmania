@@ -1,4 +1,5 @@
 import loc from '@common/locale/locales'
+import type { MatchStage } from '@common/models/match'
 import type {
   Participant,
   Slot,
@@ -9,7 +10,6 @@ import type {
 } from '@common/models/tournament'
 import { upperStage, validateConfiguration } from '@common/utils/tournament'
 import { createHash } from 'node:crypto'
-import type { MatchStage } from '../../../database/schema'
 import { seedingOrder } from './tournament'
 
 type GenerationInput = Pick<TournamentState, 'id' | 'config'>

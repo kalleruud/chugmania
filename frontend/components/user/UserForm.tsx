@@ -1,11 +1,10 @@
 import { useAuth } from '@/contexts/AuthContext'
 import { useConnection } from '@/contexts/ConnectionContext'
 import loc from '@common/locale/locales'
-import { type UserInfo } from '@common/models/user'
+import type { UserInfo, UserRole } from '@common/models/user'
 import { useState, type ComponentProps, type SubmitEvent } from 'react'
 import { toast } from 'sonner'
 import { twMerge } from 'tailwind-merge'
-import type { UserRole } from '../../../backend/database/schema'
 import { CalendarField, Field, SelectField } from '../FormFields'
 import { Label } from '../ui/label'
 

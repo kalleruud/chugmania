@@ -1,6 +1,10 @@
 import loc from '@common/locale/locales'
 import { isDatePollOpen, type SessionWithSignups } from '@common/models/session'
-import { getTrackName, type TrackRow } from '@common/models/track'
+import {
+  getTrackName,
+  type TrackLevel,
+  type TrackRow,
+} from '@common/models/track'
 import { getUserFullName, type User } from '@common/models/user'
 import {
   formatDateWithYear,
@@ -11,7 +15,6 @@ import {
 import { formatTime } from '@common/utils/time'
 import { tryCatchAsync } from '@common/utils/try-catch'
 import { createHash } from 'node:crypto'
-import type { TrackLevel } from '../../database/schema'
 import TimeEntrySource from '../../database/sources/timeEntry.source'
 import TrackSource from '../../database/sources/track.source'
 import UserSource from '../../database/sources/user.source'

@@ -1,16 +1,41 @@
-import type {
-  SessionResponse,
-  sessionSignups,
-  sessions,
-} from '../../backend/database/schema'
+import type { sessionSignups, sessions } from '../../backend/database/schema'
 import { isRecord } from '../utils/utils'
 import { type UserInfo } from './user'
 
-export type Session = typeof sessions.$inferSelect
+export const sessionFields = [
+  'id',
+  'createdAt',
+  'updatedAt',
+  'deletedAt',
+  'name',
+  'description',
+  'date',
+  'location',
+  'status',
+  'dateOptions',
+  'dateVotingClosed',
+] satisfies (keyof typeof sessions.$inferSelect)[]
+
+export type Session = Pick<
+  typeof sessions.$inferSelect,
+  (typeof sessionFields)[number]
+>
 export type CreateSession = typeof sessions.$inferInsert
 
 export type CreateSessionSignup = typeof sessionSignups.$inferInsert
-export type SessionSignup = Omit<typeof sessionSignups.$inferSelect, 'user'> & {
+export const sessionSignupFields = [
+  'id',
+  'createdAt',
+  'updatedAt',
+  'deletedAt',
+  'response',
+  'session',
+] satisfies (keyof typeof sessionSignups.$inferSelect)[]
+
+export type SessionSignup = Pick<
+  typeof sessionSignups.$inferSelect,
+  (typeof sessionSignupFields)[number]
+> & {
   user: UserInfo
 }
 
@@ -135,3 +160,7 @@ export function isDeleteSessionRequest(
   if (!isRecord(data)) return false
   return data.type === 'DeleteSessionRequest' && typeof data.id === 'string'
 }
+
+export type SessionStatus = 'confirmed' | 'tentative' | 'cancelled'
+
+export type SessionResponse = 'yes' | 'no' | 'maybe'

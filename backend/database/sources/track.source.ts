@@ -1,9 +1,11 @@
 import {
   sanitizeTrackName,
+  trackFields,
   type Game,
   type TrackRow,
 } from '@common/models/track'
 import { tryCatchAsync } from '@common/utils/try-catch'
+import { pickFields } from '@common/utils/utils'
 import { and, asc, eq, isNull, ne } from 'drizzle-orm'
 import db from '../database'
 import { timeEntries, tracks } from '../schema'
@@ -13,6 +15,8 @@ function withSanitizedName<T extends { name?: string }>(track: T): T {
     ? track
     : { ...track, name: sanitizeTrackName(track.name) }
 }
+
+const columns = pickFields(tracks, trackFields)
 
 export default class TrackSource {
   static readonly table = tracks
@@ -24,7 +28,7 @@ export default class TrackSource {
         .insert(TrackSource.table)
         .values(rows)
         .onConflictDoUpdate({ target: TrackSource.table.id, set: d })
-        .returning()
+        .returning(columns)
     )
 
     return (await Promise.all(tasks)).flat()
@@ -56,18 +60,18 @@ export default class TrackSource {
   }
 
   static async getAll(): Promise<TrackRow[]> {
-    return await db.select().from(tracks).orderBy(asc(tracks.name))
+    return await db.select(columns).from(tracks).orderBy(asc(tracks.name))
   }
   static getActiveById(id: string): TrackRow | undefined {
     return db
-      .select()
+      .select(columns)
       .from(tracks)
       .where(and(eq(tracks.id, id), isNull(tracks.deletedAt)))
       .get()
   }
   static findByUid(game: Game, uid: string, includeDeleted = false) {
     return db
-      .select()
+      .select(columns)
       .from(tracks)
       .where(
         and(
@@ -80,7 +84,7 @@ export default class TrackSource {
   }
   static findUnlinkedByName(game: Game, name: string) {
     return db
-      .select()
+      .select(columns)
       .from(tracks)
       .where(
         and(
@@ -94,14 +98,18 @@ export default class TrackSource {
       .get()
   }
   static create(track: typeof tracks.$inferInsert) {
-    return db.insert(tracks).values(withSanitizedName(track)).returning().get()
+    return db
+      .insert(tracks)
+      .values(withSanitizedName(track))
+      .returning(columns)
+      .get()
   }
   static update(id: string, updates: Partial<typeof tracks.$inferInsert>) {
     return db
       .update(tracks)
       .set(withSanitizedName(updates))
       .where(eq(tracks.id, id))
-      .returning()
+      .returning(columns)
       .get()
   }
 }

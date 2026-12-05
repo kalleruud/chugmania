@@ -10,7 +10,22 @@ export type UpdateUser = Partial<
   id: User['id']
   newPassword?: string
 }
-export type UserInfo = Omit<User, 'passwordHash'> & { passwordHash: undefined }
+export const userFields = [
+  'id',
+  'createdAt',
+  'updatedAt',
+  'deletedAt',
+  'email',
+  'firstName',
+  'lastName',
+  'shortName',
+  'role',
+] satisfies (keyof typeof users.$inferSelect)[]
+
+export type UserInfo = Pick<
+  typeof users.$inferSelect,
+  (typeof userFields)[number]
+> & { passwordHash: undefined }
 
 export type LoginResponse = SuccessResponse & SocketData
 
@@ -41,3 +56,5 @@ export function getUserFullName(
 ) {
   return [user.firstName, user.lastName].filter(Boolean).join(' ').trim()
 }
+
+export type UserRole = 'admin' | 'moderator' | 'user'

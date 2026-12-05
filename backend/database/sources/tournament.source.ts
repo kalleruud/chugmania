@@ -1,11 +1,12 @@
-import { isMatchStage, type Match } from '@common/models/match'
-import { type TimeEntry } from '@common/models/timeEntry'
+import { isMatchStage, matchFields, type Match } from '@common/models/match'
+import { timeEntryFields, type TimeEntry } from '@common/models/timeEntry'
 import {
   type Slot,
   type TournamentConfig,
   type TournamentFixture,
   type TournamentState,
 } from '@common/models/tournament'
+import { pickFields } from '@common/utils/utils'
 import {
   and,
   asc,
@@ -226,7 +227,7 @@ export default class TournamentSource {
   ): TournamentState['tieBreakers'] {
     if (!row.tieBreakerTrack) return []
     return db
-      .select()
+      .select(pickFields(timeEntries, timeEntryFields))
       .from(timeEntries)
       .where(
         and(
@@ -260,7 +261,10 @@ export default class TournamentSource {
       ])
     )
     return db
-      .select({ fixture: tournamentMatches, match: matches })
+      .select({
+        fixture: tournamentMatches,
+        match: pickFields(matches, matchFields),
+      })
       .from(tournamentMatches)
       .innerJoin(matches, eq(tournamentMatches.matchId, matches.id))
       .where(

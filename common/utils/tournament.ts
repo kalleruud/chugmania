@@ -1,6 +1,5 @@
-import type { MatchStage } from '../../backend/database/schema'
+import type { Match, MatchStage } from '@common/models/match'
 import loc from '../locale/locales'
-import type { Match } from '../models/match'
 import type { EliminationType, TournamentConfig } from '../models/tournament'
 
 export function validateConfiguration(

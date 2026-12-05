@@ -2,15 +2,11 @@ import type { ChugMode } from '@common/models/chugTime'
 import type { EntryStatus } from '@common/models/entry'
 import type { ExportCsvRequest } from '@common/models/importCsv'
 import { MATCH_STAGE_CODES, type MatchStage } from '@common/models/match'
+import type { SessionResponse, SessionStatus } from '@common/models/session'
 import type { GapType } from '@common/models/timeEntry'
-import type { Game } from '@common/models/track'
+import type { Game, TrackLevel } from '@common/models/track'
+import type { UserRole } from '@common/models/user'
 import { getRandomItem } from '@common/utils/utils'
-import type {
-  SessionResponse,
-  SessionStatus,
-  TrackLevel,
-  UserRole,
-} from '../../backend/database/schema'
 
 export type Localization = typeof no
 export type Locale = 'no'

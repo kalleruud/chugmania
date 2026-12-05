@@ -1,8 +1,6 @@
 import type { ChugTime, ChugTimes } from '@common/models/chugTime'
 import type { EntryStatus } from '@common/models/entry'
-import { isNull } from 'drizzle-orm'
-import db from '../../database/database'
-import { sessions } from '../../database/schema'
+import SessionSource from '../../database/sources/session.source'
 import { broadcast } from '../server'
 import MatchManager from './match.manager'
 import TimeEntryManager from './timeEntry.manager'
@@ -79,11 +77,7 @@ export default class ChugTimeManager {
   }
 
   private static getSessionDates(): Map<string, number> {
-    const rows = db
-      .select({ id: sessions.id, date: sessions.date })
-      .from(sessions)
-      .where(isNull(sessions.deletedAt))
-      .all()
+    const rows = SessionSource.getActiveDates()
     return new Map(rows.map(row => [row.id, row.date?.getTime() ?? 0]))
   }
 

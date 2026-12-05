@@ -31,7 +31,31 @@ export function isMatchStage(value: unknown): value is MatchStage {
   )
 }
 
-export type Match = typeof matches.$inferSelect & {
+export const matchFields = [
+  'id',
+  'createdAt',
+  'updatedAt',
+  'deletedAt',
+  'webhookCapture',
+  'user1DurationMs',
+  'user2DurationMs',
+  'user1ChugDurationMs',
+  'user2ChugDurationMs',
+  'user1',
+  'user2',
+  'track',
+  'session',
+  'winner',
+  'duration',
+  'stage',
+  'comment',
+  'status',
+] satisfies (keyof typeof matches.$inferSelect)[]
+
+export type Match = Pick<
+  typeof matches.$inferSelect,
+  (typeof matchFields)[number]
+> & {
   tournament?: {
     id: string
     groupId: string | null

@@ -4,14 +4,16 @@ import type { EventReq, EventRes } from '@common/models/socket.io'
 import {
   isDeleteUserRequest,
   isEditUserRequest,
+  userFields,
+  type CreateUser,
   type LoginResponse,
   type User,
   type UserInfo,
 } from '@common/models/user'
 import { tryCatchAsync } from '@common/utils/try-catch'
-import { eq, isNull } from 'drizzle-orm'
-import db, { database } from '../../database/database'
-import { users } from '../../database/schema'
+import { pickFields } from '@common/utils/utils'
+import TransactionSource from '../../database/sources/transaction.source'
+import UserSource from '../../database/sources/user.source'
 import { broadcast, type TypedSocket } from '../server'
 import AuthManager from './auth.manager'
 import ChugTimeManager from './chugtime.manager'
@@ -26,12 +28,10 @@ export const DEV_ADMIN = {
 }
 
 export default class UserManager {
-  static readonly table = users
-
   static async ensureDevAdmin(): Promise<void> {
     if (await UserManager.userExists(DEV_ADMIN.email)) return
 
-    await db.insert(users).values({
+    await UserSource.create({
       email: DEV_ADMIN.email,
       firstName: 'Dev',
       lastName: 'Admin',
@@ -47,7 +47,7 @@ export default class UserManager {
 
   static async getUser(email: string) {
     const { data: user, error } = await tryCatchAsync(
-      db.query.users.findFirst({ where: eq(users.email, email) })
+      UserSource.findByEmail(email)
     )
 
     if (error) throw error
@@ -57,14 +57,14 @@ export default class UserManager {
   }
 
   static async getUserById(id: User['id']) {
-    const user = await db.query.users.findFirst({ where: eq(users.id, id) })
+    const user = await UserSource.findById(id)
     if (!user) throw new Error(loc.no.error.messages.not_in_db(id))
     return user
   }
 
   static async updateUser(
     id: User['id'],
-    updates: Partial<typeof UserManager.table.$inferInsert>
+    updates: Partial<CreateUser>
   ): Promise<User> {
     const entries = Object.entries({
       ...updates,
@@ -77,11 +77,7 @@ export default class UserManager {
       throw new Error(loc.no.error.messages.missing_data)
     }
 
-    const data = await db
-      .update(users)
-      .set(Object.fromEntries(entries))
-      .where(eq(users.id, id))
-      .returning()
+    const data = await UserSource.update(id, Object.fromEntries(entries))
 
     const user = data[0]
     broadcast('all_users', await UserManager.getAllUsers())
@@ -89,18 +85,15 @@ export default class UserManager {
   }
 
   static toUserInfo(user: User) {
-    const userInfo: UserInfo = { ...user, passwordHash: undefined }
+    const userInfo: UserInfo = {
+      ...pickFields(user, userFields),
+      passwordHash: undefined,
+    }
     return { passwordHash: user.passwordHash, userInfo }
   }
 
   static async adminExists(): Promise<boolean> {
-    const { data, error } = await tryCatchAsync(
-      db
-        .select({ id: users.id })
-        .from(users)
-        .where(eq(users.role, 'admin'))
-        .limit(1)
-    )
+    const { data, error } = await tryCatchAsync(UserSource.findAdminId())
 
     if (error) {
       console.warn(new Date().toISOString(), error.message)
@@ -111,9 +104,7 @@ export default class UserManager {
   }
 
   static async userExists(email: string): Promise<boolean> {
-    const { data, error } = await tryCatchAsync(
-      db.query.users.findFirst({ where: eq(users.email, email) })
-    )
+    const { data, error } = await tryCatchAsync(UserSource.findByEmail(email))
 
     if (error) {
       console.warn(new Date().toISOString(), error.message)
@@ -150,7 +141,7 @@ export default class UserManager {
       throw new Error(loc.no.error.messages.incorrect_password)
     }
 
-    const updates: Partial<typeof users.$inferInsert> = {
+    const updates: Partial<CreateUser> = {
       email: request.email,
       firstName: request.firstName,
       lastName: request.lastName,
@@ -219,13 +210,10 @@ export default class UserManager {
     await AuthManager.checkAuth(socket, ['admin'])
 
     const deletedUser = await UserManager.getUserById(request.id)
-    database.transaction(() => {
-      db.update(users)
-        .set({ deletedAt: new Date() })
-        .where(eq(users.id, request.id))
-        .run()
+    TransactionSource.run(() => {
+      UserSource.softDelete(request.id)
       TimeEntryManager.deleteTimeEntriesForUser(request.id)
-    })()
+    })
 
     console.info(
       new Date().toISOString(),
@@ -267,18 +255,15 @@ export default class UserManager {
 
     const passwordHash = await AuthManager.hash(request.password)
 
-    const newUser = await db
-      .insert(users)
-      .values({
-        email: request.email,
-        firstName: request.firstName,
-        lastName: request.lastName,
-        shortName: request.shortName,
-        createdAt: request.createdAt ? new Date(request.createdAt) : undefined,
-        passwordHash,
-        role,
-      })
-      .returning()
+    const newUser = await UserSource.create({
+      email: request.email,
+      firstName: request.firstName,
+      lastName: request.lastName,
+      shortName: request.shortName,
+      createdAt: request.createdAt ? new Date(request.createdAt) : undefined,
+      passwordHash,
+      role,
+    })
 
     const createdUser = newUser.at(0)
     if (!createdUser) throw new Error(loc.no.error.messages.db_failed)
@@ -297,7 +282,7 @@ export default class UserManager {
   }
 
   static async getAllUsers(): Promise<UserInfo[]> {
-    const data = await db.select().from(users).where(isNull(users.deletedAt))
+    const data = await UserSource.getActiveUsers()
     if (data.length === 0) {
       throw new Error(loc.no.error.messages.not_in_db(loc.no.users.title))
     }

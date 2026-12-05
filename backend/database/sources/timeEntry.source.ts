@@ -1,18 +1,13 @@
 import type { Session } from '@common/models/session'
 import type { CreateTimeEntry, TimeEntry } from '@common/models/timeEntry'
+import { timeEntryFields } from '@common/models/timeEntry'
 import type { User } from '@common/models/user'
-import {
-  and,
-  asc,
-  countDistinct,
-  eq,
-  getTableColumns,
-  gt,
-  isNull,
-  sql,
-} from 'drizzle-orm'
+import { pickFields } from '@common/utils/utils'
+import { and, asc, countDistinct, eq, gt, isNull, sql } from 'drizzle-orm'
 import db from '../database'
 import { timeEntries, users } from '../schema'
+
+const columns = pickFields(timeEntries, timeEntryFields)
 
 export default class TimeEntrySource {
   static readonly table = timeEntries
@@ -73,7 +68,7 @@ export default class TimeEntrySource {
       .as('latest_best')
 
     return db
-      .select({ ...getTableColumns(timeEntries) })
+      .select(columns)
       .from(timeEntries)
       .innerJoin(
         latestBestPerUser,
@@ -95,7 +90,7 @@ export default class TimeEntrySource {
 
   static getAllBySession(session: string): TimeEntry[] {
     return db
-      .select()
+      .select(columns)
       .from(timeEntries)
       .where(
         and(eq(timeEntries.session, session), isNull(timeEntries.deletedAt))
@@ -104,7 +99,11 @@ export default class TimeEntrySource {
   }
 
   static findById(id: string): TimeEntry | undefined {
-    return db.select().from(timeEntries).where(eq(timeEntries.id, id)).get()
+    return db
+      .select(columns)
+      .from(timeEntries)
+      .where(eq(timeEntries.id, id))
+      .get()
   }
 
   static create(entry: CreateTimeEntry): void {
@@ -124,7 +123,7 @@ export default class TimeEntrySource {
 
   static async getAll(): Promise<TimeEntry[]> {
     return await db
-      .select()
+      .select(columns)
       .from(timeEntries)
       .where(isNull(timeEntries.deletedAt))
       .orderBy(
@@ -173,7 +172,7 @@ export default class TimeEntrySource {
 
   static findByCapture(capture: string) {
     return db
-      .select()
+      .select(columns)
       .from(timeEntries)
       .where(eq(timeEntries.webhookCapture, capture))
       .get()

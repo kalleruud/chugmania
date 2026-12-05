@@ -13,9 +13,6 @@ import {
 } from '@common/models/session'
 import type { EventReq, EventRes } from '@common/models/socket.io'
 import { isPast } from '@common/utils/date'
-import { and, asc, desc, eq, isNull } from 'drizzle-orm'
-import db from '../../database/database'
-import { sessions, sessionSignups, users } from '../../database/schema'
 import SessionSource from '../../database/sources/session.source'
 import TransactionSource from '../../database/sources/transaction.source'
 import { broadcast, type TypedSocket } from '../server'
@@ -47,11 +44,7 @@ export default class SessionManager {
   }
 
   public static async getAllSessions(): Promise<SessionWithSignups[]> {
-    const sessionRows = await db
-      .select()
-      .from(sessions)
-      .where(isNull(sessions.deletedAt))
-      .orderBy(desc(sessions.date), asc(sessions.createdAt))
+    const sessionRows = await SessionSource.getActiveSessions()
 
     if (sessionRows.length === 0) {
       console.debug(
@@ -73,9 +66,7 @@ export default class SessionManager {
   public static async getSession(
     id: string
   ): Promise<SessionWithSignups | null> {
-    const session = await db.query.sessions.findFirst({
-      where: and(eq(sessions.id, id), isNull(sessions.deletedAt)),
-    })
+    const session = SessionSource.getActiveById(id)
 
     if (!session || session.deletedAt) {
       console.warn(
@@ -102,26 +93,7 @@ export default class SessionManager {
   public static async getSessionSignups(
     sessionId: string
   ): Promise<SessionSignup[]> {
-    const signupRows = await db
-      .select({
-        id: sessionSignups.id,
-        createdAt: sessionSignups.createdAt,
-        updatedAt: sessionSignups.updatedAt,
-        deletedAt: sessionSignups.deletedAt,
-        response: sessionSignups.response,
-        session: sessionSignups.session,
-        user: users,
-      })
-      .from(sessionSignups)
-      .innerJoin(users, eq(sessionSignups.user, users.id))
-      .where(
-        and(
-          eq(sessionSignups.session, sessionId),
-          isNull(users.deletedAt),
-          isNull(sessionSignups.deletedAt)
-        )
-      )
-      .orderBy(asc(sessionSignups.createdAt))
+    const signupRows = await SessionSource.getActiveSignups(sessionId)
 
     if (signupRows.length === 0) {
       return []
@@ -150,7 +122,7 @@ export default class SessionManager {
       throw new Error(loc.no.session.datePoll.invalidPoll)
     }
 
-    await db.insert(sessions).values({
+    SessionSource.create({
       id: request.id,
       name: request.name,
       description: request.description,
@@ -221,7 +193,10 @@ export default class SessionManager {
       })
 
       if (!updated) throw new Error('Update failed')
-      if (request.deletedAt) TournamentManager.remove(session.id)
+      if (request.deletedAt) {
+        TournamentManager.remove(session.id)
+        SessionSource.deleteSignups(session.id)
+      }
       if (opensPoll) SessionSource.resetPoll(session.id)
       if (chosenDate !== null && next.dateOptions?.includes(chosenDate))
         SessionSource.applyDateVotes(session.id, chosenDate)
@@ -392,12 +367,6 @@ export default class SessionManager {
       type: 'EditSessionRequest',
       deletedAt: new Date(),
     })
-
-    // Soft-delete all signups for this session
-    await db
-      .update(sessionSignups)
-      .set({ deletedAt: new Date() })
-      .where(eq(sessionSignups.session, request.id))
 
     console.info(
       new Date().toISOString(),
