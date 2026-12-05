@@ -2,117 +2,70 @@ import { useData } from '@/contexts/DataContext'
 import loc from '@common/locale/locales'
 import {
   ACHIEVEMENT_GROUPS,
-  ENTRY_THRESHOLDS,
+  EMPTY_STATS,
+  getAchievementProgress,
   STANDALONE_ACHIEVEMENTS,
   type AchievementGroup,
+  type AchievementProgress,
   type AchievementType,
 } from '@common/models/achievement'
 import type { UserInfo } from '@common/models/user'
-import type { ComponentProps, ReactNode } from 'react'
+import type { ComponentProps } from 'react'
 import { twMerge } from 'tailwind-merge'
-import RelativeDate from '../RelativeDate'
 import { Progress } from '../ui/progress'
 import { Spinner } from '../ui/spinner'
+import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip'
 import AchievementIcon from './AchievementIcon'
 
-type UserAchievementsProps = {
-  user: UserInfo['id']
-} & ComponentProps<'section'>
+const GROUPS: AchievementGroup[] = ['cmwc', 'tracks', 'entries']
 
-type AchievementCardProps = {
+type AchievementTileProps = {
   type: AchievementType
-  earnedAt: number | undefined
-  label?: string
-  children?: ReactNode
+  unlocked: boolean
+  progress?: AchievementProgress
 }
 
-function AchievementCard({
+function AchievementTile({
   type,
-  earnedAt,
-  label,
-  children,
-}: Readonly<AchievementCardProps>) {
+  unlocked,
+  progress,
+}: Readonly<AchievementTileProps>) {
   return (
-    <div className='flex items-center gap-3 rounded-sm border bg-background p-2'>
-      <AchievementIcon type={type} locked={earnedAt === undefined} />
-      <div className='flex min-w-0 flex-1 flex-col gap-1'>
-        {label && (
-          <span className='truncate text-xs text-muted-foreground uppercase'>
-            {label}
-          </span>
-        )}
-        <span className='truncate font-f1 text-sm font-bold uppercase'>
-          {loc.no.achievement.names[type]}
-        </span>
-        <span className='text-xs text-muted-foreground'>
-          {loc.no.achievement.descriptions[type]}
-        </span>
-        {children}
-        <span className='truncate text-xs text-muted-foreground'>
-          {earnedAt === undefined ? (
-            loc.no.achievement.locked
-          ) : (
-            <>
-              {loc.no.achievement.since}{' '}
-              <RelativeDate date={new Date(earnedAt)} />
-            </>
-          )}
-        </span>
-      </div>
+    <div
+      className={twMerge(
+        'flex flex-col items-center gap-1 text-center',
+        !unlocked && 'opacity-40'
+      )}>
+      <AchievementIcon type={type} className='size-16' />
+      <span className='font-f1 text-sm font-bold uppercase'>
+        {loc.no.achievement.names[type]}
+      </span>
+      <span className='text-xs text-muted-foreground'>
+        {loc.no.achievement.descriptions[type]}
+      </span>
+      {progress && (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <div className='w-full max-w-28 cursor-default py-1'>
+              <Progress
+                value={(progress.value / Math.max(progress.target, 1)) * 100}
+                aria-valuetext={`${progress.value}/${progress.target}`}
+                className='h-1.5'
+              />
+            </div>
+          </TooltipTrigger>
+          <TooltipContent>
+            {progress.value}/{progress.target}
+          </TooltipContent>
+        </Tooltip>
+      )}
     </div>
   )
 }
 
-function entryProgress(type: AchievementType, entries: number) {
-  const index = ENTRY_THRESHOLDS.findIndex(t => t.type === type)
-  const start = ENTRY_THRESHOLDS[index - 1]?.threshold ?? 0
-  const end = ENTRY_THRESHOLDS[index]?.threshold ?? 0
-  return Math.min(100, Math.max(0, ((entries - start) / (end - start)) * 100))
-}
-
-type GroupCardProps = {
-  group: AchievementGroup
-  earned: Map<AchievementType, number>
-  entries: number
-}
-
-function GroupCard({ group, earned, entries }: Readonly<GroupCardProps>) {
-  const levels = ACHIEVEMENT_GROUPS[group]
-  const highest = levels.findLastIndex(type => earned.has(type))
-  const shown = levels[Math.max(highest, 0)]
-  const next = ENTRY_THRESHOLDS.find(t => t.threshold > entries)
-  const count =
-    group === 'entries'
-      ? `${entries}${next ? `/${next.threshold}` : ''}`
-      : `${levels.filter(type => earned.has(type)).length}/${levels.length}`
-
-  return (
-    <AchievementCard
-      type={shown}
-      earnedAt={earned.get(shown)}
-      label={loc.no.achievement.groups[group]}>
-      <div className='flex items-center gap-2'>
-        <div className='flex flex-1 gap-1'>
-          {levels.map(type => (
-            <Progress
-              key={type}
-              aria-label={loc.no.achievement.names[type]}
-              value={
-                group === 'entries'
-                  ? entryProgress(type, entries)
-                  : Number(earned.has(type)) * 100
-              }
-              className='h-1.5'
-            />
-          ))}
-        </div>
-        <span className='shrink-0 font-kh-interface text-xs text-muted-foreground tabular-nums'>
-          {count}
-        </span>
-      </div>
-    </AchievementCard>
-  )
-}
+type UserAchievementsProps = {
+  user: UserInfo['id']
+} & ComponentProps<'section'>
 
 export default function UserAchievements({
   user,
@@ -123,29 +76,36 @@ export default function UserAchievements({
 
   if (isLoadingData) return <Spinner className='size-4' />
 
-  const earned = new Map(
-    achievements.earned
-      .filter(a => a.user === user)
-      .map(a => [a.type, a.earnedAt])
+  const held = new Set(
+    achievements.earned.filter(a => a.user === user).map(a => a.type)
   )
-  const titles = STANDALONE_ACHIEVEMENTS.filter(type => earned.has(type))
-  const groups: AchievementGroup[] = ['cmwc', 'tracks', 'entries']
+  const stats = achievements.stats[user] ?? EMPTY_STATS
+  const progressOf = (type: AchievementType) =>
+    getAchievementProgress(type, stats, achievements.eligibleTracks)
+
+  const groupTile = (group: AchievementGroup) => {
+    const levels = ACHIEVEMENT_GROUPS[group]
+    const reached = levels.findLastIndex(type => held.has(type))
+    const shown = levels[Math.max(reached, 0)]
+    const next = reached < 0 ? shown : (levels[reached + 1] ?? shown)
+    return (
+      <AchievementTile
+        key={group}
+        type={shown}
+        unlocked={reached >= 0}
+        progress={progressOf(next)}
+      />
+    )
+  }
 
   return (
-    <section className={twMerge('flex flex-col gap-2', className)} {...props}>
+    <section className={twMerge('flex flex-col gap-4', className)} {...props}>
       <h3>{loc.no.achievement.title}</h3>
-      <div className='grid grid-cols-1 gap-2 sm:grid-cols-2'>
-        {titles.map(type => (
-          <AchievementCard key={type} type={type} earnedAt={earned.get(type)} />
+      <div className='grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3'>
+        {STANDALONE_ACHIEVEMENTS.map(type => (
+          <AchievementTile key={type} type={type} unlocked={held.has(type)} />
         ))}
-        {groups.map(group => (
-          <GroupCard
-            key={group}
-            group={group}
-            earned={earned}
-            entries={achievements.entryCounts[user] ?? 0}
-          />
-        ))}
+        {GROUPS.map(groupTile)}
       </div>
     </section>
   )

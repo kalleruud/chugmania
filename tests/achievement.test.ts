@@ -21,11 +21,11 @@ import { assertResponse, createTracks, createUser, login } from './utils'
 
 const broadcastMock = broadcast as ReturnType<typeof mock>
 
-async function fetchAchievements(user: string) {
-  const snapshot = await AchievementManager.getAchievements()
+function fetchAchievements(user: string) {
+  const snapshot = AchievementManager.getAchievements()
   return {
     held: snapshot.earned.filter(a => a.user === user).map(a => a.type),
-    entries: snapshot.entryCounts[user] ?? 0,
+    entries: snapshot.stats[user]?.results ?? 0,
   }
 }
 
@@ -141,7 +141,7 @@ describe('Achievements', () => {
         Array.from({ length: 18 }, () => 60000)
       )
       await postLap(socket, user.id, track.id, null)
-      expect(await fetchAchievements(user.id)).toEqual({
+      expect(fetchAchievements(user.id)).toEqual({
         held: ['noob'],
         entries: 18,
       })
@@ -158,7 +158,7 @@ describe('Achievements', () => {
           name: 'ach-entries',
         }),
       ])
-      const { held, entries } = await fetchAchievements(user.id)
+      const { held, entries } = fetchAchievements(user.id)
       expect(entries).toBe(20)
       expect(held.toSorted()).toEqual(['chugger', 'noob'])
     }
@@ -183,11 +183,11 @@ describe('Achievements', () => {
           winner: winner.id,
         }).then(assertResponse)
 
-      expect(await fetchAchievements(winner.id)).toEqual({
+      expect(fetchAchievements(winner.id)).toEqual({
         held: [],
         entries: 5,
       })
-      expect((await fetchAchievements(loser.id)).held).toEqual(['lance_stroll'])
+      expect(fetchAchievements(loser.id).held).toEqual(['lance_stroll'])
     }
   )
 
@@ -231,8 +231,8 @@ describe('Achievements', () => {
       .run()
     await postLap(admin, finisher.id, track.id, 60000)
 
-    expect((await fetchAchievements(finisher.id)).entries).toBe(3)
-    expect((await fetchAchievements(dnf.id)).entries).toBe(1)
+    expect(fetchAchievements(finisher.id).entries).toBe(3)
+    expect(fetchAchievements(dnf.id).entries).toBe(1)
   })
 
   test.serial('ranks players on tracks with more than 10 players', async () => {
@@ -260,22 +260,18 @@ describe('Achievements', () => {
       'fernando_chuglonso',
       'chug_norris',
     ]
-    const ladder = async (user: string) =>
-      (await fetchAchievements(user)).held.filter(type =>
-        trackLadder.includes(type)
-      )
-    expect((await ladder(fastest.id)).toSorted()).toEqual(
-      trackLadder.toSorted()
-    )
-    expect((await ladder(second.id)).toSorted()).toEqual(
+    const ladder = (user: string) =>
+      fetchAchievements(user).held.filter(type => trackLadder.includes(type))
+    expect(ladder(fastest.id).toSorted()).toEqual(trackLadder.toSorted())
+    expect(ladder(second.id).toSorted()).toEqual(
       trackLadder.slice(0, 3).toSorted()
     )
-    expect(await ladder(smallTrackLeader.id)).toEqual([])
+    expect(ladder(smallTrackLeader.id)).toEqual([])
 
     const callIndex = broadcastMock.mock.calls.length
     await postLap(socket, second.id, tracks[0].id, 39000)
-    expect(await ladder(fastest.id)).not.toContain('chug_norris')
-    expect(await ladder(second.id)).not.toContain('chug_norris')
+    expect(ladder(fastest.id)).not.toContain('chug_norris')
+    expect(ladder(second.id)).not.toContain('chug_norris')
     expect(unlockedSince(callIndex, fastest.id)).toEqual([])
   })
 
@@ -290,7 +286,7 @@ describe('Achievements', () => {
       Array.from({ length: 19 }, () => 60000)
     )
     await postLap(admin, duplicate.id, track.id, 59000)
-    expect((await fetchAchievements(duplicate.id)).held).toContain('chugger')
+    expect(fetchAchievements(duplicate.id).held).toContain('chugger')
 
     await UserManager.onMergeUsers(admin, {
       type: 'MergeUsersRequest',
@@ -298,8 +294,8 @@ describe('Achievements', () => {
       target: duplicate.id,
     }).then(assertResponse)
 
-    expect((await fetchAchievements(kept.id)).held).toContain('chugger')
-    expect((await fetchAchievements(duplicate.id)).held).toEqual([])
+    expect(fetchAchievements(kept.id).held).toContain('chugger')
+    expect(fetchAchievements(duplicate.id).held).toEqual([])
   })
 
   test.serial('awards CMWC titles and the most tournament wins', async () => {
@@ -342,11 +338,11 @@ describe('Achievements', () => {
       latest
     )
 
-    const championHeld = (await fetchAchievements(champion.id)).held
+    const championHeld = fetchAchievements(champion.id).held
     expect(championHeld).toContain('hall_of_chug')
     expect(championHeld).toContain('royal_world_champion')
     expect(championHeld).not.toContain('world_champion')
-    const latestHeld = (await fetchAchievements(latest.id)).held
+    const latestHeld = fetchAchievements(latest.id).held
     expect(latestHeld).toContain('hall_of_chug')
     expect(latestHeld).toContain('world_champion')
     expect(latestHeld).not.toContain('royal_world_champion')
