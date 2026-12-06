@@ -3,6 +3,7 @@ import {
   isTrackSectorsRequest,
   type SectorRecord,
   type TimeRecord,
+  type TrackRecords,
 } from '@common/models/minimap'
 import type { EventReq, EventRes } from '@common/models/socket.io'
 import type { CreateTrack, Game, TrackRow } from '@common/models/track'
@@ -105,7 +106,13 @@ export default class WebhookManager {
     const start = events.find(event => event.type === 'start')
     const perLap = start?.map?.checkpointsPerLap
     if (perLap === undefined) return []
-    let previous = { index: 0, durationMs: 0 }
+    const chug = events.find(
+      event =>
+        event.type === 'first_throttle' &&
+        event.player.playerIndex === playerIndex &&
+        isChug(event)
+    )
+    let previous = { index: 0, durationMs: chug?.durationMs ?? 0 }
     return events.flatMap(event => {
       if (
         (event.type !== 'checkpoint' &&
@@ -143,11 +150,10 @@ export default class WebhookManager {
     })
   }
 
-  static trackRecords(track: string): {
-    sectors: SectorRecord[]
-    bestLap: TimeRecord | null
-  } {
+  static trackRecords(track: string): TrackRecords {
     const best = new Map<number, SectorRecord>()
+    const personal = new Map<string, SectorRecord>()
+    const personalLaps = new Map<string, TimeRecord>()
     let bestLap: TimeRecord | null = null
     for (const { capture, users } of WebhookSource.getTrackRuns(track)) {
       const events = this.events(capture)
@@ -155,18 +161,29 @@ export default class WebhookManager {
         if (!user) return
         const sectors = this.sectorTimes(events, playerIndex)
         for (const { sector, durationMs } of sectors) {
+          const record = { sector, durationMs, user }
           const current = best.get(sector)
           if (!current || durationMs < current.durationMs)
-            best.set(sector, { sector, durationMs, user })
+            best.set(sector, record)
+          const key = `${user}:${sector}`
+          const own = personal.get(key)
+          if (!own || durationMs < own.durationMs) personal.set(key, record)
         }
-        for (const durationMs of this.lapTimes(sectors))
+        for (const durationMs of this.lapTimes(sectors)) {
           if (!bestLap || durationMs < bestLap.durationMs)
             bestLap = { durationMs, user }
+          const own = personalLaps.get(user)
+          if (!own || durationMs < own.durationMs)
+            personalLaps.set(user, { durationMs, user })
+        }
       })
     }
+    const bySector = (a: SectorRecord, b: SectorRecord) => a.sector - b.sector
     return {
-      sectors: [...best.values()].sort((a, b) => a.sector - b.sector),
+      sectors: [...best.values()].sort(bySector),
       bestLap,
+      personalSectors: [...personal.values()].sort(bySector),
+      personalLaps: [...personalLaps.values()],
     }
   }
 

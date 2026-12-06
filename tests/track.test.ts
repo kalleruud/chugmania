@@ -780,7 +780,7 @@ describe('track minimaps', () => {
 
 describe('track sector records', () => {
   type Split = [
-    type: 'checkpoint' | 'lap' | 'respawn' | 'finish',
+    type: 'first_throttle' | 'checkpoint' | 'lap' | 'respawn' | 'finish',
     lapIndex: number,
     durationMs: number,
   ]
@@ -846,7 +846,7 @@ describe('track sector records', () => {
     return capture.id
   }
 
-  test('shows the fastest time and driver for each sector', async () => {
+  test('shows the fastest time and driver for each sector, overall and per driver, without the chug', async () => {
     const socket = await login(admin)
     const session = (await createSession(socket, [])).id
     TimeEntrySource.create({
@@ -876,6 +876,7 @@ describe('track sector records', () => {
           ['finish', 2, 14000],
         ],
         [
+          ['first_throttle', 0, 1500],
           ['checkpoint', 1, 4500],
           ['finish', 2, 9000],
         ],
@@ -889,10 +890,20 @@ describe('track sector records', () => {
 
     assertResponse(response)
     expect(response.sectors).toEqual([
-      { sector: 0, durationMs: 4000, user: steady.id },
+      { sector: 0, durationMs: 3000, user: fast.id },
       { sector: 1, durationMs: 4500, user: fast.id },
     ])
-    expect(response.bestLap).toEqual({ durationMs: 9000, user: fast.id })
+    expect(response.bestLap).toEqual({ durationMs: 7500, user: fast.id })
+    expect(response.personalSectors).toEqual([
+      { sector: 0, durationMs: 4000, user: steady.id },
+      { sector: 0, durationMs: 3000, user: fast.id },
+      { sector: 1, durationMs: 7000, user: steady.id },
+      { sector: 1, durationMs: 4500, user: fast.id },
+    ])
+    expect(response.personalLaps).toEqual([
+      { durationMs: 11000, user: steady.id },
+      { durationMs: 7500, user: fast.id },
+    ])
   })
 
   test('only counts laps where every checkpoint was recorded', async () => {

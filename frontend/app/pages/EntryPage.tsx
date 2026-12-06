@@ -1,15 +1,8 @@
-import CheckpointSplits from '@/components/entry/CheckpointSplits'
-import EntryHero, {
-  FitText,
-  HeroChug,
-  HeroTime,
-} from '@/components/entry/EntryHero'
-import MatchHero from '@/components/entry/MatchHero'
+import EntryHero from '@/components/entry/EntryHero'
+import RaceView, { type RaceSeat } from '@/components/entry/RaceView'
 import NowBadge from '@/components/now/NowBadge'
-import { TrackRow } from '@/components/track/TrackRow'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Item, ItemActions, ItemContent, ItemTitle } from '@/components/ui/item'
 import { Spinner } from '@/components/ui/spinner'
 import { useAuth } from '@/contexts/AuthContext'
 import { useData } from '@/contexts/DataContext'
@@ -19,12 +12,10 @@ import loc from '@common/locale/locales'
 import type { EntryKind } from '@common/models/activeEntry'
 import type { Match } from '@common/models/match'
 import type { TimeEntry } from '@common/models/timeEntry'
-import { getUserFullName, type UserInfo } from '@common/models/user'
-import { formatTime } from '@common/utils/time'
 import { stageName } from '@common/utils/tournament'
-import { ChevronRight, Pencil, SearchX } from 'lucide-react'
+import { Pencil, SearchX } from 'lucide-react'
 import { useEffect, useRef, type ReactNode } from 'react'
-import { Link, useLocation, useNavigate, useParams } from 'react-router'
+import { useLocation, useNavigate, useParams } from 'react-router'
 
 type Entry =
   { kind: 'match'; entry: Match } | { kind: 'timeEntry'; entry: TimeEntry }
@@ -102,9 +93,33 @@ function parentPath(entry: Pick<TimeEntry, 'session' | 'track'>): string {
   return '/'
 }
 
-function displayName(user: UserInfo | undefined, fallback?: string): string {
-  if (!user) return fallback || loc.no.match.unknownUser
-  return getUserFullName(user)
+function StatusBadges({
+  now,
+  children,
+}: Readonly<{
+  now: ReturnType<ReturnType<typeof useActiveEntries>['getNow']>
+  children?: ReactNode
+}>) {
+  return (
+    <>
+      {now && <NowBadge now={now} />}
+      {children}
+    </>
+  )
+}
+
+function EditButton({ onClick }: Readonly<{ onClick: () => void }>) {
+  return (
+    <Button
+      variant='outline'
+      size='icon-lg'
+      aria-label={loc.no.entry.edit}
+      title={loc.no.entry.edit}
+      className='rounded-full bg-background/40 backdrop-blur'
+      onClick={onClick}>
+      <Pencil />
+    </Button>
+  )
 }
 
 function TimeEntryView({
@@ -127,55 +142,32 @@ function TimeEntryView({
     !(entry.tieBreaker && tournament?.cancelled)
 
   return (
-    <>
-      <EntryHero
-        eyebrow={
-          entry.tieBreaker
-            ? `${loc.no.entry.lapTime} · ${loc.no.tournament.tieBreakers}`
-            : loc.no.entry.lapTime
-        }
+    <EntryHero
+      track={track}
+      session={session}
+      eyebrow={entry.tieBreaker ? loc.no.tournament.tieBreakers : undefined}
+      badges={<StatusBadges now={now} />}
+      actions={canEdit && <EditButton onClick={() => open(entry, onBack)} />}
+      onBack={onBack}>
+      <RaceView
         track={track}
-        sessionName={session?.name}
-        badges={<StatusBadges now={now} />}
-        actions={canEdit && <EditButton onClick={() => open(entry, onBack)} />}
-        onBack={onBack}>
-        <PlayerName user={user} max='20vh' ratio={118} />
-        <HeroTime
-          duration={entry.duration}
-          status={entry.status}
-          max='26vh'
-          className='text-primary'
-        />
-        <HeroChug durationMs={entry.chugDurationMs} />
-      </EntryHero>
-
-      <Details>
-        <StatGrid>
-          <Stat label={loc.no.entry.chug}>
-            {chugLabel(entry.chugDurationMs)}
-          </Stat>
-          <Stat label={loc.no.entry.amount}>{entry.amount} L</Stat>
-          <Stat label={loc.no.match.form.status}>
-            {loc.no.common.status[entry.status]}
-          </Stat>
-        </StatGrid>
-        <Context track={track} session={session} comment={entry.comment} />
-        <Section title={loc.no.entry.checkpoints}>
-          {entry.webhookCapture ? (
-            <CheckpointSplits
-              players={[
-                {
-                  name: displayName(user),
-                  checkpoints: entry.checkpoints ?? [],
-                },
-              ]}
-            />
-          ) : (
-            <CheckpointSplits players={[]} />
-          )}
-        </Section>
-      </Details>
-    </>
+        status={entry.status}
+        winner={null}
+        showLine={!!entry.webhookCapture || entry.chugDurationMs !== null}
+        seats={[
+          {
+            user,
+            fallback: loc.no.match.unknownUser,
+            driver: {
+              user: entry.user,
+              checkpoints: entry.checkpoints ?? [],
+              durationMs: entry.duration,
+              chugMs: entry.chugDurationMs,
+            },
+          },
+        ]}
+      />
+    </EntryHero>
   )
 }
 
@@ -187,243 +179,66 @@ function MatchView({
   const { loggedInUser } = useAuth()
   const { openMatch } = useTimeEntryInput()
   const now = useActiveEntries().getNow('match', match.id)
-  const user1 = users?.find(u => u.id === match.user1)
-  const user2 = users?.find(u => u.id === match.user2)
   const track = tracks?.find(t => t.id === match.track) ?? null
   const session = sessions?.find(s => s.id === match.session)
   const canEdit = loggedInUser?.role !== 'user' && !match.tournament?.readOnly
   const status = match.tournament?.awarded ? 'completed' : match.status
-  const margin =
-    match.user1DurationMs !== null && match.user2DurationMs !== null
-      ? Math.abs(match.user1DurationMs - match.user2DurationMs)
-      : null
   const stage =
     match.tournament?.label ??
-    (match.stage ? stageName(match.stage) : loc.no.entry.match)
-  const seats = [
+    (match.stage ? stageName(match.stage) : undefined)
+  const seats: RaceSeat[] = [
     {
-      user: user1,
-      slot: match.tournament?.slot1,
-      duration: match.user1DurationMs,
-      checkpoints: match.user1Checkpoints,
-      chug: match.user1ChugDurationMs,
+      user: users?.find(u => u.id === match.user1),
+      fallback: match.tournament?.slot1 || loc.no.match.unknownUser,
+      driver: {
+        user: match.user1,
+        checkpoints: match.user1Checkpoints ?? [],
+        durationMs: match.user1DurationMs,
+        chugMs: match.user1ChugDurationMs,
+      },
     },
     {
-      user: user2,
-      slot: match.tournament?.slot2,
-      duration: match.user2DurationMs,
-      checkpoints: match.user2Checkpoints,
-      chug: match.user2ChugDurationMs,
+      user: users?.find(u => u.id === match.user2),
+      fallback: match.tournament?.slot2 || loc.no.match.unknownUser,
+      driver: {
+        user: match.user2,
+        checkpoints: match.user2Checkpoints ?? [],
+        durationMs: match.user2DurationMs,
+        chugMs: match.user2ChugDurationMs,
+      },
     },
   ]
+  const winnerSeat = [match.user1, match.user2].findIndex(
+    user => !!user && user === match.winner
+  )
 
   return (
-    <>
-      <EntryHero
-        eyebrow={stage}
+    <EntryHero
+      track={track}
+      session={session}
+      eyebrow={stage}
+      badges={
+        <StatusBadges now={now}>
+          {match.tournament?.awarded && (
+            <Badge>{loc.no.tournament.awarded}</Badge>
+          )}
+        </StatusBadges>
+      }
+      actions={
+        canEdit && <EditButton onClick={() => openMatch(match, onBack)} />
+      }
+      onBack={onBack}>
+      <RaceView
         track={track}
-        sessionName={session?.name}
-        badges={
-          <StatusBadges now={now}>
-            {match.tournament?.awarded && (
-              <Badge>{loc.no.tournament.awarded}</Badge>
-            )}
-          </StatusBadges>
+        status={status}
+        winner={winnerSeat >= 0 ? winnerSeat : null}
+        showLine={
+          !!match.webhookCapture ||
+          match.user1ChugDurationMs !== null ||
+          match.user2ChugDurationMs !== null
         }
-        actions={
-          canEdit && <EditButton onClick={() => openMatch(match, onBack)} />
-        }
-        onBack={onBack}>
-        <MatchHero match={match} />
-      </EntryHero>
-
-      <Details>
-        <StatGrid>
-          <Stat label={loc.no.entry.margin}>
-            {margin === null ? '—' : `+${formatTime(margin, true)}`}
-          </Stat>
-          {seats.map((seat, i) => (
-            <Stat
-              key={i}
-              label={`${loc.no.entry.chug} · ${displayName(seat.user, seat.slot)}`}>
-              {chugLabel(seat.chug)}
-            </Stat>
-          ))}
-          <Stat label={loc.no.match.form.status}>
-            {loc.no.common.status[status]}
-          </Stat>
-        </StatGrid>
-        <Context track={track} session={session} comment={match.comment} />
-        <Section title={loc.no.entry.checkpoints}>
-          <CheckpointSplits
-            players={
-              match.webhookCapture
-                ? seats.map(seat => ({
-                    name: displayName(seat.user, seat.slot),
-                    checkpoints: seat.checkpoints ?? [],
-                  }))
-                : []
-            }
-          />
-        </Section>
-      </Details>
-    </>
-  )
-}
-
-function PlayerName({
-  user,
-  fallback,
-  max,
-  ratio,
-}: Readonly<{
-  user: UserInfo | undefined
-  fallback?: string
-  max: string
-  ratio: number
-}>) {
-  if (!user)
-    return (
-      <FitText
-        length={Math.max((fallback || loc.no.match.unknownUser).length, 6)}
-        max={max}
-        ratio={ratio}
-        className='font-f1-black text-muted-foreground uppercase'>
-        {fallback || loc.no.match.unknownUser}
-      </FitText>
-    )
-  const first = user.lastName ? user.firstName : ''
-  const last = user.lastName ?? user.firstName
-  return (
-    <FitText
-      length={Math.max(first.length + last.length + 1, 6)}
-      max={max}
-      ratio={ratio}
-      className='uppercase'>
-      {first && <span className='font-f1 font-normal'>{first} </span>}
-      <span className='font-f1-black'>{last}</span>
-    </FitText>
-  )
-}
-
-function StatusBadges({
-  now,
-  children,
-}: Readonly<{
-  now: ReturnType<ReturnType<typeof useActiveEntries>['getNow']>
-  children?: ReactNode
-}>) {
-  return (
-    <>
-      {now && <NowBadge now={now} />}
-      {children}
-    </>
-  )
-}
-
-function EditButton({ onClick }: Readonly<{ onClick: () => void }>) {
-  return (
-    <Button
-      variant='outline'
-      className='rounded-full bg-background/40 backdrop-blur'
-      onClick={onClick}>
-      <Pencil />
-      <span className='hidden sm:inline'>{loc.no.entry.edit}</span>
-    </Button>
-  )
-}
-
-function chugLabel(ms: number | null): string {
-  return ms === null ? '—' : formatTime(ms, true)
-}
-
-function Details({ children }: Readonly<{ children: ReactNode }>) {
-  return (
-    <div
-      id='details'
-      className='mx-auto flex w-full max-w-5xl scroll-mt-4 flex-col gap-12 px-4 pt-12 pb-safe-or-24 sm:px-8'>
-      {children}
-    </div>
-  )
-}
-
-function Section({
-  title,
-  children,
-}: Readonly<{ title: string; children: ReactNode }>) {
-  return (
-    <section className='flex flex-col gap-4'>
-      <h2 className='flex items-center gap-3 text-2xl'>
-        <span className='h-6 w-1.5 -skew-x-12 bg-primary' />
-        {title}
-      </h2>
-      {children}
-    </section>
-  )
-}
-
-function StatGrid({ children }: Readonly<{ children: ReactNode }>) {
-  return (
-    <Section title={loc.no.entry.details}>
-      <dl className='grid grid-cols-2 gap-3 md:grid-cols-3'>{children}</dl>
-    </Section>
-  )
-}
-
-function Stat({
-  label,
-  children,
-}: Readonly<{ label: string; children: ReactNode }>) {
-  return (
-    <div className='flex min-w-0 flex-col gap-1 rounded-lg border bg-background-secondary/60 p-4'>
-      <dt className='truncate text-xs tracking-widest text-muted-foreground uppercase'>
-        {label}
-      </dt>
-      <dd className='font-f1-italic text-base wrap-break-word tabular-nums sm:text-xl'>
-        {children}
-      </dd>
-    </div>
-  )
-}
-
-function Context({
-  track,
-  session,
-  comment,
-}: Readonly<{
-  track: Parameters<typeof TrackRow>[0]['item']
-  session: { id: string; name: string } | undefined
-  comment: string | null
-}>) {
-  return (
-    <div className='grid gap-3 md:grid-cols-2'>
-      <div className='rounded-lg border bg-background-secondary/60'>
-        <TrackRow item={track} className='h-full' />
-      </div>
-      {session && (
-        <div className='rounded-lg border bg-background-secondary/60'>
-          <Item className='h-full' asChild>
-            <Link to={`/sessions/${session.id}`}>
-              <ItemContent className='min-w-0 gap-1'>
-                <span className='text-xs tracking-widest text-muted-foreground uppercase'>
-                  {loc.no.entry.session}
-                </span>
-                <ItemTitle className='font-f1-bold block truncate text-lg uppercase'>
-                  {session.name}
-                </ItemTitle>
-              </ItemContent>
-              <ItemActions>
-                <ChevronRight className='size-4' />
-              </ItemActions>
-            </Link>
-          </Item>
-        </div>
-      )}
-      {comment && (
-        <blockquote className='rounded-lg border-l-4 border-primary bg-background-secondary/60 p-4 whitespace-pre-wrap md:col-span-2'>
-          {comment}
-        </blockquote>
-      )}
-    </div>
+        seats={seats}
+      />
+    </EntryHero>
   )
 }

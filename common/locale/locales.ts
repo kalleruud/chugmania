@@ -448,6 +448,12 @@ const no = {
     split: 'Splitt',
     time: 'Tid',
     gap: 'Diff',
+    leader: 'Leder',
+    legend: {
+      best: 'Raskest totalt',
+      personal: 'Personlig rekord',
+      regular: 'Ikke personlig rekord',
+    },
   },
   activeEntry: {
     live: 'LIVE',

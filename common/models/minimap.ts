@@ -40,8 +40,11 @@ export type TimeRecord = {
 
 export type SectorRecord = TimeRecord & { sector: number }
 
-export type TrackSectorsResponse = {
-  success: true
+export type TrackRecords = {
   sectors: SectorRecord[]
   bestLap: TimeRecord | null
+  personalSectors: SectorRecord[]
+  personalLaps: TimeRecord[]
 }
+
+export type TrackSectorsResponse = { success: true } & TrackRecords
