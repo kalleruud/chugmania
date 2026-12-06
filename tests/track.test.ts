@@ -927,4 +927,79 @@ describe('track sector records', () => {
     assertResponse(response)
     expect(response.bestLap).toEqual({ durationMs: 11000, user: steady.id })
   })
+
+  test('colours each entry best sector from any lap F1 style', async () => {
+    const socket = await login(admin)
+    const session = (await createSession(socket, [])).id
+    const [sectorTrack] = createTracks()
+    const rival = createUser('sector-rival')
+    const driver = createUser('sector-driver')
+    const run = (
+      user: string,
+      splits: Split[],
+      status: 'completed' | 'in_progress' = 'completed'
+    ) => {
+      const id = crypto.randomUUID()
+      TimeEntrySource.create({
+        id,
+        user,
+        track: sectorTrack.id,
+        session,
+        status,
+        duration: splits.at(-1)?.[2] ?? 0,
+        webhookCapture: recordRun(session, [splits]),
+      })
+      return { id }
+    }
+    const rivalEntry = run(rival.id, [
+      ['checkpoint', 1, 3000],
+      ['lap', 0, 8000],
+      ['checkpoint', 1, 12500],
+      ['finish', 2, 17000],
+    ])
+    const slowStart = run(driver.id, [
+      ['checkpoint', 1, 4000],
+      ['finish', 2, 8000],
+    ])
+    const slowEnd = run(driver.id, [
+      ['checkpoint', 1, 3500],
+      ['finish', 2, 8000],
+    ])
+    const live = run(driver.id, [['checkpoint', 1, 2500]], 'in_progress')
+    const started = run(driver.id, [], 'in_progress')
+    const manual = { id: crypto.randomUUID() }
+    TimeEntrySource.create({
+      id: manual.id,
+      user: driver.id,
+      track: sectorTrack.id,
+      session,
+      duration: 7000,
+    })
+
+    const response = await WebhookManager.onGetSectorTimes(socket, {
+      type: 'SectorTimesRequest',
+    })
+
+    assertResponse(response)
+    const sectors = (entry: { id: string }) =>
+      response.entries.find(e => e.entry === entry.id)?.sectors
+    expect(sectors(rivalEntry)).toEqual([
+      { durationMs: 3000, lap: 1, kind: 'global' },
+      { durationMs: 4500, lap: 2, kind: 'personal' },
+    ])
+    expect(sectors(slowStart)).toEqual([
+      { durationMs: 4000, lap: 1, kind: 'slower' },
+      { durationMs: 4000, lap: 1, kind: 'global' },
+    ])
+    expect(sectors(slowEnd)).toEqual([
+      { durationMs: 3500, lap: 1, kind: 'personal' },
+      { durationMs: 4500, lap: 1, kind: 'slower' },
+    ])
+    expect(sectors(live)).toEqual([
+      { durationMs: 2500, lap: 1, kind: 'global' },
+      null,
+    ])
+    expect(sectors(started)).toEqual([null, null])
+    expect(sectors(manual)).toBeUndefined()
+  })
 })
