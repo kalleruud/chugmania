@@ -19,6 +19,7 @@ import { sessions, sessionSignups, users } from '../../database/schema'
 import SessionSource from '../../database/sources/session.source'
 import TransactionSource from '../../database/sources/transaction.source'
 import { broadcast, type TypedSocket } from '../server'
+import AchievementManager from './achievement.manager'
 import AuthManager from './auth.manager'
 import ChugTimeManager from './chugtime.manager'
 import MatchManager from './match.manager'
@@ -236,6 +237,7 @@ export default class SessionManager {
     }
     broadcast('all_sessions', await SessionManager.getAllSessions())
     broadcast('all_rankings', RatingManager.onGetRatings())
+    await AchievementManager.publish()
     await ChugTimeManager.publish()
     TournamentManager.publish(socket.id)
     await SessionScheduler.start()
