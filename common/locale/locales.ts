@@ -702,7 +702,8 @@ const no = {
   },
   users: {
     title: 'Spillere',
-    description: 'Oversikt over alle spillere.',
+    description:
+      'Samlet rating og endring i plassering de siste tre øktene med resultater.',
     receivedUpdate: 'Spillerne ble oppdatert',
   },
   common: {

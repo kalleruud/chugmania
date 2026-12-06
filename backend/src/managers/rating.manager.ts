@@ -1,15 +1,15 @@
+import type { Match } from '@common/models/match'
 import type { Ranking } from '@common/models/ranking'
+import type { TimeEntry } from '@common/models/timeEntry'
 import type { User } from '@common/models/user'
 import { RATING_CONSTANTS } from '@common/utils/constants'
-import { asc, desc, isNull } from 'drizzle-orm'
-import db from '../../database/database'
-import { sessions } from '../../database/schema'
-import MatchManager from './match.manager'
+import MatchSource from '../../database/sources/match.source'
+import SessionSource from '../../database/sources/session.source'
+import TimeEntrySource from '../../database/sources/timeEntry.source'
 import {
   MatchRatingCalculator,
   TrackRatingCalculator,
 } from './rating.calculator'
-import TimeEntryManager from './timeEntry.manager'
 
 export default class RatingManager {
   private static ratings = new Map<User['id'], Ranking>()
@@ -19,22 +19,56 @@ export default class RatingManager {
     const trackCalculator = new TrackRatingCalculator()
     matchCalculator.reset()
     trackCalculator.reset()
-    const rows = db
-      .select()
-      .from(sessions)
-      .where(isNull(sessions.deletedAt))
-      .orderBy(asc(sessions.date), desc(sessions.createdAt))
-      .all()
-    for (const session of rows) {
-      matchCalculator.processMatches(MatchManager.getAllBySession(session.id))
-      trackCalculator.processTimeEntries(
-        TimeEntryManager.getAllLatestAfterSession(session.id)
-      )
+    const recent: { matches: Match[]; entries: TimeEntry[] }[] = []
+    function apply(period: (typeof recent)[number]) {
+      matchCalculator.processMatches(period.matches)
+      trackCalculator.processTimeEntries(period.entries)
     }
+    for (const { id } of SessionSource.getRatingSessionIds()) {
+      const matches = MatchSource.getAllBySession(id).filter(
+        m => m.status === 'completed' && m.user1 && m.user2 && m.winner
+      )
+      const entries = TimeEntrySource.getAllLatestAfterSession(id).filter(
+        e => e.user && e.track
+      )
+      if (!matches.length && !entries.length) continue
+      recent.push({ matches, entries })
+      if (recent.length > 3) {
+        const earlier = recent.shift()
+        if (earlier) apply(earlier)
+      }
+    }
+    const previous = new Map(
+      RatingManager.standings(matchCalculator, trackCalculator).map(
+        (row, index) => [row.user, index + 1]
+      )
+    )
+    recent.forEach(apply)
+    const ranked = RatingManager.standings(matchCalculator, trackCalculator)
+    RatingManager.ratings = new Map(
+      ranked.map((row, index) => {
+        const ranking = index + 1
+        const before = previous.get(row.user)
+        return [
+          row.user,
+          {
+            ...row,
+            ranking,
+            recentChange: before === undefined ? null : before - ranking,
+          },
+        ]
+      })
+    )
+  }
+
+  private static standings(
+    matchCalculator: MatchRatingCalculator,
+    trackCalculator: TrackRatingCalculator
+  ) {
     const matchRatings = matchCalculator.getAllRatings()
     const trackRatings = trackCalculator.getAllRatings()
     const players = new Set([...matchRatings.keys(), ...trackRatings.keys()])
-    const ranked = Array.from(players, user => {
+    return Array.from(players, user => {
       const matchRating =
         matchRatings.get(user) ?? RATING_CONSTANTS.NO_DATA_RATING
       const trackRating =
@@ -48,9 +82,6 @@ export default class RatingManager {
           trackRating * (1 - RATING_CONSTANTS.MATCH_WEIGHT),
       }
     }).sort((a, b) => b.totalRating - a.totalRating)
-    RatingManager.ratings = new Map(
-      ranked.map((row, index) => [row.user, { ...row, ranking: index + 1 }])
-    )
   }
 
   static getUserRatings(userId: string): Ranking | undefined {

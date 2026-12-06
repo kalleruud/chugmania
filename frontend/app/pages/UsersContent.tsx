@@ -11,19 +11,14 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog'
-import { Empty } from '@/components/ui/empty'
 import { Item, ItemContent, ItemMedia } from '@/components/ui/item'
 import { Skeleton } from '@/components/ui/skeleton'
-import Podium from '@/components/user/Podium'
+import PlayerStandings from '@/components/user/PlayerStandings'
 import UserForm from '@/components/user/UserForm'
-import UserRow from '@/components/user/UserRow'
 import { useAuth } from '@/contexts/AuthContext'
 import { useData } from '@/contexts/DataContext'
 import loc from '@common/locale/locales'
-import type { Ranking } from '@common/models/ranking'
-import type { UserInfo } from '@common/models/user'
 import { PlusIcon, UsersIcon } from '@heroicons/react/24/solid'
-import { Award } from 'lucide-react'
 import { useState, type ComponentProps } from 'react'
 import { twMerge } from 'tailwind-merge'
 
@@ -32,60 +27,6 @@ export type UsersContentProps = {
   showAll?: boolean
   showLink?: boolean
 } & ComponentProps<'div'>
-
-function UserRowList({
-  users,
-  rankings,
-}: Readonly<{ users: UserInfo[]; rankings: Ranking[] }>) {
-  if (users.length === 0) {
-    return (
-      <Empty className='border border-input text-sm text-muted-foreground'>
-        {loc.no.common.noItems}
-      </Empty>
-    )
-  }
-
-  const podium = users.slice(0, 3).flatMap((user, index) => {
-    const ranking = rankings.find(r => r.user === user.id)
-    if (!ranking) return []
-    return [
-      {
-        user,
-        rank: index + 1,
-        detail: (
-          <span className='flex items-center gap-1'>
-            <Award className='size-3.5' />
-            {ranking.totalRating.toFixed()}
-          </span>
-        ),
-      },
-    ]
-  })
-  const rest = users.slice(podium.length)
-
-  return (
-    <div className='flex flex-col gap-4'>
-      <Podium entries={podium} />
-      {rest.length > 0 && (
-        <div className='rounded-sm bg-background-secondary'>
-          {rest.map((user, index) => (
-            <UserRow
-              key={user.id}
-              item={user}
-              highlight
-              rank={
-                rankings.some(r => r.user === user.id)
-                  ? index + podium.length + 1
-                  : undefined
-              }
-              className='py-2.5'
-            />
-          ))}
-        </div>
-      )}
-    </div>
-  )
-}
 
 export function UsersContent({
   className,
@@ -141,7 +82,7 @@ export function UsersContent({
         Icon={UsersIcon}
       />
 
-      <UserRowList users={users} rankings={rankings} />
+      <PlayerStandings users={users} />
 
       {showLink && <SeeMoreLink to='/users' />}
 
