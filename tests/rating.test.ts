@@ -53,3 +53,39 @@ test('overall rank movement spans three result sessions including track-only ses
   expect(RatingManager.getUserRatings(a)?.recentChange).toBeLessThan(0)
   expect(RatingManager.getUserRatings(newcomer)?.recentChange).toBeNull()
 })
+
+test('track rating counts every track a player raced in a session', () => {
+  const fastest = createUser('track-all-a').id
+  const middle = createUser('track-all-b').id
+  const slowest = createUser('track-all-c').id
+  const [first, second] = createTracks(2)
+  const session = db
+    .insert(sessions)
+    .values({ name: 'Every track', date: new Date(Date.UTC(2301, 0, 1)) })
+    .returning()
+    .get().id
+  const time = (user: string, track: string, duration: number, at: number) =>
+    db
+      .insert(timeEntries)
+      .values({
+        session,
+        user,
+        track,
+        duration,
+        status: 'completed',
+        createdAt: new Date(Date.UTC(2301, 0, 1, at)),
+      })
+      .run()
+  time(fastest, first.id, 100, 1)
+  time(middle, first.id, 200, 2)
+  time(middle, second.id, 100, 3)
+  time(slowest, second.id, 200, 4)
+  RatingManager.recalculate()
+  const rating = (user: string) => {
+    const ranking = RatingManager.getUserRatings(user)
+    assert(ranking)
+    return ranking.trackRating
+  }
+  expect(rating(fastest)).toBeGreaterThan(rating(middle))
+  expect(rating(middle)).toBeGreaterThan(rating(slowest))
+})
