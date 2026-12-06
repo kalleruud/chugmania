@@ -60,17 +60,31 @@ function sectorLaps(layout: Layout, lane: RaceLane): LapView[] {
   }))
 }
 
+export function RaceLaneRow({
+  layout,
+  lane,
+}: Readonly<{ layout: Layout; lane: RaceLane }>) {
+  return (
+    <div className='hidden md:block'>
+      <LaneRow lane={lane} laps={sectorLaps(layout, lane)} />
+    </div>
+  )
+}
+
 export default function RaceLine({
   layout,
   lanes,
-}: Readonly<{ layout: Layout; lanes: RaceLane[] }>) {
+  desktop = true,
+}: Readonly<{ layout: Layout; lanes: RaceLane[]; desktop?: boolean }>) {
   return (
     <div className='flex flex-col gap-4 md:gap-6'>
-      <div className='hidden flex-col gap-[7vh] pb-[4vh] md:flex'>
-        {lanes.map((lane, seat) => (
-          <LaneRow key={seat} lane={lane} laps={sectorLaps(layout, lane)} />
-        ))}
-      </div>
+      {desktop && (
+        <div className='hidden flex-col gap-[7vh] pb-[4vh] md:flex'>
+          {lanes.map((lane, seat) => (
+            <LaneRow key={seat} lane={lane} laps={sectorLaps(layout, lane)} />
+          ))}
+        </div>
+      )}
       <div
         className='grid gap-4 md:hidden'
         style={{

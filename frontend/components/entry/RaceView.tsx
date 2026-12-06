@@ -22,7 +22,7 @@ import { ArrowLeftRight, Crown, Trophy } from 'lucide-react'
 import { useMemo } from 'react'
 import { twMerge } from 'tailwind-merge'
 import { FitText } from './EntryHero'
-import RaceLine, { type RaceLane } from './RaceLine'
+import RaceLine, { RaceLaneRow, type RaceLane } from './RaceLine'
 
 export type RaceSeat = {
   user: UserInfo | undefined
@@ -182,8 +182,11 @@ export default function RaceView({
 
   return (
     <div className='flex flex-1 flex-col justify-between gap-[4vh]'>
+      {isMatch && showLine && (
+        <RaceLaneRow layout={layout} lane={raceLanes[0]} />
+      )}
       {isMatch ? (
-        <div className='grid flex-1 content-center gap-[3vh] md:grid-cols-[1fr_minmax(0,24vw)_1fr] md:grid-rows-[1fr_auto] md:gap-x-[3vw] md:gap-y-[2vh]'>
+        <div className='grid flex-1 content-center gap-[3vh] md:grid-cols-[1fr_minmax(0,24vw)_1fr] md:grid-rows-[1fr_1fr] md:content-stretch md:gap-x-[3vw] md:gap-y-[2vh]'>
           <DriverBlock
             seat={seats[0]}
             color={colors[0]}
@@ -194,7 +197,7 @@ export default function RaceView({
             status={status}
             nameLength={nameLength}
             labelLength={labelLength}
-            className='md:col-start-1 md:row-span-2 md:row-start-1'
+            className='md:col-start-1 md:row-span-2 md:row-start-1 md:self-start'
           />
           <Gap
             ms={gapMs}
@@ -211,7 +214,7 @@ export default function RaceView({
             align='right'
             nameLength={nameLength}
             labelLength={labelLength}
-            className='md:col-start-3 md:row-span-2 md:row-start-1'
+            className='md:col-start-3 md:row-span-2 md:row-start-1 md:self-end'
           />
           {track && (
             <TrackMinimap
@@ -237,7 +240,12 @@ export default function RaceView({
           {track && <TrackMinimap track={track} className='max-h-[45vh]' />}
         </div>
       )}
-      {showLine && <RaceLine layout={layout} lanes={raceLanes} />}
+      {isMatch && showLine && (
+        <RaceLaneRow layout={layout} lane={raceLanes[1]} />
+      )}
+      {showLine && (
+        <RaceLine layout={layout} lanes={raceLanes} desktop={!isMatch} />
+      )}
     </div>
   )
 }
