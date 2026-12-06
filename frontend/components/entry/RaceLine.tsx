@@ -201,7 +201,7 @@ function Line({ checkered }: Readonly<{ checkered: boolean }>) {
     <span
       aria-hidden
       className={twMerge(
-        'h-6 w-1 shrink-0 self-end rounded-[1px] bg-foreground md:h-8',
+        'h-6 w-1 shrink-0 rounded-[1px] bg-foreground md:h-8',
         checkered && 'w-2'
       )}
       style={checkered ? CHECKERED : undefined}
@@ -235,38 +235,38 @@ function LaneRow({
           )}
         />
       </div>
-      <div className='flex items-end gap-1.5 md:gap-[0.8vw]'>
+      <div className='flex items-center gap-1.5 pt-6 md:gap-[0.8vw] md:pt-[3.5vh]'>
         <Line checkered={false} />
         {laps.map((lap, i) => (
           <div
             key={i}
-            className='flex min-w-0 flex-1 items-end gap-1.5 md:gap-[0.8vw]'>
-            <div className='flex min-w-0 flex-1 flex-col gap-1'>
-              <span
-                className={twMerge(
-                  'h-5 truncate text-right leading-none md:h-[3vh]',
-                  TIME_TEXT
-                )}>
-                <MarkTime mark={lap.total} className='font-f1-italic' />
-              </span>
-              <div className='relative -mb-2 flex w-full gap-1 md:gap-1.5'>
-                {lap.marks.map((mark, segment) => (
-                  <Segment
-                    key={segment}
-                    mark={mark}
-                    weight={lap.weights[segment]}
-                    car={lap.car?.segment === segment ? lap.car.progress : null}
-                    lane={lane}
-                  />
-                ))}
-                {lane.finished && i === laps.length - 1 && (
-                  <span className='relative w-0'>
-                    <CarChip color={lane.color} dnf={false} />
-                  </span>
-                )}
-              </div>
+            className='flex min-w-0 flex-1 items-center gap-1.5 md:gap-[0.8vw]'>
+            <div className='relative flex min-w-0 flex-1 gap-1 md:gap-1.5'>
+              {lap.marks.map((mark, segment) => (
+                <Segment
+                  key={segment}
+                  mark={mark}
+                  weight={lap.weights[segment]}
+                  car={lap.car?.segment === segment ? lap.car.progress : null}
+                  lane={lane}
+                />
+              ))}
+              {lane.finished && i === laps.length - 1 && (
+                <span className='relative w-0'>
+                  <CarChip color={lane.color} dnf={false} />
+                </span>
+              )}
             </div>
-            <Line checkered />
+            <div className='relative flex shrink-0'>
+              <MarkTime
+                mark={lap.total}
+                className={twMerge(
+                  'font-f1-italic absolute bottom-full left-1/2 mb-1 -translate-x-1/2 leading-none whitespace-nowrap md:mb-[1vh]',
+                  TIME_TEXT
+                )}
+              />
+              <Line checkered />
+            </div>
           </div>
         ))}
       </div>
