@@ -15,6 +15,7 @@ import TournamentSource from '../../database/sources/tournament.source'
 import TransactionSource from '../../database/sources/transaction.source'
 import { broadcast, type TypedSocket } from '../server'
 import AuthManager from './auth.manager'
+import CheckpointManager from './checkpoint.manager'
 import ChugTimeManager from './chugtime.manager'
 import MatchManager from './match.manager'
 import RatingManager from './rating.manager'
@@ -229,6 +230,8 @@ export default class TimeEntryManager {
   static deleteTimeEntriesForUser = TimeEntrySource.deleteTimeEntriesForUser
 
   static async getAllTimeEntries(): Promise<TimeEntry[]> {
-    return TournamentSource.visibleTimeEntries(await TimeEntrySource.getAll())
+    return CheckpointManager.forTimeEntries(
+      TournamentSource.visibleTimeEntries(await TimeEntrySource.getAll())
+    )
   }
 }

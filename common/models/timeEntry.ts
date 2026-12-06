@@ -1,10 +1,13 @@
 import type { timeEntries } from '../../backend/database/schema'
 import { isRecord } from '../utils/utils'
+import type { Checkpoint } from './checkpoint'
 import type { SuccessResponse } from './socket.io'
 import type { Track } from './track'
 import type { User } from './user'
 
-export type TimeEntry = typeof timeEntries.$inferSelect
+export type TimeEntry = typeof timeEntries.$inferSelect & {
+  checkpoints?: Checkpoint[]
+}
 export type CreateTimeEntry = typeof timeEntries.$inferInsert
 
 export type CreateTimeEntryRequest = {
