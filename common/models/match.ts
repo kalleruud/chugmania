@@ -32,9 +32,15 @@ export function isMatchStage(value: unknown): value is MatchStage {
   )
 }
 
+export type MatchOdds = {
+  user1: number
+  user2: number
+}
+
 export type Match = typeof matches.$inferSelect & {
   user1Checkpoints?: Checkpoint[]
   user2Checkpoints?: Checkpoint[]
+  odds?: MatchOdds | null
   tournament?: {
     id: string
     groupId: string | null

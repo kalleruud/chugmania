@@ -8,4 +8,7 @@ export const RATING_CONSTANTS = {
 
   // Weighting match vs. laptime ratings
   MATCH_WEIGHT: 2 / 3,
+
+  // Caps match odds at 1.01 and 100.00
+  MIN_WIN_PROBABILITY: 0.01,
 }
