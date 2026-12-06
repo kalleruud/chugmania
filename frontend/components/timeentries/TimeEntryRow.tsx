@@ -233,7 +233,10 @@ export default function TimeEntryRow({
 
       <NameCellPart
         name={name}
-        className={twMerge(isDNF && 'text-muted-foreground')}
+        className={twMerge(
+          isDNF && 'text-muted-foreground',
+          sectors && 'sm:min-w-14'
+        )}
       />
       <Marker
         className='-mx-2 text-yellow-500'
@@ -249,12 +252,14 @@ export default function TimeEntryRow({
       )}
 
       {sectors && (
-        <SectorBar
-          sectors={sectors}
-          lengths={lengths}
-          showLap={(entryTrack?.totalLaps ?? 1) > 1}
-          className='hidden min-w-0 flex-1 px-4 sm:flex lg:px-8'
-        />
+        <div className='hidden min-w-0 flex-1 px-4 sm:flex lg:px-8'>
+          <SectorBar
+            sectors={sectors}
+            lengths={lengths}
+            showLap={(entryTrack?.totalLaps ?? 1) > 1}
+            className='w-52 max-w-full'
+          />
+        </div>
       )}
       <span className={twMerge('mr-auto', sectors && 'sm:hidden')} />
 
