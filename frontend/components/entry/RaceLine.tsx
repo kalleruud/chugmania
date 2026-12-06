@@ -15,7 +15,6 @@ export type RaceLane = {
   color: string
   lane: Lane
   car: CarPosition | null
-  finished: boolean
   dnf: boolean
   chugging: boolean
 }
@@ -215,12 +214,7 @@ function LaneRow({
 }: Readonly<{ lane: RaceLane; laps: LapView[] }>) {
   const chug = lane.lane.chug
   return (
-    <div className='grid grid-cols-[2.75rem_auto_minmax(0,1fr)] items-end gap-x-2 md:grid-cols-[minmax(5rem,9vw)_auto_minmax(0,1fr)] md:gap-x-[1.5vw]'>
-      <span
-        className='font-f1-black truncate pb-0.5 text-xs tracking-wider uppercase md:pb-[1vh] md:text-[min(2.6vh,1.25rem)]'
-        style={{ color: lane.color }}>
-        {lane.name}
-      </span>
+    <div className='grid grid-cols-[minmax(4rem,6vw)_minmax(0,1fr)_minmax(4rem,6vw)] items-end gap-x-[1.5vw]'>
       <div className='flex flex-col items-center gap-1'>
         <span className={twMerge('h-5 leading-none md:h-[3vh]', TIME_TEXT)}>
           <MarkTime mark={chug} />
@@ -251,11 +245,6 @@ function LaneRow({
                   lane={lane}
                 />
               ))}
-              {lane.finished && i === laps.length - 1 && (
-                <span className='relative w-0'>
-                  <CarChip color={lane.color} dnf={false} />
-                </span>
-              )}
             </div>
             <div className='relative flex shrink-0'>
               <MarkTime
@@ -348,13 +337,6 @@ function VerticalLane({
               className='h-2 w-5 shrink-0 -translate-x-2 rounded-[1px]'
               style={CHECKERED}
             />
-            {lane.finished && i === laps.length - 1 && (
-              <CarChip
-                color={lane.color}
-                dnf={false}
-                className='left-0.5 size-7 md:size-7'
-              />
-            )}
             <MarkTime mark={lap.total} className='font-f1-italic text-lg' />
           </div>
         </div>
@@ -370,7 +352,7 @@ function Legend() {
     ['regular', loc.no.entry.legend.regular],
   ]
   return (
-    <ul className='flex flex-wrap items-center justify-end gap-x-6 gap-y-2 text-xs text-foreground/80 sm:text-sm'>
+    <ul className='flex flex-wrap items-center justify-end gap-x-6 gap-y-2 text-xs text-foreground/80 sm:text-sm md:justify-center'>
       {items.map(([tone, label]) => (
         <li key={tone} className='flex items-center gap-2'>
           <span className={twMerge('h-1.5 w-5 rounded-full', BAR[tone])} />

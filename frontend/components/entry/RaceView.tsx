@@ -166,7 +166,6 @@ export default function RaceView({
       states[i].finished || (!live && !states[i].dnf)
         ? null
         : carPosition(layout, seat.driver, records, states[i].clock),
-    finished: states[i].finished && hasFinished(seat.driver),
     dnf: states[i].dnf,
     chugging: live && states[i].clock !== null && lanes[i].chug === null,
   }))
