@@ -1,8 +1,13 @@
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@/components/ui/tooltip'
 import type { Car as CarPosition, Lane, Layout, Mark, Tone } from '@/lib/race'
 import loc from '@common/locale/locales'
 import { formatTime } from '@common/utils/time'
 import { Beer, Car } from 'lucide-react'
-import type { CSSProperties } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { twMerge } from 'tailwind-merge'
 
 export type RaceLane = {
@@ -128,6 +133,26 @@ function CarChip({
 
 const TIME_TEXT = 'text-sm md:text-[min(2.6vh,1.2rem)]'
 
+function SectorTip({
+  mark,
+  children,
+}: Readonly<{ mark: Mark | null; children: ReactNode }>) {
+  if (!mark) return children
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        asChild
+        aria-label={formatTime(mark.ms, true)}
+        tabIndex={0}>
+        {children}
+      </TooltipTrigger>
+      <TooltipContent className='border-foreground/10 bg-background/90 px-2 py-1 backdrop-blur'>
+        <MarkTime mark={{ ...mark, slower: false }} className='text-sm' />
+      </TooltipContent>
+    </Tooltip>
+  )
+}
+
 function Segment({
   mark,
   weight,
@@ -141,38 +166,33 @@ function Segment({
 }>) {
   const filled = car !== null && `${Math.min(car, 1) * 100}%`
   return (
-    <div
-      className='@container relative flex min-w-0 flex-col justify-end gap-2'
-      style={{ flexGrow: weight, flexBasis: 0 }}>
-      <span
-        className={twMerge(
-          'h-5 leading-none whitespace-nowrap md:h-[3vh]',
-          TIME_TEXT
-        )}>
-        <MarkTime mark={mark} className='hidden @min-[3.75rem]:inline' />
-      </span>
+    <SectorTip mark={mark}>
       <div
-        className={twMerge(
-          'relative h-1.5 w-full shrink-0 rounded-full bg-foreground/10 md:h-2',
-          mark && BAR[mark.tone],
-          mark?.slower && 'opacity-30',
-          !mark && lane.dnf && !filled && 'opacity-40'
-        )}>
-        {filled && (
-          <>
-            <span
-              className='absolute inset-y-0 left-0 rounded-full bg-foreground/35'
-              style={{ width: filled }}
-            />
-            <CarChip
-              color={lane.color}
-              dnf={lane.dnf}
-              style={{ left: filled }}
-            />
-          </>
-        )}
+        className='relative flex min-w-0 flex-col justify-center py-2'
+        style={{ flexGrow: weight, flexBasis: 0 }}>
+        <div
+          className={twMerge(
+            'relative h-1.5 w-full shrink-0 rounded-full bg-foreground/10 md:h-2',
+            mark && BAR[mark.tone],
+            mark?.slower && 'opacity-30',
+            !mark && lane.dnf && !filled && 'opacity-40'
+          )}>
+          {filled && (
+            <>
+              <span
+                className='absolute inset-y-0 left-0 rounded-full bg-foreground/35'
+                style={{ width: filled }}
+              />
+              <CarChip
+                color={lane.color}
+                dnf={lane.dnf}
+                style={{ left: filled }}
+              />
+            </>
+          )}
+        </div>
       </div>
-    </div>
+    </SectorTip>
   )
 }
 
@@ -220,32 +240,33 @@ function LaneRow({
         {laps.map((lap, i) => (
           <div
             key={i}
-            className='relative flex min-w-0 flex-1 items-end gap-1.5 md:gap-[0.8vw]'>
-            <div className='flex w-full gap-1 md:gap-1.5'>
-              {lap.marks.map((mark, segment) => (
-                <Segment
-                  key={segment}
-                  mark={mark}
-                  weight={lap.weights[segment]}
-                  car={lap.car?.segment === segment ? lap.car.progress : null}
-                  lane={lane}
-                />
-              ))}
-              {lane.finished && i === laps.length - 1 && (
-                <span className='relative w-0 self-end'>
-                  <CarChip
-                    color={lane.color}
-                    dnf={false}
-                    className='top-auto bottom-0.5 translate-y-1/2 md:bottom-1'
+            className='flex min-w-0 flex-1 items-end gap-1.5 md:gap-[0.8vw]'>
+            <div className='flex min-w-0 flex-1 flex-col gap-1'>
+              <span
+                className={twMerge(
+                  'h-5 truncate text-right leading-none md:h-[3vh]',
+                  TIME_TEXT
+                )}>
+                <MarkTime mark={lap.total} className='font-f1-italic' />
+              </span>
+              <div className='relative -mb-2 flex w-full gap-1 md:gap-1.5'>
+                {lap.marks.map((mark, segment) => (
+                  <Segment
+                    key={segment}
+                    mark={mark}
+                    weight={lap.weights[segment]}
+                    car={lap.car?.segment === segment ? lap.car.progress : null}
+                    lane={lane}
                   />
-                </span>
-              )}
+                ))}
+                {lane.finished && i === laps.length - 1 && (
+                  <span className='relative w-0'>
+                    <CarChip color={lane.color} dnf={false} />
+                  </span>
+                )}
+              </div>
             </div>
             <Line checkered />
-            <MarkTime
-              mark={lap.total}
-              className='font-f1-italic absolute top-full right-[calc(0.8vw+0.5rem)] mt-[1vh] text-[min(2.6vh,1.25rem)]'
-            />
           </div>
         ))}
       </div>
@@ -289,36 +310,36 @@ function VerticalLane({
             const car = lap.car?.segment === segment ? lap.car.progress : null
             const filled = car !== null && `${Math.min(car, 1) * 100}%`
             return (
-              <div
-                key={segment}
-                className='flex items-center gap-3'
-                style={{
-                  height: `${(lap.weights[segment] / average) * 2.75}rem`,
-                }}>
+              <SectorTip key={segment} mark={mark}>
                 <div
-                  className={twMerge(
-                    'relative w-1 shrink-0 self-stretch rounded-full bg-foreground/10',
-                    mark && BAR[mark.tone],
-                    mark?.slower && 'opacity-30',
-                    !mark && lane.dnf && !filled && 'opacity-40'
-                  )}>
-                  {filled && (
-                    <>
-                      <span
-                        className='absolute inset-x-0 top-0 rounded-full bg-foreground/35'
-                        style={{ height: filled }}
-                      />
-                      <CarChip
-                        color={lane.color}
-                        dnf={lane.dnf}
-                        className='left-1/2 size-7 md:size-7'
-                        style={{ top: filled }}
-                      />
-                    </>
-                  )}
+                  className='-ml-[1.125rem] flex w-10 justify-center'
+                  style={{
+                    height: `${(lap.weights[segment] / average) * 2}rem`,
+                  }}>
+                  <div
+                    className={twMerge(
+                      'relative w-1 shrink-0 rounded-full bg-foreground/10',
+                      mark && BAR[mark.tone],
+                      mark?.slower && 'opacity-30',
+                      !mark && lane.dnf && !filled && 'opacity-40'
+                    )}>
+                    {filled && (
+                      <>
+                        <span
+                          className='absolute inset-x-0 top-0 rounded-full bg-foreground/35'
+                          style={{ height: filled }}
+                        />
+                        <CarChip
+                          color={lane.color}
+                          dnf={lane.dnf}
+                          className='left-1/2 size-7 md:size-7'
+                          style={{ top: filled }}
+                        />
+                      </>
+                    )}
+                  </div>
                 </div>
-                <MarkTime mark={mark} className='text-lg' />
-              </div>
+              </SectorTip>
             )
           })}
           <div className='relative flex items-center gap-3 pt-0.5'>
@@ -334,7 +355,7 @@ function VerticalLane({
                 className='left-0.5 size-7 md:size-7'
               />
             )}
-            <MarkTime mark={lap.total} className='font-f1-italic' />
+            <MarkTime mark={lap.total} className='font-f1-italic text-lg' />
           </div>
         </div>
       ))}

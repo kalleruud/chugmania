@@ -111,11 +111,11 @@ function StatusBadges({
 function EditButton({ onClick }: Readonly<{ onClick: () => void }>) {
   return (
     <Button
-      variant='outline'
-      size='icon-lg'
+      variant='ghost'
+      size='icon'
       aria-label={loc.no.entry.edit}
       title={loc.no.entry.edit}
-      className='rounded-full bg-background/40 backdrop-blur'
+      className='rounded-full text-muted-foreground'
       onClick={onClick}>
       <Pencil />
     </Button>
@@ -146,6 +146,7 @@ function TimeEntryView({
       track={track}
       session={session}
       eyebrow={entry.tieBreaker ? loc.no.tournament.tieBreakers : undefined}
+      live={entry.status === 'in_progress'}
       badges={<StatusBadges now={now} />}
       actions={canEdit && <EditButton onClick={() => open(entry, onBack)} />}
       onBack={onBack}>
@@ -217,6 +218,7 @@ function MatchView({
       track={track}
       session={session}
       eyebrow={stage}
+      live={status === 'in_progress'}
       badges={
         <StatusBadges now={now}>
           {match.tournament?.awarded && (

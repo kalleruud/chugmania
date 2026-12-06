@@ -152,6 +152,11 @@ export default function RaceView({
       : null
   const gapMs = finalGap ?? race?.gapMs ?? null
   const colors = isMatch ? SEAT_COLORS : [SOLO_COLOR]
+  const nameLength = Math.max(...seats.map(seat => surname(seat).length), 6)
+  const labelLength = Math.max(
+    ...states.map(state => seatLabel(state, status)?.length ?? 0),
+    8
+  )
 
   const raceLanes: RaceLane[] = seats.map((seat, i) => ({
     name: shortName(seat),
@@ -178,47 +183,68 @@ export default function RaceView({
 
   return (
     <div className='flex flex-1 flex-col justify-between gap-[4vh]'>
-      <div
-        className={twMerge(
-          'grid flex-1 items-center gap-[3vh]',
-          isMatch
-            ? 'md:grid-cols-[1fr_minmax(0,22vw)_1fr]'
-            : 'md:grid-cols-[3fr_2fr]'
-        )}>
-        <DriverBlock
-          seat={seats[0]}
-          color={colors[0]}
-          state={states[0]}
-          badge={badgeFor(0)}
-          dim={dimFor(0)}
-          loser={winner === 1}
-          status={status}
-          big={!isMatch}
-        />
-        {isMatch ? (
-          <>
-            <div className='order-last flex flex-col items-center gap-[2vh] md:order-none'>
-              {track && <TrackMinimap track={track} className='max-h-[30vh]' />}
-              {gapMs !== null && <Gap ms={gapMs} />}
-            </div>
-            <DriverBlock
-              seat={seats[1]}
-              color={colors[1]}
-              state={states[1]}
-              badge={badgeFor(1)}
-              dim={dimFor(1)}
-              loser={winner === 0}
-              status={status}
-              align='right'
+      {isMatch ? (
+        <div className='grid flex-1 content-center gap-[3vh] md:grid-cols-[1fr_minmax(0,24vw)_1fr] md:grid-rows-[1fr_auto] md:gap-x-[3vw] md:gap-y-[2vh]'>
+          <DriverBlock
+            seat={seats[0]}
+            color={colors[0]}
+            state={states[0]}
+            badge={badgeFor(0)}
+            dim={dimFor(0)}
+            loser={winner === 1}
+            status={status}
+            nameLength={nameLength}
+            labelLength={labelLength}
+            className='md:col-start-1 md:row-span-2 md:row-start-1'
+          />
+          <Gap
+            ms={gapMs}
+            className='md:col-start-2 md:row-start-2 md:self-start'
+          />
+          <DriverBlock
+            seat={seats[1]}
+            color={colors[1]}
+            state={states[1]}
+            badge={badgeFor(1)}
+            dim={dimFor(1)}
+            loser={winner === 0}
+            status={status}
+            align='right'
+            nameLength={nameLength}
+            labelLength={labelLength}
+            className='md:col-start-3 md:row-span-2 md:row-start-1'
+          />
+          {track && (
+            <TrackMinimap
+              track={track}
+              className='max-h-[30vh] md:col-start-2 md:row-start-1 md:self-end'
             />
-          </>
-        ) : (
-          track && <TrackMinimap track={track} className='max-h-[45vh]' />
-        )}
-      </div>
+          )}
+        </div>
+      ) : (
+        <div className='grid flex-1 content-center gap-[3vh] md:grid-cols-[3fr_2fr] md:items-center'>
+          <DriverBlock
+            seat={seats[0]}
+            color={colors[0]}
+            state={states[0]}
+            badge={null}
+            dim={false}
+            loser={false}
+            status={status}
+            nameLength={nameLength}
+            labelLength={labelLength}
+            big
+          />
+          {track && <TrackMinimap track={track} className='max-h-[45vh]' />}
+        </div>
+      )}
       {showLine && <RaceLine layout={layout} lanes={raceLanes} />}
     </div>
   )
+}
+
+function surname({ user, fallback }: RaceSeat): string {
+  return user ? (user.lastName ?? user.firstName) : fallback
 }
 
 function shortName({ user, fallback }: RaceSeat): string {
@@ -226,14 +252,21 @@ function shortName({ user, fallback }: RaceSeat): string {
   return user.shortName ?? user.lastName ?? user.firstName
 }
 
-function Gap({ ms }: Readonly<{ ms: number }>) {
+function Gap({
+  ms,
+  className,
+}: Readonly<{ ms: number | null; className?: string }>) {
   return (
     <div
-      className='flex items-center gap-3 text-[min(7vh,3.5rem)] leading-none'
+      className={twMerge(
+        'flex items-center justify-between gap-3 leading-none md:justify-center',
+        ms === null && 'invisible',
+        className
+      )}
       aria-label={loc.no.entry.gap}>
-      <ArrowLeftRight className='size-[0.5em] text-muted-foreground' />
-      <span className='font-f1-italic tabular-nums'>
-        +{formatTime(ms, true)}
+      <ArrowLeftRight className='size-5 text-muted-foreground md:size-[min(3.5vh,2rem)]' />
+      <span className='font-f1-italic text-2xl tabular-nums md:text-[min(6vh,3.5rem)]'>
+        +{formatTime(ms ?? 0, true)}
       </span>
     </div>
   )
@@ -249,6 +282,9 @@ function DriverBlock({
   status,
   align = 'left',
   big = false,
+  nameLength,
+  labelLength,
+  className,
 }: Readonly<{
   seat: RaceSeat
   color: string
@@ -259,57 +295,69 @@ function DriverBlock({
   status: EntryStatus
   align?: 'left' | 'right'
   big?: boolean
+  nameLength: number
+  labelLength: number
+  className?: string
 }>) {
-  const { user, fallback } = seat
+  const { user } = seat
   const first = user?.lastName ? user.firstName : ''
-  const last = user ? (user.lastName ?? user.firstName) : fallback
+  const last = surname(seat)
   const label = seatLabel(state, status)
   const right = align === 'right'
-  const running =
-    status === 'in_progress' &&
-    !state.finished &&
-    !state.dnf &&
-    state.clock !== null
   return (
     <div
       className={twMerge(
-        'flex min-w-0 flex-col gap-[1vh] transition-opacity',
+        'flex min-w-0 flex-col gap-2 transition-opacity md:justify-center md:gap-[1.5vh]',
         right && 'md:items-end md:text-right',
-        (state.dnf || loser) && 'opacity-45'
+        (state.dnf || loser) && 'opacity-45',
+        className
       )}>
-      <div className='flex h-[min(5vh,2.5rem)] items-center'>
+      <div
+        className={twMerge(
+          'flex h-7 items-center md:h-[min(4.5vh,2.5rem)]',
+          !badge && 'hidden',
+          !badge && !big && 'md:flex'
+        )}>
         {badge && <Badge kind={badge} />}
       </div>
-      {first && (
-        <span className='font-f1 text-[min(5vh,3rem)] leading-none text-foreground/70'>
-          {first}
-        </span>
-      )}
-      <FitText
-        length={Math.max(last.length, 4)}
-        max={big ? '20vh' : '16vh'}
-        ratio={100}
-        className='font-f1-black uppercase'>
-        <span style={{ color: user ? color : undefined }}>{last}</span>
-      </FitText>
-      {label && (
-        <FitText
-          length={Math.max(label.length, 7)}
-          max={big ? '22vh' : '14vh'}
-          ratio={135}
+      <div className='flex w-full items-end gap-3 md:flex-col md:items-stretch md:gap-[1.5vh]'>
+        <div className='flex min-w-0 flex-1 flex-col'>
+          <span
+            className={twMerge(
+              'truncate font-f1 text-base leading-tight text-foreground/70 md:text-[min(4vh,2.5rem)]',
+              !first && 'hidden md:block'
+            )}>
+            {first || '\u00a0'}
+          </span>
+          <FitText
+            length={nameLength}
+            max={big ? '16vh' : '13vh'}
+            ratio={112}
+            className='font-f1-black uppercase'>
+            <span style={{ color: user ? color : undefined }}>{last}</span>
+          </FitText>
+        </div>
+        <div
           className={twMerge(
-            'tabular-nums',
-            state.dnf
-              ? 'font-f1-black text-muted-foreground'
-              : 'font-f1-italic',
-            dim && !state.dnf && 'opacity-50'
+            'w-[48%] shrink-0 text-right md:w-full',
+            !label && 'hidden md:block',
+            !right && 'md:text-left'
           )}>
-          {running && (
-            <span className='mr-[0.25em] inline-block size-[0.2em] -translate-y-[0.15em] rounded-full bg-primary align-middle motion-safe:animate-pulse' />
-          )}
-          {label}
-        </FitText>
-      )}
+          <FitText
+            length={labelLength}
+            max={big ? '18vh' : '12vh'}
+            ratio={125}
+            className={twMerge(
+              'tabular-nums',
+              state.dnf
+                ? 'font-f1-black text-muted-foreground'
+                : 'font-f1-italic',
+              dim && !state.dnf && 'text-foreground/45'
+            )}>
+            {label ?? '\u00a0'}
+          </FitText>
+        </div>
+      </div>
     </div>
   )
 }

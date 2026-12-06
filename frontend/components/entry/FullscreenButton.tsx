@@ -21,7 +21,7 @@ export default function FullscreenButton() {
   return (
     <Button
       variant='ghost'
-      size='icon-lg'
+      size='icon'
       aria-label={label}
       title={label}
       className='rounded-full text-muted-foreground'
