@@ -315,15 +315,15 @@ function DriverBlock({
             right && 'md:items-end'
           )}>
           {first && (
-            <span className='relative z-1 -mb-[0.35em] font-northwell text-4xl leading-none whitespace-nowrap text-primary normal-case md:text-[min(7vh,4.5rem)]'>
+            <span className='relative z-1 -mb-[0.5em] font-northwell text-4xl leading-none whitespace-nowrap text-primary normal-case md:text-[min(10vh,6.5rem)]'>
               {first}
             </span>
           )}
           <FitText
             length={nameLength}
-            max={big ? '16vh' : '11vh'}
+            max={big ? '12vh' : '8vh'}
             ratio={112}
-            className='font-f1 uppercase'>
+            className='font-f1-black uppercase'>
             {last}
           </FitText>
         </div>
