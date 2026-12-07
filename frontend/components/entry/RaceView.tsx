@@ -198,7 +198,9 @@ export default function RaceView({
           <div className='flex flex-col gap-[1.5vh]'>
             {showLine && <RaceLaneRow layout={layout} lane={raceLanes[0]} />}
             <Gap ms={gapMs} />
-            {showLine && <RaceLaneRow layout={layout} lane={raceLanes[1]} />}
+            {showLine && (
+              <RaceLaneRow layout={layout} lane={raceLanes[1]} below />
+            )}
           </div>
           <DriverBlock
             seat={seats[1]}

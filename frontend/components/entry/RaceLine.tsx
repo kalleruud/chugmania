@@ -63,10 +63,11 @@ function sectorLaps(layout: Layout, lane: RaceLane): LapView[] {
 export function RaceLaneRow({
   layout,
   lane,
-}: Readonly<{ layout: Layout; lane: RaceLane }>) {
+  below = false,
+}: Readonly<{ layout: Layout; lane: RaceLane; below?: boolean }>) {
   return (
     <div className='hidden md:block'>
-      <LaneRow lane={lane} laps={sectorLaps(layout, lane)} />
+      <LaneRow lane={lane} laps={sectorLaps(layout, lane)} below={below} />
     </div>
   )
 }
@@ -225,11 +226,20 @@ function Line({ checkered }: Readonly<{ checkered: boolean }>) {
 function LaneRow({
   lane,
   laps,
-}: Readonly<{ lane: RaceLane; laps: LapView[] }>) {
+  below = false,
+}: Readonly<{ lane: RaceLane; laps: LapView[]; below?: boolean }>) {
   const chug = lane.lane.chug
   return (
-    <div className='grid grid-cols-[minmax(4rem,6vw)_minmax(0,1fr)_minmax(4rem,6vw)] items-end gap-x-[1.5vw]'>
-      <div className='flex flex-col items-center gap-1'>
+    <div
+      className={twMerge(
+        'grid grid-cols-[minmax(4rem,6vw)_minmax(0,1fr)_minmax(4rem,6vw)] items-end gap-x-[1.5vw]',
+        below && 'items-start'
+      )}>
+      <div
+        className={twMerge(
+          'flex flex-col items-center gap-1',
+          below && 'flex-col-reverse'
+        )}>
         <span className={twMerge('h-5 leading-none md:h-[3vh]', TIME_TEXT)}>
           <MarkTime mark={chug} />
         </span>
@@ -243,7 +253,11 @@ function LaneRow({
           )}
         />
       </div>
-      <div className='flex items-center gap-1.5 pt-6 md:gap-[0.8vw] md:pt-[3.5vh]'>
+      <div
+        className={twMerge(
+          'flex items-center gap-1.5 md:gap-[0.8vw]',
+          below ? 'pb-6 md:pb-[3.5vh]' : 'pt-6 md:pt-[3.5vh]'
+        )}>
         <Line checkered={false} />
         {laps.map((lap, i) => (
           <div
@@ -264,7 +278,10 @@ function LaneRow({
               <MarkTime
                 mark={lap.total}
                 className={twMerge(
-                  'font-f1-italic absolute bottom-full left-1/2 mb-1 -translate-x-1/2 leading-none whitespace-nowrap md:mb-[1vh]',
+                  'font-f1-italic absolute left-1/2 -translate-x-1/2 leading-none whitespace-nowrap',
+                  below
+                    ? 'top-full mt-1 md:mt-[1vh]'
+                    : 'bottom-full mb-1 md:mb-[1vh]',
                   TIME_TEXT
                 )}
               />
