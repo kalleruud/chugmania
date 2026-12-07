@@ -1,4 +1,3 @@
-import TrackMinimap from '@/components/track/TrackMinimap'
 import { useData } from '@/contexts/DataContext'
 import { useFrameClock } from '@/hooks/useFrameClock'
 import { useTrackRecords } from '@/hooks/useTrackRecords'
@@ -182,11 +181,8 @@ export default function RaceView({
 
   return (
     <div className='flex flex-1 flex-col justify-between gap-[4vh]'>
-      {isMatch && showLine && (
-        <RaceLaneRow layout={layout} lane={raceLanes[0]} />
-      )}
       {isMatch ? (
-        <div className='grid flex-1 content-center gap-[3vh] md:grid-cols-[1fr_minmax(0,24vw)_1fr] md:grid-rows-[1fr_1fr] md:content-stretch md:gap-x-[3vw] md:gap-y-[2vh]'>
+        <>
           <DriverBlock
             seat={seats[0]}
             color={colors[0]}
@@ -197,12 +193,13 @@ export default function RaceView({
             status={status}
             nameLength={nameLength}
             labelLength={labelLength}
-            className='md:col-start-1 md:row-span-2 md:row-start-1 md:self-start'
+            className='md:max-w-[45vw]'
           />
-          <Gap
-            ms={gapMs}
-            className='md:col-start-2 md:row-start-2 md:self-start'
-          />
+          <div className='flex flex-col gap-[1.5vh]'>
+            {showLine && <RaceLaneRow layout={layout} lane={raceLanes[0]} />}
+            <Gap ms={gapMs} />
+            {showLine && <RaceLaneRow layout={layout} lane={raceLanes[1]} />}
+          </div>
           <DriverBlock
             seat={seats[1]}
             color={colors[1]}
@@ -214,17 +211,11 @@ export default function RaceView({
             align='right'
             nameLength={nameLength}
             labelLength={labelLength}
-            className='md:col-start-3 md:row-span-2 md:row-start-1 md:self-end'
+            className='md:ml-auto md:w-full md:max-w-[45vw]'
           />
-          {track && (
-            <TrackMinimap
-              track={track}
-              className='max-h-[30vh] md:col-start-2 md:row-start-1 md:self-end'
-            />
-          )}
-        </div>
+        </>
       ) : (
-        <div className='grid flex-1 content-center gap-[3vh] md:grid-cols-[3fr_2fr] md:items-center'>
+        <div className='flex flex-1 flex-col justify-center'>
           <DriverBlock
             seat={seats[0]}
             color={colors[0]}
@@ -237,11 +228,7 @@ export default function RaceView({
             labelLength={labelLength}
             big
           />
-          {track && <TrackMinimap track={track} className='max-h-[45vh]' />}
         </div>
-      )}
-      {isMatch && showLine && (
-        <RaceLaneRow layout={layout} lane={raceLanes[1]} />
       )}
       {showLine && (
         <RaceLine layout={layout} lanes={raceLanes} desktop={!isMatch} />
@@ -259,20 +246,16 @@ function shortName({ user, fallback }: RaceSeat): string {
   return user.shortName ?? user.lastName ?? user.firstName
 }
 
-function Gap({
-  ms,
-  className,
-}: Readonly<{ ms: number | null; className?: string }>) {
+function Gap({ ms }: Readonly<{ ms: number | null }>) {
   return (
     <div
       className={twMerge(
-        'flex items-center justify-between gap-3 leading-none md:justify-center',
-        ms === null && 'invisible',
-        className
+        'flex items-center justify-center gap-2 leading-none text-muted-foreground',
+        ms === null && 'invisible'
       )}
       aria-label={loc.no.entry.gap}>
-      <ArrowLeftRight className='size-5 text-muted-foreground md:size-[min(3.5vh,2rem)]' />
-      <span className='font-f1-italic text-2xl tabular-nums md:text-[min(6vh,3.5rem)]'>
+      <ArrowLeftRight className='size-4 md:size-[min(2.4vh,1.25rem)]' />
+      <span className='font-f1-italic text-base text-foreground tabular-nums md:text-[min(2.8vh,1.5rem)]'>
         +{formatTime(ms ?? 0, true)}
       </span>
     </div>
@@ -322,8 +305,7 @@ function DriverBlock({
       <div
         className={twMerge(
           'flex h-7 items-center md:h-[min(4.5vh,2.5rem)]',
-          !badge && 'hidden',
-          !badge && !big && 'md:flex'
+          !badge && 'hidden'
         )}>
         {badge && <Badge kind={badge} />}
       </div>
@@ -338,7 +320,7 @@ function DriverBlock({
           </span>
           <FitText
             length={nameLength}
-            max={big ? '16vh' : '13vh'}
+            max={big ? '16vh' : '9vh'}
             ratio={112}
             className='font-f1-black uppercase'>
             <span style={{ color: user ? color : undefined }}>{last}</span>
@@ -352,7 +334,7 @@ function DriverBlock({
           )}>
           <FitText
             length={labelLength}
-            max={big ? '18vh' : '12vh'}
+            max={big ? '18vh' : '8vh'}
             ratio={125}
             className={twMerge(
               'tabular-nums',

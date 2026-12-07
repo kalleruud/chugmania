@@ -1,3 +1,4 @@
+import TrackMinimapIcon from '@/components/track/TrackMinimapIcon'
 import { Button } from '@/components/ui/button'
 import { useTrackImage } from '@/hooks/useTrackImage'
 import loc from '@common/locale/locales'
@@ -84,6 +85,12 @@ export default function EntryHero({
           <span className='hidden items-center gap-2 md:flex'>{badges}</span>
           <div className='ml-auto flex min-w-0 items-center gap-2 md:gap-[1.5vw]'>
             <span className='hidden min-w-0 md:flex'>{context}</span>
+            {track && (
+              <TrackMinimapIcon
+                track={track}
+                className='size-8 md:size-[min(5vh,3rem)]'
+              />
+            )}
             {track ? (
               <Link
                 to={`/tracks/${track.id}`}
