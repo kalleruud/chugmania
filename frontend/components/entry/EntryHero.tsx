@@ -85,12 +85,6 @@ export default function EntryHero({
           <span className='hidden items-center gap-2 md:flex'>{badges}</span>
           <div className='ml-auto flex min-w-0 items-center gap-2 md:gap-[1.5vw]'>
             <span className='hidden min-w-0 md:flex'>{context}</span>
-            {track && (
-              <TrackMinimapIcon
-                track={track}
-                className='size-8 md:size-[min(5vh,3rem)]'
-              />
-            )}
             {track ? (
               <Link
                 to={`/tracks/${track.id}`}
@@ -101,6 +95,12 @@ export default function EntryHero({
               <span className='min-w-0 truncate font-kh-interface text-xl md:text-[min(3.6vh,2rem)]'>
                 {trackName}
               </span>
+            )}
+            {track && (
+              <TrackMinimapIcon
+                track={track}
+                className='size-8 md:size-[min(5vh,3rem)]'
+              />
             )}
             <div className='-mr-2 flex shrink-0 items-center text-muted-foreground sm:gap-1'>
               {actions}
