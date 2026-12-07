@@ -185,7 +185,6 @@ export default function RaceView({
         <>
           <DriverBlock
             seat={seats[0]}
-            color={colors[0]}
             state={states[0]}
             badge={badgeFor(0)}
             dim={dimFor(0)}
@@ -193,7 +192,6 @@ export default function RaceView({
             status={status}
             nameLength={nameLength}
             labelLength={labelLength}
-            className='md:max-w-[45vw]'
           />
           <div className='flex flex-col gap-[1.5vh]'>
             {showLine && <RaceLaneRow layout={layout} lane={raceLanes[0]} />}
@@ -204,7 +202,6 @@ export default function RaceView({
           </div>
           <DriverBlock
             seat={seats[1]}
-            color={colors[1]}
             state={states[1]}
             badge={badgeFor(1)}
             dim={dimFor(1)}
@@ -213,14 +210,12 @@ export default function RaceView({
             align='right'
             nameLength={nameLength}
             labelLength={labelLength}
-            className='md:ml-auto md:w-full md:max-w-[45vw]'
           />
         </>
       ) : (
         <div className='flex flex-1 flex-col justify-center'>
           <DriverBlock
             seat={seats[0]}
-            color={colors[0]}
             state={states[0]}
             badge={null}
             dim={false}
@@ -266,7 +261,6 @@ function Gap({ ms }: Readonly<{ ms: number | null }>) {
 
 function DriverBlock({
   seat,
-  color,
   state,
   badge,
   dim,
@@ -279,7 +273,6 @@ function DriverBlock({
   className,
 }: Readonly<{
   seat: RaceSeat
-  color: string
   state: SeatState
   badge: 'winner' | 'leader' | null
   dim: boolean
@@ -311,32 +304,38 @@ function DriverBlock({
         )}>
         {badge && <Badge kind={badge} />}
       </div>
-      <div className='flex w-full items-end gap-3 md:flex-col md:items-stretch md:gap-[1.5vh]'>
-        <div className='flex min-w-0 flex-1 flex-col'>
-          <span
-            className={twMerge(
-              'truncate font-f1 text-base leading-tight text-foreground/70 md:text-[min(4vh,2.5rem)]',
-              !first && 'hidden md:block'
-            )}>
-            {first || '\u00a0'}
-          </span>
+      <div
+        className={twMerge(
+          'flex w-full items-end gap-3 md:gap-[3vw]',
+          right && 'md:flex-row-reverse'
+        )}>
+        <div
+          className={twMerge(
+            'flex min-w-0 flex-1 flex-col',
+            right && 'md:items-end'
+          )}>
+          {first && (
+            <span className='relative z-1 -mb-[0.35em] font-northwell text-4xl leading-none whitespace-nowrap text-primary normal-case md:text-[min(7vh,4.5rem)]'>
+              {first}
+            </span>
+          )}
           <FitText
             length={nameLength}
-            max={big ? '16vh' : '9vh'}
+            max={big ? '16vh' : '11vh'}
             ratio={112}
-            className='font-f1-black uppercase'>
-            <span style={{ color: user ? color : undefined }}>{last}</span>
+            className='font-f1 uppercase'>
+            {last}
           </FitText>
         </div>
         <div
           className={twMerge(
-            'w-[48%] shrink-0 text-right md:w-full',
+            'w-[48%] shrink-0 text-right md:w-[42%]',
             !label && 'hidden md:block',
-            !right && 'md:text-left'
+            right && 'md:text-left'
           )}>
           <FitText
             length={labelLength}
-            max={big ? '18vh' : '8vh'}
+            max={big ? '18vh' : '11vh'}
             ratio={125}
             className={twMerge(
               'tabular-nums',
