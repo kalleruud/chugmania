@@ -23,6 +23,7 @@ import RatingManager from '../backend/src/managers/rating.manager'
 import SessionManager from '../backend/src/managers/session.manager'
 import TimeEntryManager from '../backend/src/managers/timeEntry.manager'
 import TournamentManager from '../backend/src/managers/tournament/tournament.manager'
+import UserManager from '../backend/src/managers/user.manager'
 import { db } from './setup'
 import {
   assertResponse,
@@ -1424,3 +1425,34 @@ test.serial(
     }
   }
 )
+
+describe('Merged tournament players', () => {
+  test('keeps reconciling after a player is merged into another account', async () => {
+    const tournament = await CreateTournament({
+      config: {
+        groupsCount: 2,
+        advancementCount: 1,
+        eliminationType: 'single',
+      },
+      tracks: 1,
+      users: ['merge-cup-1', 'merge-cup-2', 'merge-cup-3', 'merge-cup-4'],
+    })
+    const merged = tournament.players[1]
+    const kept = createUser('merge-cup-kept', 'user', 'merge-cup-kept')
+
+    assertResponse(
+      await UserManager.onMergeUsers(tournament.socket, {
+        type: 'MergeUsersRequest',
+        source: kept.id,
+        target: merged.id,
+      })
+    )
+    TournamentManager.reconcile(tournament.session.id)
+
+    const users = TournamentManager.getState(
+      tournament.session.id
+    )?.participants.map(participant => participant.user)
+    expect(users).toContain(kept.id)
+    expect(users).not.toContain(merged.id)
+  })
+})
