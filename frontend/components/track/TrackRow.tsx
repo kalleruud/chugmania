@@ -56,7 +56,7 @@ export function TrackRow({
           </div>
           {track?.nickname && (
             <p className='w-full truncate text-sm font-bold text-muted-foreground uppercase'>
-              {'# ' + track.name}
+              {'# ' + track.name}
             </p>
           )}
         </ItemTitle>
