@@ -39,25 +39,25 @@ export function TrackRow({
         </ItemMedia>
       )}
       <ItemContent className='min-w-0 flex-row items-center justify-between gap-3'>
-        <ItemTitle className='w-auto min-w-0 flex-1 items-start font-kh-interface text-2xl tracking-tight tabular-nums'>
-          <span
-            className={twMerge(
-              'shrink-0 text-primary',
-              !track && 'text-muted-foreground'
-            )}>
-            #
-          </span>
-          {track ? (
-            <div className='min-w-0 flex-1'>
-              <p className='truncate'>{getTrackName(track)}</p>
-              {track.nickname && (
-                <p className='truncate text-sm font-bold text-muted-foreground uppercase'>
-                  {'# ' + track.name}
-                </p>
-              )}
-            </div>
-          ) : (
-            <span className='text-muted-foreground/50'>000</span>
+        <ItemTitle className='w-auto min-w-0 flex-1 flex-col items-start gap-0 font-kh-interface text-2xl tracking-tight tabular-nums'>
+          <div className='flex w-full min-w-0 items-center gap-2'>
+            <span
+              className={twMerge(
+                'shrink-0 text-primary',
+                !track && 'text-muted-foreground'
+              )}>
+              #
+            </span>
+            {track ? (
+              <p className='min-w-0 truncate'>{getTrackName(track)}</p>
+            ) : (
+              <span className='text-muted-foreground/50'>000</span>
+            )}
+          </div>
+          {track?.nickname && (
+            <p className='w-full truncate text-sm font-bold text-muted-foreground uppercase'>
+              {'# ' + track.name}
+            </p>
           )}
         </ItemTitle>
         {track && (
@@ -82,7 +82,7 @@ export function TrackRow({
   )
 
   const rowClassName = twMerge(
-    'gap-3',
+    'gap-3 text-left',
     highlight && 'bg-foreground/3',
     className
   )
