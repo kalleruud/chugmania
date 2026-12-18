@@ -1,4 +1,4 @@
-import { useTimeAgoStrict } from '@/hooks/useTimeAgoStrict'
+import { useRelativeTime } from '@/hooks/useRelativeTime'
 import { DEFAULT_LOCALE, DEFAULT_ZONE } from '@common/utils/date'
 import { DateTime } from 'luxon'
 import { twMerge } from 'tailwind-merge'
@@ -15,7 +15,7 @@ export default function RelativeDate({
   dateOnly = false,
   className,
 }: Readonly<RelativeDateProps>) {
-  const relative = useTimeAgoStrict({ date })
+  const relative = useRelativeTime({ date })
   const formatted = DateTime.fromJSDate(date)
     .setZone(DEFAULT_ZONE)
     .setLocale(DEFAULT_LOCALE)
