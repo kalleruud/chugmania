@@ -6,6 +6,12 @@ export type WebhookCapture = typeof webhookCaptures.$inferSelect
 
 export type TrackRun = { capture: string; users: (string | null)[] }
 
+export type Run = TrackRun & {
+  track: string | null
+  entry: string | null
+  completed: boolean
+}
+
 export default class WebhookSource {
   static getTrackRuns(track: string): TrackRun[] {
     const laps = db
@@ -40,6 +46,58 @@ export default class WebhookSource {
       ),
       ...duels.flatMap(({ capture, user1, user2 }) =>
         capture ? [{ capture, users: [user1, user2] }] : []
+      ),
+    ]
+  }
+
+  static getRuns(): Run[] {
+    const laps = db
+      .select({
+        entry: timeEntries.id,
+        capture: timeEntries.webhookCapture,
+        user: timeEntries.user,
+        track: timeEntries.track,
+        status: timeEntries.status,
+      })
+      .from(timeEntries)
+      .where(isNull(timeEntries.deletedAt))
+      .all()
+    const duels = db
+      .select({
+        capture: matches.webhookCapture,
+        user1: matches.user1,
+        user2: matches.user2,
+        track: matches.track,
+      })
+      .from(matches)
+      .where(and(eq(matches.status, 'completed'), isNull(matches.deletedAt)))
+      .all()
+    return [
+      ...laps.flatMap(({ entry, capture, user, track, status }) =>
+        capture
+          ? [
+              {
+                capture,
+                users: [user],
+                track,
+                entry,
+                completed: status === 'completed',
+              },
+            ]
+          : []
+      ),
+      ...duels.flatMap(({ capture, user1, user2, track }) =>
+        capture
+          ? [
+              {
+                capture,
+                users: [user1, user2],
+                track,
+                entry: null,
+                completed: true,
+              },
+            ]
+          : []
       ),
     ]
   }

@@ -54,8 +54,9 @@
   --color-medal-gold: #bbb149;
   --color-medal-silver: #828d97;
   --color-medal-bronze: #8e623e;
-  --color-personal-best: #43d73a;
-  --color-global-best: #b026d4;
+  --color-sector-slower: #f9e100;
+  --color-personal-best: #41d83c;
+  --color-global-best: #af27d2;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);

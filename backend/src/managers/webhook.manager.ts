@@ -1,6 +1,9 @@
 import loc from '@common/locale/locales'
 import {
+  isSectorTimesRequest,
   isTrackSectorsRequest,
+  type EntrySector,
+  type EntrySectors,
   type SectorRecord,
   type TimeRecord,
 } from '@common/models/minimap'
@@ -18,7 +21,11 @@ import WebhookSource, {
   type WebhookCapture,
 } from '../../database/sources/webhook.source'
 import { isWebhookEvent } from '../models/webhook'
-import type { Event, Map, StartEvent } from '../models/webhook.generated'
+import type {
+  Event,
+  StartEvent,
+  Map as WebhookMap,
+} from '../models/webhook.generated'
 import { broadcast, type TypedSocket } from '../server'
 import AuthManager from './auth.manager'
 import ChugTimeManager from './chugtime.manager'
@@ -35,7 +42,20 @@ type PlayerTimes = {
 
 type Capture = WebhookCapture
 
-type SectorTime = { sector: number; durationMs: number; isLapEnd: boolean }
+type SectorTime = {
+  sector: number
+  durationMs: number
+  isLapEnd: boolean
+  lap: number
+}
+
+type SectorBests = (number | undefined)[]
+
+function bestSectors(sectors: SectorTime[], best: SectorBests = []) {
+  for (const { sector, durationMs } of sectors)
+    best[sector] = Math.min(best[sector] ?? durationMs, durationMs)
+  return best
+}
 
 export class WebhookError extends Error {
   status: number
@@ -47,7 +67,7 @@ export class WebhookError extends Error {
   }
 }
 
-function trackLevelFromWebhook(map: Map, game: Game): TrackLevel {
+function trackLevelFromWebhook(map: WebhookMap, game: Game): TrackLevel {
   switch (map.level) {
     case 'white':
     case 'green':
@@ -65,7 +85,7 @@ function trackLevelFromWebhook(map: Map, game: Game): TrackLevel {
     : 'custom'
 }
 
-function trackMetadataFromWebhook(map: Map) {
+function trackMetadataFromWebhook(map: WebhookMap) {
   return {
     uid: map.uid,
     author: map.author,
@@ -98,14 +118,18 @@ export default class WebhookManager {
     })
   }
 
+  private static checkpointsPerLap(events: Event[]): number | undefined {
+    return events.find(event => event.type === 'start')?.map?.checkpointsPerLap
+  }
+
   private static sectorTimes(
     events: Event[],
     playerIndex: number
   ): SectorTime[] {
-    const start = events.find(event => event.type === 'start')
-    const perLap = start?.map?.checkpointsPerLap
+    const perLap = this.checkpointsPerLap(events)
     if (perLap === undefined) return []
     let previous = { index: 0, durationMs: 0 }
+    let lap = 1
     return events.flatMap(event => {
       if (
         (event.type !== 'checkpoint' &&
@@ -125,7 +149,9 @@ export default class WebhookManager {
         durationMs: event.durationMs,
       }
       const isLapEnd = event.type !== 'checkpoint'
-      return isNext ? [{ sector: index - 1, durationMs, isLapEnd }] : []
+      const time = { sector: index - 1, durationMs, isLapEnd, lap }
+      if (isLapEnd) lap++
+      return isNext ? [time] : []
     })
   }
 
@@ -168,6 +194,68 @@ export default class WebhookManager {
       sectors: [...best.values()].sort((a, b) => a.sector - b.sector),
       bestLap,
     }
+  }
+
+  static entrySectors(visible: Set<string>): EntrySectors[] {
+    const runs = WebhookSource.getRuns().map(run => {
+      const events = this.events(run.capture)
+      return {
+        ...run,
+        perLap: this.checkpointsPerLap(events),
+        players: run.users.map((_, index) => this.sectorTimes(events, index)),
+      }
+    })
+    const global = new Map<string, SectorBests>()
+    const personal = new Map<string, SectorBests>()
+    for (const { track, users, players, completed } of runs) {
+      if (!track || !completed) continue
+      users.forEach((user, index) => {
+        if (!user) return
+        const key = `${user}:${track}`
+        global.set(track, bestSectors(players[index], global.get(track)))
+        personal.set(key, bestSectors(players[index], personal.get(key)))
+      })
+    }
+    return runs.flatMap(({ entry, track, users, players, perLap }) => {
+      if (!entry || !track || !visible.has(entry) || perLap === undefined)
+        return []
+      const globalBest = global.get(track) ?? []
+      const personalBest = personal.get(`${users[0]}:${track}`) ?? []
+      const entryBest: Pick<SectorTime, 'durationMs' | 'lap'>[] = []
+      for (const { sector, durationMs, lap } of players[0])
+        if (!entryBest[sector] || durationMs < entryBest[sector].durationMs)
+          entryBest[sector] = { durationMs, lap }
+      const sectors = Array.from(
+        { length: perLap + 1 },
+        (_, sector): EntrySector => {
+          if (!(sector in entryBest)) return null
+          const { durationMs, lap } = entryBest[sector]
+          const isAtMost = (best: number | undefined) =>
+            best === undefined || durationMs <= best
+          if (isAtMost(globalBest[sector]))
+            return { durationMs, lap, kind: 'global' }
+          if (isAtMost(personalBest[sector]))
+            return { durationMs, lap, kind: 'personal' }
+          return { durationMs, lap, kind: 'slower' }
+        }
+      )
+      return [{ entry, sectors }]
+    })
+  }
+
+  static async onGetSectorTimes(
+    socket: TypedSocket,
+    request: EventReq<'get_sector_times'>
+  ): Promise<EventRes<'get_sector_times'>> {
+    if (!isSectorTimesRequest(request))
+      throw new Error(
+        loc.no.error.messages.invalid_request('SectorTimesRequest')
+      )
+    await AuthManager.checkAuth(socket)
+    const visible = new Set(
+      (await TimeEntryManager.getAllTimeEntries()).map(entry => entry.id)
+    )
+    return { success: true, entries: WebhookManager.entrySectors(visible) }
   }
 
   static async onGetTrackSectors(

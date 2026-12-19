@@ -1,6 +1,7 @@
 import type { ActiveEntryOverrides } from '@common/models/activeEntry'
 import type { ChugTimes } from '@common/models/chugTime'
 import type { Match } from '@common/models/match'
+import type { EntrySector } from '@common/models/minimap'
 import type { Ranking } from '@common/models/ranking'
 import type { SessionWithSignups } from '@common/models/session'
 import type { TimeEntry } from '@common/models/timeEntry'
@@ -27,6 +28,7 @@ type DataContextType = {
     session: string
   ) => void
   activeEntryQueues: Map<string, SessionQueue>
+  sectorTimes: Map<string, EntrySector[]>
 } & (
   | {
       isLoadingData: false
@@ -105,6 +107,9 @@ export function DataProvider({ children }: Readonly<{ children: ReactNode }>) {
     useState<DataContextType['tournaments']>(undefined)
   const [activeEntryOverrides, setActiveEntryOverrides] =
     useState<ActiveEntryOverrides>({})
+  const [sectorTimes, setSectorTimes] = useState<Map<string, EntrySector[]>>(
+    new Map()
+  )
 
   const applyTournamentDetails = useCallback(
     (details: TournamentDetails | null, session: string) => {
@@ -185,6 +190,20 @@ export function DataProvider({ children }: Readonly<{ children: ReactNode }>) {
     return queues
   }, [sessions, matches, timeEntries, tournaments, activeEntryOverrides])
 
+  useEffect(() => {
+    if (!timeEntries || !matches) return
+    let active = true
+    void socket
+      .emitWithAck('get_sector_times', { type: 'SectorTimesRequest' })
+      .then(response => {
+        if (!active || !response.success) return
+        setSectorTimes(new Map(response.entries.map(e => [e.entry, e.sectors])))
+      })
+    return () => {
+      active = false
+    }
+  }, [socket, timeEntries, matches])
+
   const bests = useMemo(
     () => (timeEntries && matches ? getBests(timeEntries, matches) : undefined),
     [timeEntries, matches]
@@ -202,12 +221,18 @@ export function DataProvider({ children }: Readonly<{ children: ReactNode }>) {
       tournaments === undefined ||
       bests === undefined
     ) {
-      return { isLoadingData: true, applyTournamentDetails, activeEntryQueues }
+      return {
+        isLoadingData: true,
+        applyTournamentDetails,
+        activeEntryQueues,
+        sectorTimes,
+      }
     }
     return {
       isLoadingData: false,
       applyTournamentDetails,
       activeEntryQueues,
+      sectorTimes,
       timeEntries,
       sessions,
       tracks,
@@ -230,6 +255,7 @@ export function DataProvider({ children }: Readonly<{ children: ReactNode }>) {
     bests,
     applyTournamentDetails,
     activeEntryQueues,
+    sectorTimes,
   ])
 
   return <DataContext.Provider value={context}>{children}</DataContext.Provider>

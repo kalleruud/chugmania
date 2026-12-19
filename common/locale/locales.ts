@@ -641,6 +641,7 @@ const no = {
       topSpeed: 'Toppfart',
       sectors: 'Sektorer',
       sector: (number: number) => `S${number}`,
+      lap: (number: number) => `Runde ${number}`,
       noTime: 'Ingen tid',
     },
     nickname: {
