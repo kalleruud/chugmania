@@ -1,5 +1,6 @@
 import { DateTime } from 'luxon'
 import type { SessionStatus } from '../../backend/database/schema'
+import loc from '../locale/locales'
 
 export const DEFAULT_LOCALE = 'nb-NO'
 export const DEFAULT_ZONE = 'Europe/Oslo'
@@ -67,4 +68,87 @@ export function isUpcoming(session: DatedSession) {
   if (!session.date) return true
   const startDate = DateTime.fromJSDate(new Date(session.date))
   return startDate.diffNow().milliseconds > 0
+}
+
+function joinUnits(
+  first: number,
+  firstFormat: (count: number) => string,
+  second: number,
+  secondFormat: (count: number) => string
+): string {
+  const text = loc.no.common.relativeTime
+  if (second === 0) return firstFormat(first)
+  return text.and(firstFormat(first), secondFormat(second))
+}
+
+function formatCalendarDistance(from: DateTime, to: DateTime): string {
+  const text = loc.no.common.relativeTime
+  const { years, months, days } = to
+    .startOf('day')
+    .diff(from.startOf('day'), ['years', 'months', 'days'])
+    .toObject()
+  const wholeYears = years ?? 0
+  const wholeMonths = months ?? 0
+  const wholeDays = Math.round(days ?? 0)
+
+  if (wholeYears > 0) {
+    return joinUnits(wholeYears, text.years, wholeMonths, text.months)
+  }
+  if (wholeMonths > 0) {
+    return joinUnits(wholeMonths, text.months, wholeDays, text.days)
+  }
+  return text.weeks(Math.round(wholeDays / 7))
+}
+
+function formatNearbyDay(
+  target: DateTime,
+  base: DateTime,
+  calendarDays: number
+): string | undefined {
+  const text = loc.no.common.relativeTime
+  if (calendarDays === 1) return text.tomorrow
+  if (calendarDays === -1) return text.yesterday
+
+  const weekday = target.setLocale(DEFAULT_LOCALE).toFormat('cccc')
+  const weeks = Math.round(
+    target.startOf('week').diff(base.startOf('week'), 'weeks').weeks
+  )
+  if (weeks === -1) return text.previousWeekday(weekday)
+  if (weeks === 1) return text.nextWeekday(weekday)
+  if (weeks !== 0) return undefined
+  return calendarDays > 0
+    ? text.comingWeekday(weekday)
+    : text.pastWeekday(weekday)
+}
+
+/**
+ * Describe a date relative to now in Norwegian, using calendar days in Oslo
+ * @returns Relative text (e.g., "i morgen", "om 3 uker", "for 1 måned og 4 dager siden")
+ */
+export function formatRelativeTime(
+  input: Date | string,
+  now: Date = new Date()
+): string {
+  const text = loc.no.common.relativeTime
+  const target = DateTime.fromJSDate(new Date(input), { zone: DEFAULT_ZONE })
+  const base = DateTime.fromJSDate(now, { zone: DEFAULT_ZONE })
+  const isFuture = target > base
+  const wrap = isFuture ? text.future : text.past
+  const minutes = Math.abs(target.diff(base, 'minutes').minutes)
+
+  if (minutes < 1) return text.now
+  if (minutes < 60) return wrap(text.minutes(Math.min(59, Math.round(minutes))))
+
+  const calendarDays = Math.round(
+    target.startOf('day').diff(base.startOf('day'), 'days').days
+  )
+  if (calendarDays === 0) {
+    return wrap(text.hours(Math.max(1, Math.round(minutes / 60))))
+  }
+
+  const nearbyDay = formatNearbyDay(target, base, calendarDays)
+  if (nearbyDay) return nearbyDay
+
+  const [from, to] = isFuture ? [base, target] : [target, base]
+  return wrap(formatCalendarDistance(from, to))
 }

@@ -7,7 +7,7 @@ import {
   ItemTitle,
 } from '@/components/ui/item'
 import { useAuth } from '@/contexts/AuthContext'
-import { useTimeAgoStrict as useDistanceToNow } from '@/hooks/useTimeAgoStrict'
+import { useRelativeTime } from '@/hooks/useRelativeTime'
 import loc from '@common/locale/locales'
 import type { SessionWithSignups } from '@common/models/session'
 import { getSessionDate, isOngoing, isUpcoming } from '@common/utils/date'
@@ -28,7 +28,7 @@ export function SessionRow({
   highlight,
 }: Readonly<SesssionComponentProps>) {
   const { loggedInUser, isLoggedIn } = useAuth()
-  const distance = useDistanceToNow({ date: getSessionDate(session) })
+  const distance = useRelativeTime({ date: getSessionDate(session) })
 
   const isCancelled = session.status === 'cancelled'
 
