@@ -123,130 +123,131 @@ export default function TournamentForm({
   }
 
   return (
-    <form
-      onSubmit={save}
-      className='flex min-w-0 flex-col gap-4 rounded-sm border bg-background p-4'>
-      <header className='flex items-center justify-between gap-2'>
-        <h3>{loc.no.tournament.adminPanel}</h3>
+    <form onSubmit={save} className='flex min-h-0 min-w-0 flex-col gap-4'>
+      <div className='-mx-4 flex min-h-0 flex-col gap-4 overflow-y-auto px-4 py-1 sm:-mx-6 sm:px-6'>
+        <fieldset disabled={disabled} className='flex min-w-0 flex-col gap-4'>
+          <div className='flex gap-2'>
+            <label className='w-full'>
+              Grupper
+              <NativeSelect
+                value={config.groupsCount}
+                onChange={e =>
+                  change({ ...config, groupsCount: Number(e.target.value) })
+                }>
+                {[1, 2, 4, 8, 16].map(count => (
+                  <option key={count} value={count}>
+                    {count}
+                  </option>
+                ))}
+              </NativeSelect>
+            </label>
+            <label className='w-full'>
+              Videre fra hver gruppe
+              <NativeSelect
+                value={config.advancementCount}
+                onChange={e =>
+                  change({
+                    ...config,
+                    advancementCount: Number(e.target.value),
+                  })
+                }>
+                {[1, 2, 3, 4].map(count => (
+                  <option key={count} value={count}>
+                    {count}
+                  </option>
+                ))}
+              </NativeSelect>
+            </label>
+          </div>
+          <label>
+            Forhåndsvisning for deltakere
+            <NativeSelect
+              value={config.previewVisibility}
+              onChange={event => {
+                if (isPreviewVisibility(event.target.value))
+                  change({ ...config, previewVisibility: event.target.value })
+              }}>
+              <option value='visible'>Vis alt</option>
+              <option value='hide_tracks'>Skjul baner</option>
+              <option value='groups_only'>Skjul sluttspill</option>
+              <option value='stats_only'>Skjul alt</option>
+            </NativeSelect>
+          </label>
+          <label>
+            Format
+            <NativeSelect
+              value={config.eliminationType}
+              onChange={e => {
+                if (e.target.value === 'single' || e.target.value === 'double')
+                  change({ ...config, eliminationType: e.target.value })
+              }}>
+              <option value='single'>Enkel eliminering</option>
+              <option value='double'>Dobbel eliminering</option>
+            </NativeSelect>
+          </label>
+          <label>
+            {loc.no.tournament.tieBreakerTrack}
+            <Combobox
+              items={items}
+              CustomRow={TrackRow}
+              selected={
+                items.find(item => item.id === config.tieBreakerTrack) ?? null
+              }
+              setSelected={item =>
+                change({ ...config, tieBreakerTrack: item?.id ?? null })
+              }
+              required
+              placeholder={loc.no.tournament.tieBreakerTrackRequired}
+            />
+          </label>
+          {stages.map(stage => (
+            <div key={stage}>
+              <p>{stageName(stage)}</p>
+              <ComboboxMulti
+                items={items}
+                CustomRow={TrackRow}
+                selected={(config.stageTracks[stage] ?? []).flatMap(id => {
+                  const item = items.find(track => track.id === id)
+                  return item ? [item] : []
+                })}
+                setSelected={selected =>
+                  change({
+                    ...config,
+                    stageTracks: {
+                      ...config.stageTracks,
+                      [stage]: selected.map(track => track.id),
+                    },
+                  })
+                }
+                placeholder='Velg baner i rekkefølge'
+              />
+            </div>
+          ))}
+        </fieldset>
+        {details.notReadyReason &&
+          details.notReadyReason !== loc.no.tournament.awaitingSignups && (
+            <p role='status' className='text-sm text-muted-foreground'>
+              {details.notReadyReason}
+            </p>
+          )}
+        {dirty && (
+          <p role='status' className='text-sm text-muted-foreground'>
+            {loc.no.tournament.unsaved}
+          </p>
+        )}
+        {conflict && (
+          <p role='alert' className='text-sm text-destructive'>
+            {loc.no.tournament.configConflict}
+          </p>
+        )}
+      </div>
+      <div className='flex flex-wrap gap-2 border-t pt-4'>
         <DeleteTournamentDialog
           session={config.session}
           isDraft
           disabled={saving || starting}
         />
-      </header>
-      <fieldset disabled={disabled} className='flex min-w-0 flex-col gap-4'>
-        <div className='flex gap-2'>
-          <label className='w-full'>
-            Grupper
-            <NativeSelect
-              value={config.groupsCount}
-              onChange={e =>
-                change({ ...config, groupsCount: Number(e.target.value) })
-              }>
-              {[1, 2, 4, 8, 16].map(count => (
-                <option key={count} value={count}>
-                  {count}
-                </option>
-              ))}
-            </NativeSelect>
-          </label>
-          <label className='w-full'>
-            Videre fra hver gruppe
-            <NativeSelect
-              value={config.advancementCount}
-              onChange={e =>
-                change({ ...config, advancementCount: Number(e.target.value) })
-              }>
-              {[1, 2, 3, 4].map(count => (
-                <option key={count} value={count}>
-                  {count}
-                </option>
-              ))}
-            </NativeSelect>
-          </label>
-        </div>
-        <label>
-          Forhåndsvisning for deltakere
-          <NativeSelect
-            value={config.previewVisibility}
-            onChange={event => {
-              if (isPreviewVisibility(event.target.value))
-                change({ ...config, previewVisibility: event.target.value })
-            }}>
-            <option value='visible'>Vis alt</option>
-            <option value='hide_tracks'>Skjul baner</option>
-            <option value='groups_only'>Skjul sluttspill</option>
-            <option value='stats_only'>Skjul alt</option>
-          </NativeSelect>
-        </label>
-        <label>
-          Format
-          <NativeSelect
-            value={config.eliminationType}
-            onChange={e => {
-              if (e.target.value === 'single' || e.target.value === 'double')
-                change({ ...config, eliminationType: e.target.value })
-            }}>
-            <option value='single'>Enkel eliminering</option>
-            <option value='double'>Dobbel eliminering</option>
-          </NativeSelect>
-        </label>
-        <label>
-          {loc.no.tournament.tieBreakerTrack}
-          <Combobox
-            items={items}
-            CustomRow={TrackRow}
-            selected={
-              items.find(item => item.id === config.tieBreakerTrack) ?? null
-            }
-            setSelected={item =>
-              change({ ...config, tieBreakerTrack: item?.id ?? null })
-            }
-            required
-            placeholder={loc.no.tournament.tieBreakerTrackRequired}
-          />
-        </label>
-        {stages.map(stage => (
-          <div key={stage}>
-            <p>{stageName(stage)}</p>
-            <ComboboxMulti
-              items={items}
-              CustomRow={TrackRow}
-              selected={(config.stageTracks[stage] ?? []).flatMap(id => {
-                const item = items.find(track => track.id === id)
-                return item ? [item] : []
-              })}
-              setSelected={selected =>
-                change({
-                  ...config,
-                  stageTracks: {
-                    ...config.stageTracks,
-                    [stage]: selected.map(track => track.id),
-                  },
-                })
-              }
-              placeholder='Velg baner i rekkefølge'
-            />
-          </div>
-        ))}
-      </fieldset>
-      {details.notReadyReason &&
-        details.notReadyReason !== loc.no.tournament.awaitingSignups && (
-          <p role='status' className='text-sm text-muted-foreground'>
-            {details.notReadyReason}
-          </p>
-        )}
-      {dirty && (
-        <p role='status' className='text-sm text-muted-foreground'>
-          {loc.no.tournament.unsaved}
-        </p>
-      )}
-      {conflict && (
-        <p role='alert' className='text-sm text-destructive'>
-          {loc.no.tournament.configConflict}
-        </p>
-      )}
-      <div className='flex flex-wrap gap-2'>
+        <div className='flex-1' />
         <Button type='submit' disabled={disabled || !dirty || conflict}>
           {loc.no.tournament.saveChanges}
         </Button>

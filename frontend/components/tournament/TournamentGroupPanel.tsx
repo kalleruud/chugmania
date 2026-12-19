@@ -4,6 +4,7 @@ import type { TournamentDetails } from '@common/models/tournament'
 import { ChevronRight } from 'lucide-react'
 import { Link } from 'react-router'
 import UserRow from '../user/UserRow'
+import TournamentGroupTable from './TournamentGroupTable'
 
 export default function TournamentGroupPanel({
   group,
@@ -46,7 +47,7 @@ export default function TournamentGroupPanel({
         )}
       </header>
 
-      <div className='min-h-16 p-2'>
+      <div className='min-h-16 p-2 lg:hidden'>
         {players.map(p =>
           p.user === undefined ? null : (
             <UserRow
@@ -65,6 +66,12 @@ export default function TournamentGroupPanel({
           )
         )}
       </div>
+      <TournamentGroupTable
+        className='hidden lg:block'
+        group={group}
+        advancementCount={advancementCount}
+        showRanks={hasResults}
+      />
     </section>
   )
 }
