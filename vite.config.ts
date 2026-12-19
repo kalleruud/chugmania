@@ -3,6 +3,7 @@ import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import path from 'node:path'
 import { defineConfig } from 'vite'
+import { achievementIcons } from './scripts/achievement-icons.ts'
 
 const port = process.env.PORT ? Number.parseInt(process.env.PORT) : 6996
 
@@ -10,6 +11,7 @@ const port = process.env.PORT ? Number.parseInt(process.env.PORT) : 6996
 export default defineConfig({
   plugins: [
     react(),
+    achievementIcons(),
     babel({ plugins: ['babel-plugin-react-compiler'] }),
     tailwindcss(),
   ],
