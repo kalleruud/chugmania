@@ -140,14 +140,14 @@ export default function UserAchievements({
             </TooltipTrigger>
             <TooltipContent>{labels.showAll}</TooltipContent>
           </Tooltip>
-          <DialogContent className='flex max-h-[85dvh] flex-col gap-2 p-4 sm:p-6'>
-            <div>
+          <DialogContent className='flex max-h-[85dvh] flex-col gap-2 overflow-hidden p-4 sm:p-6'>
+            <div className='shrink-0 pr-8'>
               <DialogTitle>{labels.title}</DialogTitle>
               <DialogDescription>
                 {labels.count(held.size, rows.length)}
               </DialogDescription>
             </div>
-            <div className='overflow-y-auto'>
+            <div className='min-h-0 flex-1 overflow-y-auto overscroll-contain'>
               <table
                 className='w-full text-left text-xs'
                 aria-label={labels.title}>
@@ -160,12 +160,14 @@ export default function UserAchievements({
                 <tbody className='divide-y'>
                   {rows.map(({ type, earned, progress }) => (
                     <tr key={type}>
-                      <th scope='row' className='py-2 pr-2 font-normal'>
+                      <th
+                        scope='row'
+                        className='py-2 pr-2 font-normal wrap-anywhere'>
                         <div className='flex items-center gap-3'>
                           <AchievementIcon
                             type={type}
                             className={twMerge(
-                              'size-8',
+                              'size-7',
                               !earned && 'opacity-40'
                             )}
                           />
