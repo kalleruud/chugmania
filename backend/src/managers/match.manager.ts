@@ -14,6 +14,7 @@ import MatchSource from '../../database/sources/match.source'
 import TournamentSource from '../../database/sources/tournament.source'
 import { broadcast, type TypedSocket } from '../server'
 import AuthManager from './auth.manager'
+import CheckpointManager from './checkpoint.manager'
 import ChugTimeManager from './chugtime.manager'
 import RatingManager from './rating.manager'
 import TimeEntryManager from './timeEntry.manager'
@@ -79,8 +80,10 @@ export default class MatchManager {
   }
 
   public static async getAllMatches(): Promise<Match[]> {
-    return TournamentManager.enrich(
-      TournamentSource.visibleMatches(await MatchSource.getAll())
+    return CheckpointManager.forMatches(
+      TournamentManager.enrich(
+        TournamentSource.visibleMatches(await MatchSource.getAll())
+      )
     )
   }
 

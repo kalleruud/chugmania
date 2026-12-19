@@ -1,5 +1,6 @@
 import type { matches } from '../../backend/database/schema'
 import { isRecord } from '../utils/utils'
+import type { Checkpoint } from './checkpoint'
 
 export const MATCH_STAGE_CODES = {
   group: 'GS',
@@ -32,6 +33,8 @@ export function isMatchStage(value: unknown): value is MatchStage {
 }
 
 export type Match = typeof matches.$inferSelect & {
+  user1Checkpoints?: Checkpoint[]
+  user2Checkpoints?: Checkpoint[]
   tournament?: {
     id: string
     groupId: string | null

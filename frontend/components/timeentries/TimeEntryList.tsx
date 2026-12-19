@@ -2,6 +2,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import { useData } from '@/contexts/DataContext'
 import { useTimeEntryInput } from '@/contexts/TimeEntryInputContext'
 import { useActiveEntries } from '@/hooks/useActiveEntries'
+import { entryPath } from '@/lib/entry-path'
 import loc from '@common/locale/locales'
 import type { Match } from '@common/models/match'
 import {
@@ -14,6 +15,7 @@ import { getWinnerDuration } from '@common/utils/bests'
 import { PlusIcon } from '@heroicons/react/24/solid'
 import { Asterisk } from 'lucide-react'
 import { useState, type ComponentProps } from 'react'
+import { useNavigate } from 'react-router'
 import GroupedList from '../grouped-list/GroupedList'
 import MatchCard from '../match/MatchCard'
 import MatchRow from '../match/MatchRow'
@@ -241,7 +243,8 @@ export function TimeEntryList({
   const [gapType, setGapType] = useState<GapType>('interval')
   const [filterType, setFilterType] = useState<FilterType>(filter)
   const [drivingTime, setDrivingTime] = useState(false)
-  const { open, openMatch } = useTimeEntryInput()
+  const { open } = useTimeEntryInput()
+  const navigate = useNavigate()
 
   const durationOf = drivingTime ? getDrivingDuration : totalDuration
   const allEntries: ListEntry[] = [
@@ -344,10 +347,12 @@ export function TimeEntryList({
               durationOf
             ),
             drivingTime,
-            onClick: () => {
-              if (!entry.match) open(entry)
-              else if (!entry.match.tournament?.readOnly) openMatch(entry.match)
-            },
+            onClick: () =>
+              navigate(
+                entry.match
+                  ? entryPath('match', entry.match.id)
+                  : entryPath('timeEntry', entry.id)
+              ),
             className: 'px-4 py-3',
             gapType,
           }

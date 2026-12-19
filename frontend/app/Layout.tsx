@@ -8,7 +8,9 @@ import { Hammer } from 'lucide-react'
 import { Outlet } from 'react-router'
 import LoginPage from './pages/LoginPage'
 
-export default function Layout() {
+export default function Layout({
+  fullscreen,
+}: Readonly<{ fullscreen?: boolean }>) {
   const { isLoggedIn, isLoading } = useAuth()
   const { open } = useTimeEntryInput()
 
@@ -21,6 +23,8 @@ export default function Layout() {
   }
 
   if (!isLoggedIn) return <LoginPage />
+
+  if (fullscreen) return <Outlet />
 
   return (
     <>

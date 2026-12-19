@@ -1,10 +1,11 @@
 import { useData } from '@/contexts/DataContext'
-import { useTimeEntryInput } from '@/contexts/TimeEntryInputContext'
+import { entryPath } from '@/lib/entry-path'
 import loc from '@common/locale/locales'
 import type { QueuedEntry } from '@common/models/activeEntry'
 import type { SessionWithSignups } from '@common/models/session'
 import { Radio } from 'lucide-react'
 import type { ComponentProps } from 'react'
+import { useNavigate } from 'react-router'
 import { twMerge } from 'tailwind-merge'
 import MatchCard from '../match/MatchCard'
 import MatchRow from '../match/MatchRow'
@@ -24,14 +25,12 @@ export default function ActiveEntryPanel({
   ...props
 }: Readonly<ActiveEntryPanelProps>) {
   const { activeEntryQueues } = useData()
-  const { open, openMatch } = useTimeEntryInput()
+  const navigate = useNavigate()
   const queue = activeEntryQueues.get(session.id)
   if (!queue?.now) return null
 
-  const onOpen = (queued: QueuedEntry) => () => {
-    if (queued.kind === 'timeEntry') open(queued.entry)
-    else if (!queued.entry.tournament?.readOnly) openMatch(queued.entry)
-  }
+  const onOpen = (queued: QueuedEntry) => () =>
+    navigate(entryPath(queued.kind, queued.entry.id))
 
   const next = queue.next.slice(0, nextCount)
 

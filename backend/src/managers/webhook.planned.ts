@@ -1,3 +1,4 @@
+import { MIN_CHUG_MS } from '@common/models/checkpoint'
 import { getSessionQueue } from '@common/utils/activeEntry'
 import MatchSource from '../../database/sources/match.source'
 import TimeEntrySource from '../../database/sources/timeEntry.source'
@@ -18,8 +19,6 @@ export type Rows = {
 }
 
 type Completed = { signupChanged: boolean }
-
-const MIN_CHUG_MS = 100
 
 export function isChug(event: Event): boolean {
   return event.type === 'first_throttle' && event.durationMs >= MIN_CHUG_MS

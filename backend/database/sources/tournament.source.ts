@@ -420,12 +420,16 @@ export default class TournamentSource {
       for (const group of state.groups)
         this.upsert(tournamentGroups, { ...group, tournament: state.id })
       for (const player of state.participants) {
-        this.upsert(tournamentPlayers, {
-          ...player,
-          id: `${state.id}:${player.user}`,
-          tournament: state.id,
-          deletedAt: null,
-        })
+        this.upsert(
+          tournamentPlayers,
+          {
+            ...player,
+            id: `${state.id}:${player.user}`,
+            tournament: state.id,
+            deletedAt: null,
+          },
+          [tournamentPlayers.tournament, tournamentPlayers.user]
+        )
       }
       for (const fixture of state.fixtures) this.saveFixture(state.id, fixture)
     })

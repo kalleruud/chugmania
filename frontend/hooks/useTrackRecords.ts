@@ -1,30 +1,34 @@
 import { useConnection } from '@/contexts/ConnectionContext'
 import { useData } from '@/contexts/DataContext'
-import type { SectorRecord, TimeRecord } from '@common/models/minimap'
+import type { TrackRecords } from '@common/models/minimap'
 import { useEffect, useState } from 'react'
 
-type TrackRecords = { sectors: SectorRecord[]; bestLap: TimeRecord | null }
+const EMPTY: TrackRecords = {
+  sectors: [],
+  bestLap: null,
+  personalSectors: [],
+  personalLaps: [],
+}
 
-export function useTrackRecords(track: string): TrackRecords {
+export function useTrackRecords(track: string | undefined): TrackRecords {
   const { socket } = useConnection()
   const { timeEntries, matches } = useData()
-  const [records, setRecords] = useState<TrackRecords>({
-    sectors: [],
-    bestLap: null,
-  })
+  const [records, setRecords] = useState<TrackRecords>(EMPTY)
 
   useEffect(() => {
+    if (!track) return
     let active = true
     void socket
       .emitWithAck('get_track_sectors', { type: 'TrackSectorsRequest', track })
       .then(response => {
         if (!active || !response.success) return
-        setRecords({ sectors: response.sectors, bestLap: response.bestLap })
+        const { success: _, ...rest } = response
+        setRecords(rest)
       })
     return () => {
       active = false
     }
   }, [socket, track, timeEntries, matches])
 
-  return records
+  return track ? records : EMPTY
 }

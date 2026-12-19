@@ -1,3 +1,4 @@
+import type { Checkpoint, CheckpointType } from '@common/models/checkpoint'
 import type { TournamentConfig } from '@common/models/tournament'
 import type { Track } from '@common/models/track'
 import { getTournamentStages } from '@common/utils/tournament'
@@ -29,7 +30,13 @@ import { broadcast, type TypedSocket } from '../backend/src/server'
 import nextEvents from './fixtures/webhook-next.json'
 import turboEvents from './fixtures/webhook-turbo.json'
 import { fetchNextMapId } from './setup'
-import { assertResponse, createSession, createUser, login } from './utils'
+import {
+  assertResponse,
+  createSession,
+  createTracks,
+  createUser,
+  login,
+} from './utils'
 
 async function startedSession(socket: TypedSocket, date: Date) {
   const session = await createSession(socket, [])
@@ -76,12 +83,12 @@ function capture(now: Date, totalPlayers: number, game: Source['game']) {
       expect(send(event)).toBe('Stored')
       expect(send(event)).toBe('Duplicate ignored')
     },
-    start: (map: Map | null = null) =>
+    start: (map: Map | null = null, sequence = 0) =>
       send({
         ...base,
         eventId: randomUUID(),
         type: 'start',
-        sequence: 0,
+        sequence,
         durationMs: 0,
         players: Array.from({ length: totalPlayers }, (_, i) => player(i)),
         map,
@@ -91,7 +98,8 @@ function capture(now: Date, totalPlayers: number, game: Source['game']) {
       sequence: number,
       playerIndex: number,
       durationMs: number,
-      type: 'checkpoint' | 'lap' | 'respawn' | 'finish' = 'finish'
+      type: 'checkpoint' | 'lap' | 'respawn' | 'finish' = 'finish',
+      checkpoint = { checkpointIndex: 2, checkpointLapIndex: 2, lapNumber: 1 }
     ) =>
       send({
         ...base,
@@ -100,7 +108,7 @@ function capture(now: Date, totalPlayers: number, game: Source['game']) {
         sequence,
         durationMs,
         player: player(playerIndex),
-        checkpoint: { checkpointIndex: 2, checkpointLapIndex: 2, lapNumber: 1 },
+        checkpoint,
       }),
     throttle: (sequence: number, playerIndex: number, durationMs: number) =>
       send({
@@ -1525,3 +1533,169 @@ for (const [sourceGame, fixture] of [
     }
   })
 }
+
+describe('webhook entries expose checkpoint splits', () => {
+  const cp = (
+    checkpointIndex: number,
+    lapNumber = 1,
+    lapIndex = checkpointIndex
+  ) => ({
+    checkpointIndex,
+    checkpointLapIndex: lapIndex,
+    lapNumber,
+  })
+  const point = (
+    now: Date,
+    type: CheckpointType,
+    index: number,
+    lap: number,
+    lapIndex: number,
+    durationMs: number,
+    splitMs: number
+  ): Checkpoint => ({
+    type,
+    index,
+    lap,
+    lapIndex,
+    durationMs,
+    splitMs,
+    occurredAt: now.getTime(),
+  })
+
+  test('a lap time lists start, chug and checkpoints with splits from the chug', async () => {
+    const admin = await login(createUser('checkpoint-lap-admin', 'admin'))
+    const now = new Date('2036-03-01T12:00:00Z')
+    await startedSession(admin, now)
+    const game = capture(now, 1, 'turbo')
+    game.start()
+    game.throttle(1, 0, 2500)
+    game.finish(2, 0, 5000, 'checkpoint', cp(1))
+    game.finish(3, 0, 6100, 'respawn', cp(1))
+    game.finish(4, 0, 9000, 'checkpoint', cp(2))
+    game.finish(5, 0, 10500, 'lap', cp(3, 2, 0))
+    game.finish(6, 0, 12000, 'finish', cp(4, 2, 3))
+    const entry = (await TimeEntryManager.getAllTimeEntries()).find(
+      row => row.webhookCapture === game.id
+    )
+    assert(entry)
+    expect(entry.checkpoints).toEqual([
+      point(now, 'start', 0, 1, 0, 0, 0),
+      point(now, 'chug', 0, 1, 0, 2500, 2500),
+      point(now, 'checkpoint', 1, 1, 1, 5000, 2500),
+      point(now, 'checkpoint', 2, 1, 2, 9000, 4000),
+      point(now, 'lap', 3, 2, 0, 10500, 1500),
+      point(now, 'finish', 4, 2, 3, 12000, 1500),
+    ])
+    await Bun.sleep(5)
+    expect(broadcast).toHaveBeenCalledWith(
+      'all_time_entries',
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: entry.id,
+          checkpoints: entry.checkpoints,
+        }),
+      ])
+    )
+  })
+
+  test('a lap that has only started lists its start', async () => {
+    const driver = createUser('checkpoint-start-driver', 'admin')
+    const socket = await login(driver)
+    const now = new Date('2036-03-04T12:00:00Z')
+    const session = await startedSession(socket, now)
+    const { map, track } = knownMap('checkpoint-start-only')
+    await planLap(
+      socket,
+      'checkpoint-start-lap',
+      driver.id,
+      session,
+      track.id,
+      new Date(1)
+    )
+    const game = capture(now, 1, 'turbo')
+    game.start(map)
+    const entry = (await TimeEntryManager.getAllTimeEntries()).find(
+      row => row.id === 'checkpoint-start-lap'
+    )
+    assert(entry)
+    expect(entry).toMatchObject({ status: 'in_progress' })
+    expect(entry.checkpoints).toEqual([point(now, 'start', 0, 1, 0, 0, 0)])
+  })
+
+  test('a start that arrives after timing events keeps them', async () => {
+    const admin = await login(createUser('checkpoint-late-start', 'admin'))
+    const now = new Date('2036-03-05T12:00:00Z')
+    await startedSession(admin, now)
+    const game = capture(now, 1, 'turbo')
+    game.finish(0, 0, 5000, 'checkpoint', cp(1))
+    game.start(null, 1)
+    game.finish(2, 0, 9000, 'finish', cp(2))
+    const entry = (await TimeEntryManager.getAllTimeEntries()).find(
+      row => row.webhookCapture === game.id
+    )
+    assert(entry)
+    expect(entry.checkpoints).toEqual([
+      point(now, 'start', 0, 1, 0, 0, 0),
+      point(now, 'checkpoint', 1, 1, 1, 5000, 5000),
+      point(now, 'finish', 2, 1, 2, 9000, 4000),
+    ])
+  })
+
+  test('a match keeps each seat on its own checkpoint list', async () => {
+    const admin = await login(createUser('checkpoint-match-admin', 'admin'))
+    const now = new Date('2036-03-02T12:00:00Z')
+    await startedSession(admin, now)
+    const game = capture(now, 2, 'turbo')
+    game.start()
+    game.finish(1, 1, 4000, 'checkpoint', cp(1))
+    game.finish(2, 0, 4200, 'checkpoint', cp(1))
+    game.finish(3, 0, 8000, 'finish', cp(2))
+    const match = (await MatchManager.getAllMatches()).find(
+      row => row.webhookCapture === game.id
+    )
+    assert(match)
+    expect(match.user1Checkpoints).toEqual([
+      point(now, 'start', 0, 1, 0, 0, 0),
+      point(now, 'checkpoint', 1, 1, 1, 4200, 4200),
+      point(now, 'finish', 2, 1, 2, 8000, 3800),
+    ])
+    expect(match.user2Checkpoints).toEqual([
+      point(now, 'start', 0, 1, 0, 0, 0),
+      point(now, 'checkpoint', 1, 1, 1, 4000, 4000),
+    ])
+    await Bun.sleep(5)
+    expect(broadcast).toHaveBeenCalledWith(
+      'all_matches',
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: match.id,
+          user1Checkpoints: match.user1Checkpoints,
+          user2Checkpoints: match.user2Checkpoints,
+        }),
+      ])
+    )
+  })
+
+  test('entries without a capture have no checkpoint list', async () => {
+    const driver = createUser('checkpoint-manual-driver', 'admin')
+    const socket = await login(driver)
+    const session = await startedSession(
+      socket,
+      new Date('2036-03-03T12:00:00Z')
+    )
+    const [track] = createTracks()
+    await planLap(
+      socket,
+      'checkpoint-manual-lap',
+      driver.id,
+      session,
+      track.id,
+      new Date(1)
+    )
+    const entry = (await TimeEntryManager.getAllTimeEntries()).find(
+      row => row.id === 'checkpoint-manual-lap'
+    )
+    assert(entry)
+    expect(entry.checkpoints).toBeUndefined()
+  })
+})

@@ -2,10 +2,12 @@ import { useAuth } from '@/contexts/AuthContext'
 import { useData } from '@/contexts/DataContext'
 import { useTimeEntryInput } from '@/contexts/TimeEntryInputContext'
 import { useActiveEntries } from '@/hooks/useActiveEntries'
+import { entryPath } from '@/lib/entry-path'
 import loc from '@common/locale/locales'
 import type { Match } from '@common/models/match'
 import { PlusIcon } from '@heroicons/react/24/solid'
 import { Fragment } from 'react'
+import { useNavigate } from 'react-router'
 import { TrackRow } from '../track/TrackRow'
 import { Button } from '../ui/button'
 import { Empty } from '../ui/empty'
@@ -48,6 +50,7 @@ export default function MatchList({
   const { tracks } = useData()
   const { openMatch } = useTimeEntryInput()
   const { getNow } = useActiveEntries()
+  const navigate = useNavigate()
 
   if (matches.length === 0) {
     return (
@@ -88,9 +91,7 @@ export default function MatchList({
                     key={match.id}
                     item={match}
                     className={isNow ? 'rounded-none px-4 py-3' : 'px-4 py-3'}
-                    onClick={() => {
-                      if (!match.tournament?.readOnly) openMatch(match)
-                    }}
+                    onClick={() => navigate(entryPath('match', match.id))}
                     hideTrack={
                       hideTrack || trackSeparators || (isNow && !!track)
                     }
