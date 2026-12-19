@@ -13,7 +13,8 @@ export default function AchievementIcon({
 }: Readonly<AchievementIconProps>) {
   return (
     <img
-      src={`/achievements/${type}.svg`}
+      src={`/achievements/${type}.png`}
+      loading='lazy'
       alt={loc.no.achievement.names[type]}
       className={twMerge('size-14 shrink-0', className)}
     />
