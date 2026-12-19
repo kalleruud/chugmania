@@ -204,6 +204,13 @@
       "when": 1796343141194,
       "tag": "0028_track_metadata",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "6",
+      "when": 1796477550386,
+      "tag": "0029_parallel_jean_grey",
+      "breakpoints": true
     }
   ]
 }

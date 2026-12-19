@@ -13,6 +13,7 @@ import {
   uniqueIndex,
 } from 'drizzle-orm/sqlite-core'
 import { randomUUID } from 'node:crypto'
+import type { AchievementType } from '../../common/models/achievement'
 import type { MatchStage } from '../../common/models/match'
 import type { RoutePointKind } from '../../common/models/minimap'
 import type {
@@ -379,6 +380,25 @@ export const tournamentMatchSlots = sqliteTable(
     check(
       'tournament_slot_rank',
       sql`(${table.kind} = 'group_rank' AND ${table.rank} IS NOT NULL AND ${table.rank} > 0) OR (${table.kind} != 'group_rank' AND ${table.rank} IS NULL)`
+    ),
+  ]
+)
+
+export const userAchievements = sqliteTable(
+  'user_achievements',
+  {
+    ...metadata,
+    user: text()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    achievement: text().$type<AchievementType>().notNull(),
+    earnedAt: integer('earned_at', { mode: 'timestamp_ms' }).notNull(),
+  },
+  table => [
+    uniqueIndex('user_achievement').on(table.user, table.achievement),
+    check(
+      'user_achievement_type',
+      sql`${table.achievement} IN ('noob', 'royal_world_champion', 'lance_stroll', 'hall_of_chug', 'world_champion', 'kimi_chugonelli', 'charles_lechug', 'fernando_chuglonso', 'chug_norris', 'max_chugstappen', 'chugger', 'chugster', 'chugtender', 'chugmaniac')`
     ),
   ]
 )

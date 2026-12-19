@@ -1,3 +1,4 @@
+import AchievementToasts from '@/components/achievement/AchievementToasts'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
@@ -24,6 +25,7 @@ export default function Layout() {
 
   return (
     <>
+      <AchievementToasts />
       <div className='flex flex-col items-center-safe py-safe-or-4 px-safe-or-2'>
         <div className='w-full max-w-2xl'>
           <main className='z-0 pb-28'>
