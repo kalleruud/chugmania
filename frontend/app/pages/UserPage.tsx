@@ -52,7 +52,7 @@ export default function UserPage() {
 
       <UserCard user={user} />
 
-      <UserAchievements user={user.id} />
+      <UserAchievements user={user.id} className='-mt-6' />
 
       {tracks.map(track => (
         <TrackLeaderboard

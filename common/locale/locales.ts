@@ -22,6 +22,11 @@ const no = {
   chugmania: 'Chugmania',
   achievement: {
     title: 'Prestasjoner',
+    showAll: 'Vis alle prestasjoner',
+    earned: 'Låst opp',
+    locked: 'Låst',
+    status: 'Status',
+    count: (earned: number, total: number) => `${earned} av ${total} låst opp`,
     unlocked: (name: string, achievement: string) =>
       `${name} låste opp ${achievement}!`,
     names: {
