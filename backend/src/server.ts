@@ -1,3 +1,6 @@
+// Registered first so failures while loading the other modules are logged.
+import './utils/crash-log'
+
 import type {
   ClientToServerEvents,
   ErrorResponse,
@@ -37,13 +40,6 @@ import WebhookManager from './managers/webhook.manager'
 const isProduction = process.env.NODE_ENV === 'production'
 const PORT = process.env.PORT ? Number.parseInt(process.env.PORT) : 6996
 const ORIGIN = new URL(process.env.ORIGIN ?? `http://localhost:${PORT}`)
-
-function logCrash(error: unknown): void {
-  console.error(new Date().toISOString(), 'Server crashed:', error)
-  process.exit(1)
-}
-process.on('uncaughtException', logCrash)
-process.on('unhandledRejection', logCrash)
 
 const app = express()
 const server = createServer(app)
@@ -151,9 +147,9 @@ if (!isProduction) {
   app.use(vite.middlewares)
   server.on('close', () => void vite.close())
 } else {
-  const template = readFile(path.resolve('dist/index.html'), 'utf8')
+  const template = await readFile(path.resolve('dist/index.html'), 'utf8')
   app.use(express.static('dist', { index: false }))
-  app.use(createPreviewRouter(ORIGIN, () => template))
+  app.use(createPreviewRouter(ORIGIN, () => Promise.resolve(template)))
 }
 
 AdminManager.recycleBinChanged()

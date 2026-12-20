@@ -276,11 +276,12 @@ export default class TournamentManager {
     for (const session of TournamentSource.getActiveSessionIds()) {
       try {
         TournamentManager.reconcile(session)
-      } catch (cause) {
-        throw new Error(
-          `Failed to reconcile tournament for session '${session}'`,
-          { cause }
+      } catch (error) {
+        console.error(
+          new Date().toISOString(),
+          `Failed to reconcile tournament for session '${session}'`
         )
+        throw error
       }
     }
   }
