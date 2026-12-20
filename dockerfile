@@ -15,7 +15,6 @@ COPY package.json bun.lock ./
 RUN bun install --frozen-lockfile --production
 
 COPY --from=builder /app/dist ./dist
-COPY --from=builder /app/dist-server ./dist-server
 COPY drizzle ./drizzle
 RUN mkdir -p data && chown nobody:nogroup data
 

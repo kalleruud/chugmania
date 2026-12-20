@@ -31,7 +31,7 @@ Chugmania is a full-stack Trackmania Turbo companion for logging lap times, shar
 | Command                         | Description                                               |
 | ------------------------------- | --------------------------------------------------------- |
 | `bun run dev`                   | Boot backend + frontend with hot reload on `PORT`.        |
-| `bun run build`                 | Produce production bundles in `dist/` and `dist-server/`. |
+| `bun run build`                 | Produce production bundles in `dist/` and `dist/server/`. |
 | `bun run build:frontend`        | Build the Vite client only.                               |
 | `bun run build:backend`         | Bundle the Express server via Bun.                        |
 | `bun run start`                 | Apply migrations then serve the built app.                |

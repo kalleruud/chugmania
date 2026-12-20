@@ -9,7 +9,6 @@ import { configs as tseslint } from 'typescript-eslint'
 export default defineConfig([
   globalIgnores([
     'dist',
-    'dist-server',
     'node_modules',
     'scripts/*',
     '*.d.ts',

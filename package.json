@@ -5,7 +5,7 @@
   "type": "module",
   "main": "backend/src/server.ts",
   "scripts": {
-    "start": "NODE_ENV=production bun dist-server/server.js",
+    "start": "NODE_ENV=production bun dist/server/server.js",
     "dev": "bun --watch backend/src/server.ts",
     "check": "bun scripts/check.js",
     "test": "bun test --preload ./tests/setup.ts",
@@ -13,7 +13,7 @@
     "fix": "bun --bun eslint . --cache --fix && bun --bun prettier -w .",
     "build": "bun run build:frontend && bun run build:backend",
     "build:frontend": "bun --bun vite build",
-    "build:backend": "bun build --production --target=bun --packages=external --sourcemap=linked --outdir=dist-server backend/src/server.ts",
+    "build:backend": "bun build --production --target=bun --packages=external --outdir=dist/server backend/src/server.ts",
     "db:gen": "bun --bun drizzle-kit generate",
     "db:push": "bun --bun drizzle-kit push --force",
     "db:studio": "bun --bun drizzle-kit studio",
