@@ -1,5 +1,3 @@
-import type { userAchievements } from '../../backend/database/schema'
-
 export type AchievementType =
   | 'noob'
   | 'royal_world_champion'
@@ -87,12 +85,9 @@ export function isAchieved(progress: AchievementProgress): boolean {
   return progress.target > 0 && progress.value >= progress.target
 }
 
-export type UserAchievement = typeof userAchievements.$inferSelect
-
 export type EarnedAchievement = {
   user: string
   type: AchievementType
-  earnedAt: number
 }
 
 export type UnlockedAchievement = EarnedAchievement & { name: string }

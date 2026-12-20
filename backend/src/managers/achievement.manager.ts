@@ -7,7 +7,6 @@ import {
   type AchievementStats,
   type AchievementType,
   type EarnedAchievement,
-  type UserAchievement,
 } from '@common/models/achievement'
 import type { Match } from '@common/models/match'
 import type { TimeEntry } from '@common/models/timeEntry'
@@ -26,7 +25,7 @@ const MIN_TRACK_PLAYERS = 10
 
 type Held = Map<string, Set<AchievementType>>
 
-function key(user: string, type: AchievementType) {
+function key({ user, type }: EarnedAchievement) {
   return `${user}:${type}`
 }
 
@@ -186,55 +185,38 @@ function stat(stats: Map<string, AchievementStats>, user: string) {
   return created
 }
 
-function toEarned(row: UserAchievement): EarnedAchievement {
-  return {
-    user: row.user,
-    type: row.achievement,
-    earnedAt: row.earnedAt.getTime(),
-  }
-}
-
 export default class AchievementManager {
-  private static stats: Pick<AchievementSnapshot, 'stats' | 'eligibleTracks'> =
-    { stats: {}, eligibleTracks: 0 }
+  private static snapshot: AchievementSnapshot = {
+    earned: [],
+    stats: {},
+    eligibleTracks: 0,
+  }
 
   static getAchievements(): AchievementSnapshot {
-    return {
-      earned: AchievementSource.getAll().map(toEarned),
-      ...AchievementManager.stats,
-    }
+    return AchievementManager.snapshot
+  }
+
+  static async initialize(): Promise<void> {
+    AchievementManager.snapshot = await AchievementManager.evaluate()
   }
 
   static async publish(): Promise<void> {
-    const { held, stats, eligibleTracks } = await AchievementManager.evaluate()
-    AchievementManager.stats = {
-      stats: Object.fromEntries(stats),
-      eligibleTracks,
-    }
-    const stored = AchievementSource.getAll()
-    AchievementSource.revoke(
-      stored.filter(a => !held.get(a.user)?.has(a.achievement)).map(a => a.id)
-    )
-    const storedKeys = new Set(stored.map(a => key(a.user, a.achievement)))
-    const granted = AchievementSource.grant(
-      [...held].flatMap(([user, types]) =>
-        [...types]
-          .filter(type => !storedKeys.has(key(user, type)))
-          .map(achievement => ({ user, achievement }))
-      )
-    )
-    broadcast('all_achievements', AchievementManager.getAchievements())
+    const next = await AchievementManager.evaluate()
+    const previous = new Set(AchievementManager.snapshot.earned.map(key))
+    const granted = next.earned.filter(a => !previous.has(key(a)))
+    AchievementManager.snapshot = next
+    broadcast('all_achievements', next)
     if (granted.length > 0)
       broadcast(
         'achievement_unlocked',
-        granted.map(row => ({
-          ...toEarned(row),
-          name: AchievementSource.getUserName(row.user),
+        granted.map(a => ({
+          ...a,
+          name: AchievementSource.getUserName(a.user),
         }))
       )
   }
 
-  private static async evaluate() {
+  private static async evaluate(): Promise<AchievementSnapshot> {
     const users = AchievementSource.getActiveUserIds()
     const active = new Set(users)
     const [allEntries, allMatches] = await Promise.all([
@@ -262,6 +244,12 @@ export default class AchievementManager {
         )
         if (progress && isAchieved(progress)) held.get(user)?.add(type)
       }
-    return { held, stats, eligibleTracks }
+    return {
+      earned: [...held].flatMap(([user, types]) =>
+        [...types].map(type => ({ user, type }))
+      ),
+      stats: Object.fromEntries(stats),
+      eligibleTracks,
+    }
   }
 }

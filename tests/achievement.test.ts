@@ -130,6 +130,36 @@ async function playTournament(
 
 describe('Achievements', () => {
   test.serial(
+    'rebuilds existing achievements silently and publishes progress without duplicate unlocks',
+    async () => {
+      const user = createUser('ach-startup', 'user', 'ach-startup')
+      const socket = await login(user)
+      const [track] = createTracks()
+      insertLaps(
+        user.id,
+        track.id,
+        Array.from({ length: 20 }, () => 60000)
+      )
+
+      const start = broadcastMock.mock.calls.length
+      await AchievementManager.initialize()
+      expect(fetchAchievements(user.id)).toEqual({
+        held: ['noob', 'chugger'],
+        entries: 20,
+      })
+      expect(broadcastMock.mock.calls.slice(start)).toEqual([])
+
+      await postLap(socket, user.id, track.id, 59000)
+      expect(fetchAchievements(user.id).entries).toBe(21)
+      expect(unlockedSince(start, user.id)).toEqual([])
+      expect(broadcastMock).toHaveBeenCalledWith(
+        'all_achievements',
+        AchievementManager.getAchievements()
+      )
+    }
+  )
+
+  test.serial(
     'counts completed results, not DNFs, toward the entry ladder',
     async () => {
       const user = createUser('ach-entries', 'user', 'ach-entries')
@@ -273,6 +303,14 @@ describe('Achievements', () => {
     expect(ladder(fastest.id)).not.toContain('chug_norris')
     expect(ladder(second.id)).not.toContain('chug_norris')
     expect(unlockedSince(callIndex, fastest.id)).toEqual([])
+
+    await postLap(socket, fastest.id, tracks[0].id, 38000)
+    expect(ladder(fastest.id)).toContain('chug_norris')
+    expect(
+      unlockedSince(callIndex, fastest.id).filter(
+        type => type === 'chug_norris'
+      )
+    ).toHaveLength(1)
   })
 
   test.serial('moves achievements to the kept player on merge', async () => {

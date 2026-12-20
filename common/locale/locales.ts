@@ -149,7 +149,6 @@ const no = {
       trackMetadata: 'Banekart',
       users: 'Spillere',
       matches: 'Matcher',
-      userAchievements: 'Prestasjoner',
     } satisfies Record<ExportCsvRequest['table'], string>,
   },
   user: {

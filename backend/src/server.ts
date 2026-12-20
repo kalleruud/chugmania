@@ -164,7 +164,7 @@ await SessionScheduler.start()
 // Calculate ratings
 TournamentManager.reconcileAll()
 RatingManager.recalculate()
-await AchievementManager.publish()
+await AchievementManager.initialize()
 
 MinimapManager.start()
 
