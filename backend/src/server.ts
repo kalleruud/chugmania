@@ -38,6 +38,13 @@ const isProduction = process.env.NODE_ENV === 'production'
 const PORT = process.env.PORT ? Number.parseInt(process.env.PORT) : 6996
 const ORIGIN = new URL(process.env.ORIGIN ?? `http://localhost:${PORT}`)
 
+function logCrash(error: unknown): void {
+  console.error(new Date().toISOString(), 'Server crashed:', error)
+  process.exit(1)
+}
+process.on('uncaughtException', logCrash)
+process.on('unhandledRejection', logCrash)
+
 const app = express()
 const server = createServer(app)
 
@@ -151,15 +158,6 @@ if (!isProduction) {
 
 AdminManager.recycleBinChanged()
 
-server.listen(PORT, () => {
-  console.log(`Hosted at ${ORIGIN.toString()}`)
-  Object.entries(networkInterfaces())
-    .filter(([name]) => !/^(docker|br-|veth)/.test(name))
-    .flatMap(([, nets]) => nets ?? [])
-    .filter(net => net.family === 'IPv4' && !net.internal)
-    .forEach(net => console.log(`Network: http://${net.address}:${PORT}/`))
-})
-
 io.on('connect', s => Connect(s))
 
 // Initialize session scheduler when server starts
@@ -170,6 +168,15 @@ TournamentManager.reconcileAll()
 RatingManager.recalculate()
 
 MinimapManager.start()
+
+server.listen(PORT, () => {
+  console.log(`Hosted at ${ORIGIN.toString()}`)
+  Object.entries(networkInterfaces())
+    .filter(([name]) => !/^(docker|br-|veth)/.test(name))
+    .flatMap(([, nets]) => nets ?? [])
+    .filter(net => net.family === 'IPv4' && !net.internal)
+    .forEach(net => console.log(`Network: http://${net.address}:${PORT}/`))
+})
 
 async function Connect(s: TypedSocket) {
   console.debug(new Date().toISOString(), s.id, 'Connected')

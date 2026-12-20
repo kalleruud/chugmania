@@ -23,6 +23,7 @@ import RatingManager from '../backend/src/managers/rating.manager'
 import SessionManager from '../backend/src/managers/session.manager'
 import TimeEntryManager from '../backend/src/managers/timeEntry.manager'
 import TournamentManager from '../backend/src/managers/tournament/tournament.manager'
+import UserManager from '../backend/src/managers/user.manager'
 import { db } from './setup'
 import {
   assertResponse,
@@ -1424,3 +1425,29 @@ test.serial(
     }
   }
 )
+
+test('Reconciles a started tournament after merging one of its players', async () => {
+  const tournament = await CreateTournament({
+    config: { groupsCount: 1, advancementCount: 2, eliminationType: 'single' },
+    tracks: 1,
+    users: ['merge-cup-1', 'merge-cup-2', 'merge-cup-3', 'merge-cup-4'],
+  })
+  const kept = createUser('merge-cup-kept', 'user', 'merge-cup-kept')
+  await UserManager.onMergeUsers(tournament.socket, {
+    type: 'MergeUsersRequest',
+    source: kept.id,
+    target: 'merge-cup-4',
+  }).then(assertResponse)
+
+  TournamentManager.reconcileAll()
+
+  const standings = (await tournament.getState()).groups.flatMap(group =>
+    group.standings.map(row => row.user)
+  )
+  expect(standings.toSorted()).toEqual([
+    'merge-cup-1',
+    'merge-cup-2',
+    'merge-cup-3',
+    'merge-cup-kept',
+  ])
+})
