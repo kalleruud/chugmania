@@ -1,3 +1,6 @@
+// Registered first so failures while loading the other modules are logged.
+import './utils/crash-log'
+
 import type {
   ClientToServerEvents,
   ErrorResponse,
@@ -144,21 +147,12 @@ if (!isProduction) {
   app.use(vite.middlewares)
   server.on('close', () => void vite.close())
 } else {
-  const template = readFile(path.resolve('dist/index.html'), 'utf8')
+  const template = await readFile(path.resolve('dist/index.html'), 'utf8')
   app.use(express.static('dist', { index: false }))
-  app.use(createPreviewRouter(ORIGIN, () => template))
+  app.use(createPreviewRouter(ORIGIN, () => Promise.resolve(template)))
 }
 
 AdminManager.recycleBinChanged()
-
-server.listen(PORT, () => {
-  console.log(`Hosted at ${ORIGIN.toString()}`)
-  Object.entries(networkInterfaces())
-    .filter(([name]) => !/^(docker|br-|veth)/.test(name))
-    .flatMap(([, nets]) => nets ?? [])
-    .filter(net => net.family === 'IPv4' && !net.internal)
-    .forEach(net => console.log(`Network: http://${net.address}:${PORT}/`))
-})
 
 io.on('connect', s => Connect(s))
 
@@ -170,6 +164,15 @@ TournamentManager.reconcileAll()
 RatingManager.recalculate()
 
 MinimapManager.start()
+
+server.listen(PORT, () => {
+  console.log(`Hosted at ${ORIGIN.toString()}`)
+  Object.entries(networkInterfaces())
+    .filter(([name]) => !/^(docker|br-|veth)/.test(name))
+    .flatMap(([, nets]) => nets ?? [])
+    .filter(net => net.family === 'IPv4' && !net.internal)
+    .forEach(net => console.log(`Network: http://${net.address}:${PORT}/`))
+})
 
 async function Connect(s: TypedSocket) {
   console.debug(new Date().toISOString(), s.id, 'Connected')

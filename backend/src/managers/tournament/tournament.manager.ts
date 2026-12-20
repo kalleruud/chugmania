@@ -273,8 +273,17 @@ export default class TournamentManager {
   }
 
   static reconcileAll(): void {
-    for (const session of TournamentSource.getActiveSessionIds())
-      TournamentManager.reconcile(session)
+    for (const session of TournamentSource.getActiveSessionIds()) {
+      try {
+        TournamentManager.reconcile(session)
+      } catch (error) {
+        console.error(
+          new Date().toISOString(),
+          `Failed to reconcile tournament for session '${session}'`
+        )
+        throw error
+      }
+    }
   }
 
   static remove(session: string, options = { deleteMatches: true }): void {
