@@ -9,7 +9,7 @@ import {
 } from '@common/models/achievement'
 import type { UserInfo } from '@common/models/user'
 import { Check, LayoutGrid, LockKeyhole } from 'lucide-react'
-import { useState, type ComponentProps } from 'react'
+import { useState, type ComponentProps, type ReactElement } from 'react'
 import { twMerge } from 'tailwind-merge'
 import { Button } from '../ui/button'
 import {
@@ -30,20 +30,20 @@ function completion(progress?: AchievementProgress) {
   return progress?.target ? progress.value / progress.target : 0
 }
 
-function EarnedIcon({ type }: { type: AchievementType }) {
+function AchievementTooltip({
+  type,
+  children,
+}: Readonly<{ type: AchievementType; children: ReactElement }>) {
   const [open, setOpen] = useState(false)
   return (
     <Tooltip open={open} onOpenChange={setOpen}>
-      <TooltipTrigger asChild>
-        <Button
-          variant='ghost'
-          size='icon-sm'
-          onClick={event => {
-            event.preventDefault()
-            setOpen(true)
-          }}>
-          <AchievementIcon type={type} className='size-6' />
-        </Button>
+      <TooltipTrigger
+        asChild
+        onClick={event => {
+          event.preventDefault()
+          setOpen(true)
+        }}>
+        {children}
       </TooltipTrigger>
       <TooltipContent className='max-w-60 text-center'>
         <strong className='block'>{labels.names[type]}</strong>
@@ -123,7 +123,11 @@ export default function UserAchievements({
         {rows
           .filter(row => row.earned)
           .map(({ type }) => (
-            <EarnedIcon key={type} type={type} />
+            <AchievementTooltip key={type} type={type}>
+              <Button variant='ghost' size='icon-sm'>
+                <AchievementIcon type={type} className='size-6' />
+              </Button>
+            </AchievementTooltip>
           ))}
         <Dialog>
           <Tooltip>
@@ -193,24 +197,31 @@ export default function UserAchievements({
         </Dialog>
       </div>
       {closest?.progress && (
-        <div className='flex w-full items-center gap-2 px-3 text-xs'>
-          <AchievementIcon type={closest.type} className='size-6 opacity-50' />
-          <div className='flex flex-1 flex-col gap-1'>
-            <div className='flex justify-between gap-2'>
-              <span className='font-f1 font-bold'>
-                {labels.names[closest.type]}
-              </span>
-              <span className='text-muted-foreground tabular-nums'>
-                {closest.progress.value}/{closest.progress.target}
-              </span>
-            </div>
-            <Progress
-              className='h-1.5'
-              aria-label={labels.descriptions[closest.type]}
-              value={completion(closest.progress) * 100}
+        <AchievementTooltip type={closest.type}>
+          <button
+            type='button'
+            className='flex w-full cursor-default items-center gap-2 rounded-md px-3 text-left text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring'>
+            <AchievementIcon
+              type={closest.type}
+              className='size-6 opacity-50'
             />
-          </div>
-        </div>
+            <div className='flex flex-1 flex-col gap-1'>
+              <div className='flex justify-between gap-2'>
+                <span className='font-f1 font-bold'>
+                  {labels.names[closest.type]}
+                </span>
+                <span className='text-muted-foreground tabular-nums'>
+                  {closest.progress.value}/{closest.progress.target}
+                </span>
+              </div>
+              <Progress
+                className='h-1.5'
+                aria-label={labels.descriptions[closest.type]}
+                value={completion(closest.progress) * 100}
+              />
+            </div>
+          </button>
+        </AchievementTooltip>
       )}
     </section>
   )
