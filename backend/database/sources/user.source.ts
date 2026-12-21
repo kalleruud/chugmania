@@ -25,6 +25,15 @@ export default class UserSource {
       .get()
   }
 
+  static getActiveIds(): User['id'][] {
+    return db
+      .select({ id: users.id })
+      .from(users)
+      .where(isNull(users.deletedAt))
+      .all()
+      .map(user => user.id)
+  }
+
   static findMergeConflict(
     source: string,
     target: string

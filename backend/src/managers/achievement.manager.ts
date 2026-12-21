@@ -11,9 +11,12 @@ import {
 import type { Match } from '@common/models/match'
 import type { TimeEntry } from '@common/models/timeEntry'
 import type { TournamentDetails } from '@common/models/tournament'
+import { getUserFullName } from '@common/models/user'
 import { getWinnerDuration } from '@common/utils/bests'
 import { isInactiveFinalReset } from '@common/utils/tournament'
-import AchievementSource from '../../database/sources/achievement.source'
+import SessionSource from '../../database/sources/session.source'
+import TrackSource from '../../database/sources/track.source'
+import UserSource from '../../database/sources/user.source'
 import { broadcast } from '../server'
 import MatchManager from './match.manager'
 import TimeEntryManager from './timeEntry.manager'
@@ -24,6 +27,11 @@ const NOOB_MATCHES = 5
 const MIN_TRACK_PLAYERS = 10
 
 type Held = Map<string, Set<AchievementType>>
+
+function getUserName(id: string) {
+  const user = UserSource.getActiveById(id)
+  return user ? getUserFullName(user) : ''
+}
 
 function key({ user, type }: EarnedAchievement) {
   return `${user}:${type}`
@@ -103,7 +111,7 @@ function awardTournaments(
   const tournaments = TournamentManager.getAllTournaments().filter(
     t => t.completed && !t.cancelled
   )
-  const sessions = new Map(AchievementSource.getSessions().map(s => [s.id, s]))
+  const sessions = new Map(SessionSource.getActive().map(s => [s.id, s]))
   const championships = tournaments
     .map(tournament => ({
       tournament,
@@ -147,7 +155,7 @@ function getTrackBests(
   for (const entry of entries) record(entry.track, entry.user, entry.duration)
   for (const match of matches)
     record(match.track, match.winner, getWinnerDuration(match, match.winner))
-  const activeTracks = AchievementSource.getActiveTrackIds()
+  const activeTracks = TrackSource.getActiveIds()
   return [...bests].filter(
     ([track, times]) =>
       activeTracks.has(track) && times.size > MIN_TRACK_PLAYERS
@@ -208,13 +216,13 @@ export default class AchievementManager {
         'achievement_unlocked',
         granted.map(a => ({
           ...a,
-          name: AchievementSource.getUserName(a.user),
+          name: getUserName(a.user),
         }))
       )
   }
 
   private static async evaluate(): Promise<AchievementSnapshot> {
-    const users = AchievementSource.getActiveUserIds()
+    const users = UserSource.getActiveIds()
     const active = new Set(users)
     const [allEntries, allMatches] = await Promise.all([
       TimeEntryManager.getAllTimeEntries(),
