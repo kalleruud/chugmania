@@ -489,6 +489,33 @@ describe('HTTP endpoints', () => {
     }
   )
 
+  test.serial(
+    'merging users moves webhook games to the kept user',
+    async () => {
+      const admin = await login(createUser('token-merge-admin', 'admin'))
+      const kept = createUser('token-merge-kept')
+      const duplicate = createUser('token-merge-duplicate')
+      const keptToken = await createToken(await login(kept), 'Plugin')
+      const duplicateToken = await createToken(await login(duplicate), 'Plugin')
+      const game = postWebhook(`Bearer ${duplicateToken.value}`)
+      expect((await game.response).status).toBe(204)
+
+      assertResponse(
+        await UserManager.onMergeUsers(admin, {
+          type: 'MergeUsersRequest',
+          source: kept.id,
+          target: duplicate.id,
+        })
+      )
+
+      expect(WebhookSource.findCapture(game.gameId)?.user).toBe(kept.id)
+      expect((await game.replay(`Bearer ${keptToken.value}`)).status).toBe(204)
+      expect((await game.replay(`Bearer ${duplicateToken.value}`)).status).toBe(
+        401
+      )
+    }
+  )
+
   test.serial('calendar feed requires a token', async () => {
     const socket = await login(createUser('token-calendar-feed'))
     const unauthorized = await fetch(`${origin}/api/sessions/calendar.ics`)
