@@ -12,6 +12,7 @@ import { tryCatchAsync } from '@common/utils/try-catch'
 import { isRecord } from '@common/utils/utils'
 import TrackSource from '../../database/sources/track.source'
 import { broadcast, type TypedSocket } from '../server'
+import AchievementManager from './achievement.manager'
 import AuthManager from './auth.manager'
 import MinimapManager from './minimap/minimap.manager'
 import TrackManager from './track.manager'
@@ -370,6 +371,7 @@ export default class TrackImportManager {
       request.url
     )
 
+    if (created) await AchievementManager.publish()
     broadcast('all_tracks', await TrackManager.getAllTracks())
     MinimapManager.refresh()
     const [enriched] = TrackManager.withMetadata([track])

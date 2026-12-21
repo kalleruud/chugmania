@@ -58,6 +58,16 @@ export default class TrackSource {
   static async getAll(): Promise<TrackRow[]> {
     return await db.select().from(tracks).orderBy(asc(tracks.name))
   }
+
+  static getActiveIds(): Set<string> {
+    const rows = db
+      .select({ id: tracks.id })
+      .from(tracks)
+      .where(isNull(tracks.deletedAt))
+      .all()
+    return new Set(rows.map(row => row.id))
+  }
+
   static getActiveById(id: string): TrackRow | undefined {
     return db
       .select()

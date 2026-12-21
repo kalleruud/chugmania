@@ -13,6 +13,7 @@ import MinimapSource from '../../database/sources/minimap.source'
 import TrackSource from '../../database/sources/track.source'
 import { broadcast, type TypedSocket } from '../server'
 import { fetchNextMapId } from '../utils/trackmania-io'
+import AchievementManager from './achievement.manager'
 import AuthManager from './auth.manager'
 
 const CAMPAIGN_LEVELS: TrackLevel[] = ['white', 'green', 'blue', 'red', 'black']
@@ -134,6 +135,7 @@ export default class TrackManager {
       socket.id,
       `${actor.id} deleted track ${request.id}`
     )
+    await AchievementManager.publish()
     broadcast('all_tracks', await TrackManager.getAllTracks())
     return { success: true }
   }

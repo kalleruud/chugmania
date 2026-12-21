@@ -20,6 +20,7 @@ import WebhookSource, {
 import { isWebhookEvent } from '../models/webhook'
 import type { Event, Map, StartEvent } from '../models/webhook.generated'
 import { broadcast, type TypedSocket } from '../server'
+import AchievementManager from './achievement.manager'
 import AuthManager from './auth.manager'
 import ChugTimeManager from './chugtime.manager'
 import MatchManager from './match.manager'
@@ -504,6 +505,7 @@ export default class WebhookManager {
     if (createdTrack)
       TrackManager.resolveNextMapId(createdTrack).catch(console.error)
     if (createdTrack || filledTrack) MinimapManager.refresh()
+    if (createdTrack && !completed) void AchievementManager.publish()
     WebhookPlanned.publish(completed, !!outcome.latched)
     this.publishEntries()
     return 'Stored'

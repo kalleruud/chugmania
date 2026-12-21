@@ -19,6 +19,7 @@ import path from 'node:path'
 import { Server, Socket } from 'socket.io'
 import { createPreviewRouter } from './endpoints/preview'
 import { createWebhookRouter } from './endpoints/webhook'
+import AchievementManager from './managers/achievement.manager'
 import ActiveEntryManager from './managers/activeEntry.manager'
 import AdminManager from './managers/admin.manager'
 import ApiManager from './managers/api.manager'
@@ -82,6 +83,7 @@ async function emitData(socket: TypedSocket) {
   socket.emit('all_time_entries', timeEntries)
   socket.emit('all_matches', matches)
   socket.emit('all_rankings', RatingManager.onGetRatings())
+  socket.emit('all_achievements', AchievementManager.getAchievements())
   socket.emit('all_chug_times', await ChugTimeManager.getChugTimes())
   socket.emit('active_entry_overrides', ActiveEntryManager.getOverrides())
   TournamentSecurity.emit(socket, TournamentManager.getAllTournaments())
@@ -162,6 +164,7 @@ await SessionScheduler.start()
 // Calculate ratings
 TournamentManager.reconcileAll()
 RatingManager.recalculate()
+await AchievementManager.initialize()
 
 MinimapManager.start()
 

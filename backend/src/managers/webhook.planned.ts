@@ -5,6 +5,7 @@ import TransactionSource from '../../database/sources/transaction.source'
 import type { WebhookCapture } from '../../database/sources/webhook.source'
 import type { Event } from '../models/webhook.generated'
 import { broadcast } from '../server'
+import AchievementManager from './achievement.manager'
 import ActiveEntryManager from './activeEntry.manager'
 import MatchManager from './match.manager'
 import RatingManager from './rating.manager'
@@ -198,6 +199,7 @@ export default class WebhookPlanned {
     if (completed) {
       RatingManager.recalculate()
       broadcast('all_rankings', RatingManager.onGetRatings())
+      void AchievementManager.publish()
       if (completed.signupChanged)
         void SessionManager.getAllSessions().then(rows =>
           broadcast('all_sessions', rows)

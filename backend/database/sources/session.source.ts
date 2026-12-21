@@ -57,6 +57,14 @@ export default class SessionSource {
       .get()
   }
 
+  static getActive() {
+    return db
+      .select({ id: sessions.id, name: sessions.name, date: sessions.date })
+      .from(sessions)
+      .where(isNull(sessions.deletedAt))
+      .all()
+  }
+
   static update(id: string, changes: Partial<typeof sessions.$inferInsert>) {
     const updated = db
       .update(sessions)
