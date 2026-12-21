@@ -10,10 +10,12 @@ import assert from 'node:assert/strict'
 import { matches, sessions, timeEntries } from '../backend/database/schema'
 import WebhookSource from '../backend/database/sources/webhook.source'
 import AchievementManager from '../backend/src/managers/achievement.manager'
+import AdminManager from '../backend/src/managers/admin.manager'
 import MatchManager from '../backend/src/managers/match.manager'
 import SessionManager from '../backend/src/managers/session.manager'
 import TimeEntryManager from '../backend/src/managers/timeEntry.manager'
 import TournamentManager from '../backend/src/managers/tournament/tournament.manager'
+import TrackManager from '../backend/src/managers/track.manager'
 import UserManager from '../backend/src/managers/user.manager'
 import { broadcast, type TypedSocket } from '../backend/src/server'
 import { db } from './setup'
@@ -312,6 +314,41 @@ describe('Achievements', () => {
       )
     ).toHaveLength(1)
   })
+
+  test.serial(
+    'only ranks active tracks with eleven distinct recorded times',
+    async () => {
+      const socket = await login(createUser('ach-delete-admin', 'admin'))
+      const leader = createUser('ach-delete-leader')
+      const last = createUser('ach-delete-last')
+      const [track] = createTracks()
+      const before = AchievementManager.getAchievements().eligibleTracks
+      insertLaps(leader.id, track.id, [30000, 31000])
+      for (let i = 0; i < 9; i++)
+        insertLaps(createUser(`ach-delete-${i}`).id, track.id, [50000])
+      await postLap(socket, last.id, track.id, null)
+      expect(AchievementManager.getAchievements().eligibleTracks).toBe(before)
+      await postLap(socket, last.id, track.id, 60000)
+      expect(fetchAchievements(leader.id).held).toContain('kimi_chugonelli')
+
+      await TrackManager.onDeleteTrack(socket, {
+        type: 'DeleteTrackRequest',
+        id: track.id,
+      }).then(assertResponse)
+      expect(AchievementManager.getAchievements().eligibleTracks).toBe(before)
+      expect(fetchAchievements(leader.id).held).not.toContain('kimi_chugonelli')
+
+      await AdminManager.onMutateRecycleBin(socket, {
+        table: 'tracks',
+        id: track.id,
+        action: 'restore',
+      }).then(assertResponse)
+      expect(AchievementManager.getAchievements().eligibleTracks).toBe(
+        before + 1
+      )
+      expect(fetchAchievements(leader.id).held).toContain('kimi_chugonelli')
+    }
+  )
 
   test.serial('moves achievements to the kept player on merge', async () => {
     const admin = await login(createUser('ach-merge-admin', 'admin'))

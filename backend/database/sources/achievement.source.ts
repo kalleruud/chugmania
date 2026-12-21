@@ -2,9 +2,18 @@ import type { Session } from '@common/models/session'
 import { getUserFullName, type User } from '@common/models/user'
 import { eq, isNull } from 'drizzle-orm'
 import db from '../database'
-import { sessions, users } from '../schema'
+import { sessions, tracks, users } from '../schema'
 
 export default class AchievementSource {
+  static getActiveTrackIds(): Set<string> {
+    const rows = db
+      .select({ id: tracks.id })
+      .from(tracks)
+      .where(isNull(tracks.deletedAt))
+      .all()
+    return new Set(rows.map(row => row.id))
+  }
+
   static getActiveUserIds(): User['id'][] {
     return db
       .select({ id: users.id })

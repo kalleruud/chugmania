@@ -132,7 +132,6 @@ function getTrackBests(
   matches: Match[],
   active: Set<string>
 ) {
-  const players = new Map<string, Set<string>>()
   const bests = new Map<string, Map<string, number>>()
   const record = (
     track: string | null,
@@ -140,20 +139,18 @@ function getTrackBests(
     duration: number | null
   ) => {
     if (!track || !user || !active.has(user)) return
-    players.set(track, (players.get(track) ?? new Set()).add(user))
-    if (!duration) return
+    if (!duration || duration <= 0) return
     const trackBests = bests.get(track) ?? new Map<string, number>()
     trackBests.set(user, Math.min(trackBests.get(user) ?? duration, duration))
     bests.set(track, trackBests)
   }
   for (const entry of entries) record(entry.track, entry.user, entry.duration)
-  for (const match of matches) {
-    for (const user of matchPlayers(match, active))
-      record(match.track, user, null)
+  for (const match of matches)
     record(match.track, match.winner, getWinnerDuration(match, match.winner))
-  }
+  const activeTracks = AchievementSource.getActiveTrackIds()
   return [...bests].filter(
-    ([track]) => (players.get(track)?.size ?? 0) > MIN_TRACK_PLAYERS
+    ([track, times]) =>
+      activeTracks.has(track) && times.size > MIN_TRACK_PLAYERS
   )
 }
 
