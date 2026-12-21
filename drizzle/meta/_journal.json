@@ -211,6 +211,13 @@
       "when": 1797812476482,
       "tag": "0029_api_tokens",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "6",
+      "when": 1798028685107,
+      "tag": "0030_published_tournament_places",
+      "breakpoints": true
     }
   ]
 }

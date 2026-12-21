@@ -34,7 +34,8 @@ export type Participant = {
   rating: number
   globalRank: number | null
   admission: number
-  groupId: string
+  groupId: string | null
+  publishedRank?: number | null
 }
 
 export type Slot = (

@@ -215,6 +215,7 @@ export default class TournamentSource {
         globalRank: tournamentPlayers.globalRank,
         admission: tournamentPlayers.admission,
         groupId: tournamentPlayers.groupId,
+        publishedRank: tournamentPlayers.publishedRank,
       })
       .from(tournamentPlayers)
       .where(activeTournamentRows(tournamentPlayers, tournament))

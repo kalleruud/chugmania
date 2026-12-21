@@ -7,7 +7,13 @@ import type { User } from '@common/models/user'
 import { getTournamentStages } from '@common/utils/tournament'
 import { describe, expect, mock, test } from 'bun:test'
 import assert from 'node:assert/strict'
-import { matches, sessions, timeEntries } from '../backend/database/schema'
+import {
+  matches,
+  sessions,
+  timeEntries,
+  tournamentPlayers,
+  tournaments,
+} from '../backend/database/schema'
 import WebhookSource from '../backend/database/sources/webhook.source'
 import AchievementManager from '../backend/src/managers/achievement.manager'
 import AdminManager from '../backend/src/managers/admin.manager'
@@ -421,6 +427,44 @@ describe('Achievements', () => {
       latest
     )
 
+    const historical = createUser('ach-historical')
+    const { id: session } = db
+      .insert(sessions)
+      .values({
+        name: 'Chugmania World Championship 2020',
+        date: new Date(Date.UTC(2020, 0, 1)),
+      })
+      .returning()
+      .get()
+    const { id: tournament } = db
+      .insert(tournaments)
+      .values({ session })
+      .returning()
+      .get()
+    db.insert(tournamentPlayers)
+      .values({
+        tournament,
+        user: historical.id,
+        admission: 0,
+        rating: 600,
+        publishedRank: 1,
+      })
+      .run()
+    await AchievementManager.initialize()
+    const result = await TournamentManager.onGet(await login(historical), {
+      session,
+    })
+    assertResponse(result)
+    expect(result.details).toMatchObject({
+      completed: true,
+      matches: [],
+      groups: [],
+      standings: [{ user: historical.id, rank: 1 }],
+    })
+    const historicalHeld = fetchAchievements(historical.id).held
+    expect(historicalHeld).toContain('hall_of_chug')
+    expect(historicalHeld).not.toContain('world_champion')
+    expect(historicalHeld).not.toContain('royal_world_champion')
     const championHeld = fetchAchievements(champion.id).held
     expect(championHeld).toContain('hall_of_chug')
     expect(championHeld).toContain('royal_world_champion')

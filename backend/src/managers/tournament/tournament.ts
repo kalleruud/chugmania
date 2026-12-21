@@ -353,7 +353,19 @@ function overallStandings(
   needs: string[][]
 } {
   const fixtures = state.fixtures.filter(f => !isInactiveFinalReset(f.match))
+  const decidedAll = fixtures.every(f => decided(f.match))
+  if (state.frozenAt && decidedAll) {
+    const published = state.participants.flatMap(({ user, publishedRank }) =>
+      publishedRank == null ? [] : [{ user, rank: publishedRank }]
+    )
+    if (published.length === state.participants.length) {
+      published.sort((a, b) => a.rank - b.rank)
+      if (published[0]?.rank === 1)
+        return { rows: published, completed: true, needs: [] }
+    }
+  }
   const final = fixtures.at(-1)
+  if (!final) return { rows: [], completed: false, needs: [] }
   const groups = state.groups.flatMap(group => groupStandings(state, group.id))
   const bracket = state.fixtures.filter(f => f.bracket !== 'group')
   const contenders = activePlacementContenders(state, groups, bracket)
@@ -401,7 +413,7 @@ function overallStandings(
     start += tied.length
   }
   return {
-    completed: !!final && fixtures.every(f => decided(f.match)),
+    completed: decidedAll,
     rows,
     needs,
   }
@@ -699,7 +711,7 @@ export function tournamentDetails(state: TournamentState): TournamentDetails {
         required: lap.user ? (needs.get(lap.user) ?? false) : false,
       })),
     matches: state.fixtures.map(fixture => matchDetails(state, fixture)),
-    standings: state.fixtures.length ? overall.rows : [],
+    standings: overall.rows,
     completed: !!state.frozenAt && overall.completed,
     progress: {
       ...progress(active),
