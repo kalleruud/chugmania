@@ -18,7 +18,6 @@ import { TrackRow } from './TrackRow'
 type TrackLeaderboardProps = {
   track: Track | null
   excludeTournamentMatches?: boolean
-  hideTrack?: boolean
 } & Omit<TimeEntryListProps, 'track' | 'entries'>
 
 export default function TrackLeaderboard({
@@ -26,7 +25,6 @@ export default function TrackLeaderboard({
   track,
   user,
   session,
-  hideTrack,
   excludeTournamentMatches,
   ...rest
 }: Readonly<TrackLeaderboardProps & ComponentProps<'div'>>) {
@@ -86,7 +84,7 @@ export default function TrackLeaderboard({
             user={user}
             session={session}
             matches={filteredMatches}
-            hideTrack={hideTrack}
+            hideTrack
           />
         </TabsContent>
       </Tabs>
