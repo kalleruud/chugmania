@@ -22,7 +22,6 @@ const no = {
   chugmania: 'Chugmania',
   achievement: {
     title: 'Prestasjoner',
-    showAll: 'Vis alle prestasjoner',
     earned: 'Låst opp',
     locked: 'Låst',
     status: 'Status',

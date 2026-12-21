@@ -8,8 +8,8 @@ import {
   type AchievementType,
 } from '@common/models/achievement'
 import type { UserInfo } from '@common/models/user'
-import { Check, LayoutGrid, LockKeyhole } from 'lucide-react'
-import { useState, type ComponentProps, type ReactElement } from 'react'
+import { Check, LockKeyhole } from 'lucide-react'
+import { type ComponentProps, type ReactElement } from 'react'
 import { twMerge } from 'tailwind-merge'
 import { Button } from '../ui/button'
 import {
@@ -30,20 +30,14 @@ function completion(progress?: AchievementProgress) {
   return progress?.target ? progress.value / progress.target : 0
 }
 
-function AchievementTooltip({
+function AchievementTrigger({
   type,
   children,
 }: Readonly<{ type: AchievementType; children: ReactElement }>) {
-  const [open, setOpen] = useState(false)
   return (
-    <Tooltip open={open} onOpenChange={setOpen}>
-      <TooltipTrigger
-        asChild
-        onClick={event => {
-          event.preventDefault()
-          setOpen(true)
-        }}>
-        {children}
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <DialogTrigger asChild>{children}</DialogTrigger>
       </TooltipTrigger>
       <TooltipContent className='max-w-60 text-center'>
         <strong className='block'>{labels.names[type]}</strong>
@@ -110,6 +104,7 @@ export default function UserAchievements({
     .filter(row => !row.earned && completion(row.progress) > 0)
     .toSorted((a, b) => completion(b.progress) - completion(a.progress))
     .at(0)
+  if (held.size === 0 && !closest) return undefined
 
   return (
     <section
@@ -119,31 +114,17 @@ export default function UserAchievements({
         className
       )}
       {...props}>
-      <div className='flex flex-wrap items-center justify-center'>
-        {rows
-          .filter(row => row.earned)
-          .map(({ type }) => (
-            <AchievementTooltip key={type} type={type}>
-              <Button variant='ghost' size='icon-sm'>
-                <AchievementIcon type={type} className='size-6' />
-              </Button>
-            </AchievementTooltip>
-          ))}
-        <Dialog>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <DialogTrigger asChild>
-                <Button
-                  variant='ghost'
-                  size='icon-sm'
-                  aria-label={labels.showAll}
-                  className='text-muted-foreground'>
-                  <LayoutGrid />
+      <Dialog>
+        <div className='flex flex-wrap items-center justify-center'>
+          {rows
+            .filter(row => row.earned)
+            .map(({ type }) => (
+              <AchievementTrigger key={type} type={type}>
+                <Button variant='ghost' size='icon-sm'>
+                  <AchievementIcon type={type} className='size-6' />
                 </Button>
-              </DialogTrigger>
-            </TooltipTrigger>
-            <TooltipContent>{labels.showAll}</TooltipContent>
-          </Tooltip>
+              </AchievementTrigger>
+            ))}
           <DialogContent className='flex max-h-[85dvh] flex-col gap-2 overflow-hidden p-4 sm:p-6'>
             <div className='shrink-0 pr-8'>
               <DialogTitle>{labels.title}</DialogTitle>
@@ -194,35 +175,35 @@ export default function UserAchievements({
               </table>
             </div>
           </DialogContent>
-        </Dialog>
-      </div>
-      {closest?.progress && (
-        <AchievementTooltip type={closest.type}>
-          <button
-            type='button'
-            className='flex w-full cursor-default items-center gap-2 rounded-md px-3 text-left text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring'>
-            <AchievementIcon
-              type={closest.type}
-              className='size-6 opacity-50'
-            />
-            <div className='flex flex-1 flex-col gap-1'>
-              <div className='flex justify-between gap-2'>
-                <span className='font-f1 font-bold'>
-                  {labels.names[closest.type]}
-                </span>
-                <span className='text-muted-foreground tabular-nums'>
-                  {closest.progress.value}/{closest.progress.target}
-                </span>
-              </div>
-              <Progress
-                className='h-1.5'
-                aria-label={labels.descriptions[closest.type]}
-                value={completion(closest.progress) * 100}
+        </div>
+        {closest?.progress && (
+          <AchievementTrigger type={closest.type}>
+            <button
+              type='button'
+              className='flex w-full cursor-pointer items-center gap-2 rounded-md px-3 text-left text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring'>
+              <AchievementIcon
+                type={closest.type}
+                className='size-6 opacity-50'
               />
-            </div>
-          </button>
-        </AchievementTooltip>
-      )}
+              <div className='flex flex-1 flex-col gap-1'>
+                <div className='flex justify-between gap-2'>
+                  <span className='font-f1 font-bold'>
+                    {labels.names[closest.type]}
+                  </span>
+                  <span className='text-muted-foreground tabular-nums'>
+                    {closest.progress.value}/{closest.progress.target}
+                  </span>
+                </div>
+                <Progress
+                  className='h-1.5'
+                  aria-label={labels.descriptions[closest.type]}
+                  value={completion(closest.progress) * 100}
+                />
+              </div>
+            </button>
+          </AchievementTrigger>
+        )}
+      </Dialog>
     </section>
   )
 }
