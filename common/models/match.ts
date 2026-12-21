@@ -89,3 +89,32 @@ export function isSwapMatchSeatsRequest(
   if (!isRecord(data)) return false
   return data.type === 'SwapMatchSeatsRequest' && typeof data.id === 'string'
 }
+
+export type BroadcastSeat = {
+  chug: number | null
+  finish: number | null
+  splits: Partial<Record<number, number>>
+}
+
+export type MatchBroadcast = {
+  success: true
+  elapsed: number
+  running: boolean
+  laps: number
+  sectors: number
+  seats: BroadcastSeat[]
+}
+
+export type MatchBroadcastRequest = {
+  type: 'MatchBroadcastRequest'
+  id: string
+}
+export function isMatchBroadcastRequest(
+  data: unknown
+): data is MatchBroadcastRequest {
+  return (
+    isRecord(data) &&
+    data.type === 'MatchBroadcastRequest' &&
+    typeof data.id === 'string'
+  )
+}

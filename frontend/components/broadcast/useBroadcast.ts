@@ -1,0 +1,47 @@
+import { useConnection } from '@/contexts/ConnectionContext'
+import type { Match, MatchBroadcast } from '@common/models/match'
+import { useEffect, useState } from 'react'
+
+export function useBroadcast(match: Match | undefined) {
+  const { socket, isConnected } = useConnection()
+  const [snapshot, setSnapshot] = useState<{
+    id: string
+    data: MatchBroadcast
+    received: number
+  }>()
+  const [error, setError] = useState(false)
+  const [now, setNow] = useState(0)
+  useEffect(() => {
+    if (!match || !isConnected) return
+    let active = true
+    const { id } = match
+    void socket
+      .emitWithAck('get_match_broadcast', { type: 'MatchBroadcastRequest', id })
+      .then(response => {
+        if (!active) return
+        if (!response.success) {
+          setError(true)
+          return
+        }
+        setError(false)
+        setSnapshot({ id, data: response, received: performance.now() })
+      })
+      .catch(() => {
+        if (active) setError(true)
+      })
+    return () => {
+      active = false
+    }
+  }, [match, isConnected, socket])
+  const current = snapshot?.id === match?.id ? snapshot : undefined
+  useEffect(() => {
+    if (!current?.data.running || !isConnected) return
+    const timer = setInterval(() => setNow(performance.now()), 32)
+    return () => clearInterval(timer)
+  }, [current, isConnected])
+  const elapsed = current
+    ? current.data.elapsed +
+      (current.data.running ? Math.max(0, now - current.received) : 0)
+    : 0
+  return { data: current?.data, elapsed, error: error || !isConnected }
+}

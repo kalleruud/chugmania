@@ -22,6 +22,8 @@ import type {
   DeleteMatchRequest,
   EditMatchRequest,
   Match,
+  MatchBroadcast,
+  MatchBroadcastRequest,
   SwapMatchSeatsRequest,
 } from './match'
 import type { TrackSectorsRequest, TrackSectorsResponse } from './minimap'
@@ -258,6 +260,10 @@ export interface ClientToServerEvents {
   delete_track: (
     r: DeleteTrackRequest,
     callback: (r: SuccessResponse | ErrorResponse) => void
+  ) => void
+  get_match_broadcast: (
+    r: MatchBroadcastRequest,
+    callback: (r: MatchBroadcast | ErrorResponse) => void
   ) => void
   get_track_sectors: (
     r: TrackSectorsRequest,

@@ -1,5 +1,9 @@
 import loc from '@common/locale/locales'
 import {
+  isMatchBroadcastRequest,
+  type BroadcastSeat,
+} from '@common/models/match'
+import {
   isTrackSectorsRequest,
   type SectorRecord,
   type TimeRecord,
@@ -12,6 +16,7 @@ import type { TrackLevel } from '../../database/schema'
 import MatchSource from '../../database/sources/match.source'
 import SessionSource from '../../database/sources/session.source'
 import TimeEntrySource from '../../database/sources/timeEntry.source'
+import TournamentSource from '../../database/sources/tournament.source'
 import TrackSource from '../../database/sources/track.source'
 import TransactionSource from '../../database/sources/transaction.source'
 import WebhookSource, {
@@ -169,6 +174,91 @@ export default class WebhookManager {
       sectors: [...best.values()].sort((a, b) => a.sector - b.sector),
       bestLap,
     }
+  }
+
+  static async onGetMatchBroadcast(
+    socket: TypedSocket,
+    request: EventReq<'get_match_broadcast'>
+  ): Promise<EventRes<'get_match_broadcast'>> {
+    await AuthManager.checkAuth(socket)
+    if (!isMatchBroadcastRequest(request))
+      throw new Error(
+        loc.no.error.messages.invalid_request('MatchBroadcastRequest')
+      )
+    const match = MatchSource.findById(request.id)
+    if (
+      !match ||
+      match.deletedAt ||
+      !TournamentSource.visibleMatches([match]).length
+    )
+      throw new Error('Fant ikke kampen')
+    const events = match.webhookCapture
+      ? WebhookManager.events(match.webhookCapture)
+      : []
+    const start = events.find(e => e.type === 'start')
+    const track = match.track
+      ? TrackSource.getActiveById(match.track)
+      : undefined
+    const sectors =
+      (start?.map?.checkpointsPerLap ?? track?.checkpointsPerLap ?? 0) + 1
+    const laps = start?.map?.totalLaps ?? track?.totalLaps ?? 1
+    if (
+      !Number.isSafeInteger(laps) ||
+      !Number.isSafeInteger(sectors) ||
+      laps < 1 ||
+      sectors < 1 ||
+      laps * sectors > 1000
+    )
+      throw new Error('Ugyldig baneoppsett')
+    const seats: BroadcastSeat[] = [
+      match.user1ChugDurationMs,
+      match.user2ChugDurationMs,
+    ].map(chug => ({
+      chug: events.length ? null : chug,
+      finish: null,
+      splits: {},
+    }))
+    let elapsed = 0
+    let running = false
+    for (const event of events) {
+      elapsed = Math.max(elapsed, event.durationMs)
+      if (event.type === 'end') break
+      if (event.type === 'start' || event.type === 'respawn') continue
+      const seat = seats.at(event.player.playerIndex)
+      if (!seat) continue
+      if (event.type === 'first_throttle') {
+        if (isChug(event)) seat.chug ??= event.durationMs
+        continue
+      }
+      const { lapNumber, checkpointLapIndex } = event.checkpoint
+      let index = (lapNumber - 1) * sectors + checkpointLapIndex
+      if (event.type === 'finish') {
+        if (event.durationMs <= 0) continue
+        index = laps * sectors
+        seat.finish = event.durationMs
+        elapsed = event.durationMs
+      }
+      if (index > 0 && index <= laps * sectors)
+        seat.splits[index] ??= event.durationMs
+      if (seat.finish) break
+    }
+    if (
+      match.status === 'in_progress' &&
+      events.length &&
+      !events.some(e => e.type === 'end') &&
+      !seats.some(s => s.finish)
+    ) {
+      running = true
+      const latest = events[events.length - 1]
+      elapsed = Math.max(
+        elapsed,
+        latest.durationMs +
+          Date.now() -
+          (WebhookSource.findEvent(latest.eventId)?.createdAt.getTime() ??
+            Date.now())
+      )
+    }
+    return { success: true, elapsed, running, laps, sectors, seats }
   }
 
   static async onGetTrackSectors(
