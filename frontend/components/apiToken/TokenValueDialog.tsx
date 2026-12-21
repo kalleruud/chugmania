@@ -16,24 +16,29 @@ import { Input } from '../ui/input'
 import { copyToClipboard } from './apiTokens'
 
 export default function TokenValueDialog({
+  kind = 'token',
   value,
   onClose,
-}: Readonly<{ value: string | undefined; onClose: () => void }>) {
+}: Readonly<{
+  kind?: 'token' | 'calendar'
+  value: string | undefined
+  onClose: () => void
+}>) {
+  const labels =
+    kind === 'calendar' ? loc.no.session.calendar : loc.no.apiTokens
   return (
     <Dialog
       open={value !== undefined}
       onOpenChange={open => !open && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{loc.no.apiTokens.valueTitle}</DialogTitle>
-          <DialogDescription>
-            {loc.no.apiTokens.valueDescription}
-          </DialogDescription>
+          <DialogTitle>{labels.valueTitle}</DialogTitle>
+          <DialogDescription>{labels.valueDescription}</DialogDescription>
         </DialogHeader>
 
         <Alert variant='destructive'>
           <TriangleAlert />
-          <AlertDescription>{loc.no.apiTokens.valueWarning}</AlertDescription>
+          <AlertDescription>{labels.valueWarning}</AlertDescription>
         </Alert>
 
         <Input
@@ -50,8 +55,8 @@ export default function TokenValueDialog({
           <Button
             onClick={async () => {
               if (!value) return
-              if (!(await copyToClipboard(value)))
-                toast.error(loc.no.apiTokens.copyFailed)
+              if (!(await copyToClipboard(value, labels.copied)))
+                toast.error(labels.copyFailed)
             }}>
             <Copy />
             {loc.no.apiTokens.copy}

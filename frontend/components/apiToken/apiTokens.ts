@@ -48,10 +48,13 @@ export async function revokeApiToken(socket: Socket, id: string) {
   return request
 }
 
-export async function copyToClipboard(value: string): Promise<boolean> {
+export async function copyToClipboard(
+  value: string,
+  successMessage: string = loc.no.apiTokens.copied
+): Promise<boolean> {
   try {
     await navigator.clipboard.writeText(value)
-    toast.success(loc.no.apiTokens.copied)
+    toast.success(successMessage)
     return true
   } catch {
     return false

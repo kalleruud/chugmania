@@ -1,8 +1,10 @@
 import {
+  copyToClipboard,
   getOwnActiveTokens,
   isAtTokenLimit,
 } from '@/components/apiToken/apiTokens'
 import TokenLimitDialog from '@/components/apiToken/TokenLimitDialog'
+import TokenValueDialog from '@/components/apiToken/TokenValueDialog'
 import type { Grouping } from '@/components/grouped-list/grouping'
 import {
   byMonth,
@@ -13,6 +15,7 @@ import { PageHeader } from '@/components/PageHeader'
 import { SeeMoreLink } from '@/components/SeeMoreLink'
 import SessionsList from '@/components/session/SessionsList'
 import { Button } from '@/components/ui/button'
+import { ButtonGroup } from '@/components/ui/button-group'
 import {
   Select,
   SelectContent,
@@ -34,6 +37,7 @@ import {
 } from '@common/utils/date'
 import { tryCatchAsync } from '@common/utils/try-catch'
 import { CalendarIcon } from '@heroicons/react/24/solid'
+import { Copy } from 'lucide-react'
 import { useEffect, useState, type ComponentProps } from 'react'
 import { toast } from 'sonner'
 import { twMerge } from 'tailwind-merge'
@@ -54,15 +58,10 @@ export function SessionsContent({
   showLink,
   ...props
 }: Readonly<{ showLink?: boolean } & ComponentProps<'div'>>) {
-  const { loggedInUser, isLoggedIn } = useAuth()
   const { sessions } = useData()
 
   const [archiveGrouping, setArchiveGrouping] =
     useState<SessionGroupingKey>('year')
-
-  const isAdmin = isLoggedIn && loggedInUser.role === 'admin'
-  const isModerator = isLoggedIn && loggedInUser.role === 'moderator'
-  const canCreate = isAdmin || isModerator
 
   const upcomingSessions = sessions?.filter(isUpcoming) ?? []
   const pastSessions = sessions?.filter(isPast) ?? []
@@ -80,7 +79,7 @@ export function SessionsContent({
         Icon={CalendarIcon}
       />
 
-      <SubscribeButton className={twMerge(!canCreate && 'w-full')} />
+      <SubscribeButton className='w-full' />
       {ongoingSessions.length > 0 && (
         <SessionsList
           header={loc.no.session.status.ongoing}
@@ -152,14 +151,17 @@ function ArchiveGroupingSelect({
   )
 }
 
+type CalendarAction = 'subscribe' | 'copy'
+
 export function SubscribeButton({
   className,
-  ...rest
-}: Readonly<Parameters<typeof Button>[0]>) {
+}: Readonly<{ className?: string }>) {
   const { loggedInUser } = useAuth()
   const { apiTokens } = useData()
   const { socket } = useConnection()
-  const [pending, setPending] = useState(false)
+  const [pending, setPending] = useState<CalendarAction>()
+  const [manualUrl, setManualUrl] = useState<string>()
+  const calendar = loc.no.session.calendar
   const ownActive = loggedInUser
     ? getOwnActiveTokens(apiTokens, loggedInUser)
     : []
@@ -168,7 +170,9 @@ export function SubscribeButton({
     isAtTokenLimit(apiTokens, loggedInUser) &&
     !ownActive.some(token => token.name === CALENDAR_TOKEN_NAME)
 
-  const openCalendar = async () => {
+  const handleCalendar = async (
+    action: CalendarAction
+  ): Promise<string | undefined> => {
     const { data: response, error } = await tryCatchAsync(
       socket.emitWithAck('get_calendar_url', {
         type: 'CalendarUrlRequest',
@@ -183,35 +187,48 @@ export function SubscribeButton({
       return
     }
     if (response.created) toast.success(loc.no.apiTokens.calendarCreated)
-    globalThis.location.assign(
-      `${globalThis.location.origin}${response.path}`.replace(
-        /^https?:\/\//,
-        'webcal://'
-      )
-    )
+    const url = `${globalThis.location.origin}${response.path}`
+    if (action === 'copy') {
+      return (await copyToClipboard(url, calendar.copied)) ? undefined : url
+    }
+    globalThis.location.assign(url.replace(/^https?:\/\//, 'webcal://'))
   }
 
   const ready = !!loggedInUser && !!apiTokens && !needsSlot
   useEffect(() => {
-    if (pending && ready) void openCalendar().finally(() => setPending(false))
+    if (pending && ready)
+      void handleCalendar(pending)
+        .then(setManualUrl)
+        .finally(() => setPending(undefined))
   }, [pending, ready])
 
   if (!loggedInUser) return undefined
 
   return (
     <>
-      <Button
-        className={twMerge('flex-1', className)}
-        disabled={!apiTokens || pending}
-        onClick={() => setPending(true)}
-        {...rest}>
-        <CalendarIcon className='size-4' />
-        {loc.no.session.calendar.subscribe}
-      </Button>
+      <ButtonGroup className={className} disabled={!apiTokens || !!pending}>
+        <Button className='flex-1' onClick={() => setPending('subscribe')}>
+          <CalendarIcon className='size-4' />
+          {calendar.subscribe}
+        </Button>
+        <Button
+          size='icon'
+          className='relative w-10 before:absolute before:left-0 before:h-5 before:w-px before:bg-primary-foreground/40'
+          title={calendar.copy}
+          aria-label={calendar.copy}
+          onClick={() => setPending('copy')}>
+          <Copy />
+        </Button>
+      </ButtonGroup>
       <TokenLimitDialog
-        open={pending && needsSlot}
-        onOpenChange={setPending}
+        open={!!pending && needsSlot}
+        onOpenChange={open => !open && setPending(undefined)}
         tokens={ownActive}
+      />
+      <TokenValueDialog
+        kind='calendar'
+        value={manualUrl}
+        onClose={() => setManualUrl(undefined)}
       />
     </>
   )

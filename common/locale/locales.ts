@@ -413,6 +413,13 @@ const no = {
     },
     calendar: {
       subscribe: 'Abonner på kalender',
+      copy: 'Kopier kalenderlenke',
+      copied: 'Kalenderlenken er kopiert',
+      copyFailed: 'Kunne ikke kopiere kalenderlenken',
+      valueTitle: 'Din kalenderlenke',
+      valueDescription: 'Kopier lenken og lim den inn i kalenderappen din.',
+      valueWarning:
+        'Ikke del lenken. Den inneholder en API-nøkkel som gir tilgang til kalenderen og lar andre sende inn resultater på dine vegne.',
     },
     errorMessages: {
       no_edit_historical: 'Du kan ikke endre svar på en session tilbake i tid.',
