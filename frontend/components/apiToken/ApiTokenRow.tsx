@@ -1,5 +1,5 @@
 import { useConnection } from '@/contexts/ConnectionContext'
-import { useTimeAgoStrict } from '@/hooks/useTimeAgoStrict'
+import { useRelativeTime } from '@/hooks/useRelativeTime'
 import loc from '@common/locale/locales'
 import { isApiTokenExpired, type ApiToken } from '@common/models/apiToken'
 import { Copy, Trash2 } from 'lucide-react'
@@ -25,7 +25,7 @@ export type ApiTokenRowProps = {
 }
 
 function TimeAgo({ date }: Readonly<{ date: number }>) {
-  return loc.no.apiTokens.lastUsed(useTimeAgoStrict({ date: new Date(date) }))
+  return loc.no.apiTokens.lastUsed(useRelativeTime({ date: new Date(date) }))
 }
 
 export function LastUsed({
