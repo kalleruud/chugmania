@@ -25,15 +25,15 @@ export default function TokenValueDialog({
       onOpenChange={open => !open && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{loc.no.apiTokens.createdTitle}</DialogTitle>
-          <DialogDescription>{loc.no.apiTokens.title}</DialogDescription>
+          <DialogTitle>{loc.no.apiTokens.valueTitle}</DialogTitle>
+          <DialogDescription>
+            {loc.no.apiTokens.valueDescription}
+          </DialogDescription>
         </DialogHeader>
 
         <Alert variant='destructive'>
           <TriangleAlert />
-          <AlertDescription>
-            {loc.no.apiTokens.createdDescription}
-          </AlertDescription>
+          <AlertDescription>{loc.no.apiTokens.valueWarning}</AlertDescription>
         </Alert>
 
         <Input

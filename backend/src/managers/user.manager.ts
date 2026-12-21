@@ -206,7 +206,8 @@ export default class UserManager {
     }
     if (request.deletedAt !== undefined || request.role !== undefined)
       TournamentManager.publish(socket.id)
-    if (isAdmin && request.role !== undefined) broadcastApiTokens(request.id)
+    if (updates.deletedAt !== undefined || updates.role !== undefined)
+      broadcastApiTokens(request.id)
 
     return {
       success: true,
@@ -242,6 +243,7 @@ export default class UserManager {
 
     RatingManager.recalculate()
     broadcast('all_users', await UserManager.getAllUsers())
+    broadcastApiTokens(request.id)
     broadcast('all_time_entries', await TimeEntryManager.getAllTimeEntries())
     broadcast('all_rankings', RatingManager.onGetRatings())
     await AchievementManager.publish()
@@ -296,6 +298,7 @@ export default class UserManager {
       MatchManager.getAllMatches(),
     ])
     broadcast('all_users', allUsers)
+    broadcastApiTokens(merged.target.id)
     broadcast('all_sessions', sessions)
     broadcast('all_time_entries', timeEntries)
     broadcast('all_matches', matches)

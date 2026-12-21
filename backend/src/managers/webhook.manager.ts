@@ -314,8 +314,8 @@ export default class WebhookManager {
   static receive(
     event: Event,
     rawPayload: string,
-    now = new Date(),
-    user: string | null = null
+    user: string,
+    now = new Date()
   ): string {
     if (event.game.totalPlayers !== 1 && event.game.totalPlayers !== 2)
       throw new WebhookError(

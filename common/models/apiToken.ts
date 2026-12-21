@@ -1,10 +1,17 @@
+import { DateTime } from 'luxon'
+import { DEFAULT_ZONE } from '../utils/date'
 import { isRecord } from '../utils/utils'
 import type { SuccessResponse } from './socket.io'
 
 export const MAX_API_TOKENS = 10
 export const CALENDAR_TOKEN_NAME = 'calendar'
 export const MAX_API_TOKEN_NAME_LENGTH = 64
-export const DEFAULT_API_TOKEN_DAYS = 30
+
+export function defaultApiTokenExpiry(now = new Date()): Date {
+  return DateTime.fromJSDate(now, { zone: DEFAULT_ZONE })
+    .plus({ days: 30 })
+    .toJSDate()
+}
 
 export type ApiToken = {
   id: string

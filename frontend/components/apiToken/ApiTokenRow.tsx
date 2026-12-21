@@ -2,6 +2,7 @@ import { useConnection } from '@/contexts/ConnectionContext'
 import { useRelativeTime } from '@/hooks/useRelativeTime'
 import loc from '@common/locale/locales'
 import { isApiTokenExpired, type ApiToken } from '@common/models/apiToken'
+import { tryCatchAsync } from '@common/utils/try-catch'
 import { Copy, Trash2 } from 'lucide-react'
 import { type ComponentProps } from 'react'
 import { toast } from 'sonner'
@@ -60,10 +61,16 @@ export default function ApiTokenRow({
     : loc.no.apiTokens.revoke
 
   const handleCopy = async () => {
-    const response = await socket.emitWithAck('reveal_api_token', {
-      type: 'ApiTokenRequest',
-      id: token.id,
-    })
+    const { data: response, error } = await tryCatchAsync(
+      socket.emitWithAck('reveal_api_token', {
+        type: 'ApiTokenRequest',
+        id: token.id,
+      })
+    )
+    if (error) {
+      toast.error(loc.no.error.messages.connection_failed(error))
+      return
+    }
     if (!response.success) {
       toast.error(response.message)
       return

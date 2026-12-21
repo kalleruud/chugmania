@@ -32,8 +32,9 @@ import {
   isPast,
   isUpcoming,
 } from '@common/utils/date'
+import { tryCatchAsync } from '@common/utils/try-catch'
 import { CalendarIcon } from '@heroicons/react/24/solid'
-import { useState, type ComponentProps } from 'react'
+import { useEffect, useState, type ComponentProps } from 'react'
 import { toast } from 'sonner'
 import { twMerge } from 'tailwind-merge'
 
@@ -158,14 +159,25 @@ export function SubscribeButton({
   const { loggedInUser } = useAuth()
   const { apiTokens } = useData()
   const { socket } = useConnection()
-  const [isLimitOpen, setIsLimitOpen] = useState(false)
-
-  if (!loggedInUser) return undefined
+  const [pending, setPending] = useState(false)
+  const ownActive = loggedInUser
+    ? getOwnActiveTokens(apiTokens, loggedInUser)
+    : []
+  const needsSlot =
+    !!loggedInUser &&
+    isAtTokenLimit(apiTokens, loggedInUser) &&
+    !ownActive.some(token => token.name === CALENDAR_TOKEN_NAME)
 
   const openCalendar = async () => {
-    const response = await socket.emitWithAck('get_calendar_url', {
-      type: 'CalendarUrlRequest',
-    })
+    const { data: response, error } = await tryCatchAsync(
+      socket.emitWithAck('get_calendar_url', {
+        type: 'CalendarUrlRequest',
+      })
+    )
+    if (error) {
+      toast.error(loc.no.error.messages.connection_failed(error))
+      return
+    }
     if (!response.success) {
       toast.error(response.message)
       return
@@ -179,30 +191,27 @@ export function SubscribeButton({
     )
   }
 
-  const subscribe = () => {
-    const ownActive = getOwnActiveTokens(apiTokens, loggedInUser)
-    const hasCalendarToken = ownActive.some(
-      token => token.name === CALENDAR_TOKEN_NAME
-    )
-    if (!hasCalendarToken && isAtTokenLimit(apiTokens, loggedInUser))
-      setIsLimitOpen(true)
-    else void openCalendar()
-  }
+  const ready = !!loggedInUser && !!apiTokens && !needsSlot
+  useEffect(() => {
+    if (pending && ready) void openCalendar().finally(() => setPending(false))
+  }, [pending, ready])
+
+  if (!loggedInUser) return undefined
 
   return (
     <>
       <Button
         className={twMerge('flex-1', className)}
-        onClick={subscribe}
+        disabled={!apiTokens || pending}
+        onClick={() => setPending(true)}
         {...rest}>
         <CalendarIcon className='size-4' />
         {loc.no.session.calendar.subscribe}
       </Button>
       <TokenLimitDialog
-        open={isLimitOpen}
-        onOpenChange={setIsLimitOpen}
-        tokens={getOwnActiveTokens(apiTokens, loggedInUser)}
-        onRevoked={() => void openCalendar()}
+        open={pending && needsSlot}
+        onOpenChange={setPending}
+        tokens={ownActive}
       />
     </>
   )

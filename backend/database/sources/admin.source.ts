@@ -4,7 +4,13 @@ import db from '../database'
 import * as schema from '../schema'
 import TransactionSource from './transaction.source'
 
-const { apiTokens, ...tables } = schema
+const {
+  apiTokens,
+  webhookCaptures,
+  webhookEvents,
+  trackRoutePoints,
+  ...tables
+} = schema
 
 export default class AdminSource {
   private static readonly tables = tables

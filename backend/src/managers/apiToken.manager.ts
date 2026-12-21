@@ -1,7 +1,7 @@
 import loc from '@common/locale/locales'
 import {
   CALENDAR_TOKEN_NAME,
-  DEFAULT_API_TOKEN_DAYS,
+  defaultApiTokenExpiry,
   isApiTokenRequest,
   isCreateApiTokenRequest,
   MAX_API_TOKEN_NAME_LENGTH,
@@ -11,7 +11,6 @@ import {
 import type { EventReq, EventRes } from '@common/models/socket.io'
 import type { User, UserInfo } from '@common/models/user'
 import { tryCatchAsync } from '@common/utils/try-catch'
-import { DateTime } from 'luxon'
 import ApiTokenSource, {
   type ApiTokenRow,
 } from '../../database/sources/apiToken.source'
@@ -50,13 +49,20 @@ export default class ApiTokenManager {
     return rows.map(ApiTokenManager.toDto)
   }
 
-  static async emit(socket: TypedSocket, owner?: string): Promise<void> {
+  static async emit(
+    socket: TypedSocket,
+    owner?: string,
+    revokedByAdmin?: string
+  ): Promise<void> {
     const { data: viewer } = await tryCatchAsync(
       AuthManager.checkAuth(socket, undefined, true)
     )
     if (!viewer) return
     if (owner && viewer.id !== owner && viewer.role !== 'admin') return
-    socket.emit('api_tokens', ApiTokenManager.getTokens(viewer))
+    const tokens = ApiTokenManager.getTokens(viewer)
+    if (revokedByAdmin && viewer.id === owner)
+      socket.emit('api_tokens', tokens, revokedByAdmin)
+    else socket.emit('api_tokens', tokens)
   }
 
   static async authenticate(
@@ -96,10 +102,7 @@ export default class ApiTokenManager {
     now: Date
   ): Date | null {
     if (expiresAt === null) return null
-    if (expiresAt === undefined)
-      return DateTime.fromJSDate(now)
-        .plus({ days: DEFAULT_API_TOKEN_DAYS })
-        .toJSDate()
+    if (expiresAt === undefined) return defaultApiTokenExpiry(now)
     const date = new Date(expiresAt)
     if (Number.isNaN(date.getTime()) || date <= now)
       throw new Error(loc.no.apiTokens.errors.invalidExpiry)
@@ -190,7 +193,10 @@ export default class ApiTokenManager {
       socket.id,
       `Revoked API token '${token.name}' (${token.id})`
     )
-    broadcastApiTokens(token.user)
+    broadcastApiTokens(
+      token.user,
+      actor.id === token.user ? undefined : token.name
+    )
     return { success: true }
   }
 
@@ -205,6 +211,8 @@ export default class ApiTokenManager {
     if (!token) throw new Error(loc.no.error.messages.not_in_db(request.id))
     if (token.user !== actor.id)
       throw new Error(loc.no.error.messages.insufficient_permissions)
+    if (ApiTokenManager.isExpired(token, new Date()))
+      throw new Error(loc.no.apiTokens.expired)
     return {
       success: true,
       value: AuthManager.signApiToken(token.user, token.id),

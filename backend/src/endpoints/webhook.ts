@@ -64,7 +64,6 @@ function receiveWebhook(req: Request, res: Response): void {
     res.locals.webhookOutcome = WebhookManager.receive(
       event,
       rawPayload,
-      new Date(),
       getApiUser(res).id
     )
     res.status(204).end()

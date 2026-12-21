@@ -1,3 +1,4 @@
+import loc from '@common/locale/locales'
 import type { AchievementSnapshot } from '@common/models/achievement'
 import type { ActiveEntryOverrides } from '@common/models/activeEntry'
 import type { ApiToken } from '@common/models/apiToken'
@@ -21,6 +22,7 @@ import {
   useState,
   type ReactNode,
 } from 'react'
+import { toast } from 'sonner'
 import { useConnection } from './ConnectionContext'
 
 type DataContextType = {
@@ -114,6 +116,24 @@ export function DataProvider({ children }: Readonly<{ children: ReactNode }>) {
     useState<ActiveEntryOverrides>({})
   const [apiTokens, setApiTokens] = useState<ApiToken[] | undefined>(undefined)
 
+  useEffect(() => {
+    if (!apiTokens) return
+    const now = Date.now()
+    let nextExpiry = Infinity
+    for (const { expiresAt } of apiTokens) {
+      if (expiresAt !== null && expiresAt > now)
+        nextExpiry = Math.min(nextExpiry, expiresAt)
+    }
+    if (!Number.isFinite(nextExpiry)) return
+    const timer = setTimeout(
+      () => {
+        setApiTokens(current => current?.map(token => ({ ...token })))
+      },
+      Math.min(nextExpiry - now, 2_147_483_647)
+    )
+    return () => clearTimeout(timer)
+  }, [apiTokens])
+
   const applyTournamentDetails = useCallback(
     (details: TournamentDetails | null, session: string) => {
       setTournaments(previous => {
@@ -167,8 +187,10 @@ export function DataProvider({ children }: Readonly<{ children: ReactNode }>) {
       setActiveEntryOverrides(data)
     })
 
-    socket.on('api_tokens', data => {
+    socket.on('api_tokens', (data, revokedByAdmin) => {
       setApiTokens(data)
+      if (revokedByAdmin)
+        toast.warning(loc.no.apiTokens.revokedByAdmin(revokedByAdmin))
     })
 
     return () => {

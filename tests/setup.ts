@@ -31,10 +31,14 @@ export const broadcastTournaments = mock(
 export const notifyRecycleBin = mock<(except?: TypedSocket) => Promise<void>>()
 export const apiTokenSockets = new Set<TypedSocket>()
 export const pendingApiTokenEmits: Promise<void>[] = []
-export const broadcastApiTokens = mock((owner: string) => {
-  for (const socket of apiTokenSockets)
-    pendingApiTokenEmits.push(ApiTokenManager.emit(socket, owner))
-})
+export const broadcastApiTokens = mock(
+  (owner?: string, revokedByAdmin?: string) => {
+    for (const socket of apiTokenSockets)
+      pendingApiTokenEmits.push(
+        ApiTokenManager.emit(socket, owner, revokedByAdmin)
+      )
+  }
+)
 mock.module('../backend/src/server', () => ({
   broadcast: mock(),
   broadcastTournaments,

@@ -129,9 +129,13 @@ export function broadcastTournaments(
 
 // API tokens are visible only to their owner and to admins, so each socket
 // gets its own projection instead of a shared broadcast payload.
-export function broadcastApiTokens(owner: string): void {
+export function broadcastApiTokens(
+  owner?: string,
+  revokedByAdmin?: string
+): void {
   io.sockets.sockets.forEach(socket => {
-    if (socket.data.userId) void ApiTokenManager.emit(socket, owner)
+    if (socket.data.userId)
+      void ApiTokenManager.emit(socket, owner, revokedByAdmin)
   })
 }
 

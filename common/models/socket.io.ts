@@ -100,7 +100,7 @@ export interface ServerToClientEvents {
   achievement_unlocked: (r: UnlockedAchievement[]) => void
   all_chug_times: (r: ChugTimes) => void
   active_entry_overrides: (r: ActiveEntryOverrides) => void
-  api_tokens: (r: ApiToken[]) => void
+  api_tokens: (r: ApiToken[], revokedByAdmin?: string) => void
 }
 
 export interface ClientToServerEvents {

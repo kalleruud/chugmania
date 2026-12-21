@@ -15,6 +15,7 @@ import { users } from '../backend/database/schema'
 import WebhookSource from '../backend/database/sources/webhook.source'
 import { createCalendarRouter } from '../backend/src/endpoints/calendar'
 import { createWebhookRouter } from '../backend/src/endpoints/webhook'
+import AdminManager from '../backend/src/managers/admin.manager'
 import ApiTokenManager from '../backend/src/managers/apiToken.manager'
 import AuthManager from '../backend/src/managers/auth.manager'
 import SessionManager from '../backend/src/managers/session.manager'
@@ -57,21 +58,27 @@ describe('creating API tokens', () => {
     'returns the value once and never includes it in listings',
     async () => {
       const socket = await login(createUser('token-create'))
-      const before = Date.now()
       const created = await createToken(socket, 'Plugin stue')
 
       expect(created.token.name).toBe('Plugin stue')
-      expect(created.token.expiresAt).toBeGreaterThanOrEqual(
-        before + 30 * DAY_MS
-      )
-      expect(created.token.expiresAt).toBeLessThanOrEqual(
-        Date.now() + 30 * DAY_MS
-      )
+      expect(created.token.expiresAt).not.toBeNull()
 
       const tokens = await listTokens(socket)
       expect(tokens).toEqual([created.token])
       expect(JSON.stringify(tokens)).not.toContain(created.value)
       expect(created.token.hint).toBe(`…${created.value.slice(-6)}`)
+    }
+  )
+
+  test.serial(
+    'default expiry stays 30 Oslo calendar days away across DST',
+    () => {
+      const { token } = ApiTokenManager.create(
+        createUser('token-oslo-expiry'),
+        { name: 'Spring' },
+        new Date('2027-03-15T23:30:00+01:00')
+      )
+      expect(token.expiresAt).toBe(Date.parse('2027-04-14T23:30:00+02:00'))
     }
   )
 
@@ -116,6 +123,12 @@ describe('creating API tokens', () => {
     expect((await listTokens(socket)).map(t => t.id)).toEqual([
       expired.token.id,
     ])
+    await assert.rejects(
+      ApiTokenManager.onRevealApiToken(socket, {
+        type: 'ApiTokenRequest',
+        id: expired.token.id,
+      })
+    )
 
     const replacement = await createToken(socket, 'Laptop')
     expect((await listTokens(socket)).map(t => t.id)).toEqual([
@@ -348,7 +361,8 @@ describe('API token broadcasts', () => {
     const ownerSocket = await login(owner)
     const ownerEmit = listen(ownerSocket, owner.id)
     const otherEmit = listen(await login(other), other.id)
-    const adminEmit = listen(await login(admin), admin.id)
+    const adminSocket = await login(admin)
+    const adminEmit = listen(adminSocket, admin.id)
 
     try {
       const created = await createToken(ownerSocket, 'Broadcast')
@@ -359,11 +373,64 @@ describe('API token broadcasts', () => {
         'api_tokens',
         expect.arrayContaining([created.token])
       )
+      assertResponse(await revoke(adminSocket, created.token.id))
+      await Promise.all(pendingApiTokenEmits.splice(0))
+      expect(ownerEmit).toHaveBeenLastCalledWith('api_tokens', [], 'Broadcast')
+      expect(adminEmit).toHaveBeenLastCalledWith(
+        'api_tokens',
+        await listTokens(adminSocket)
+      )
       expect(otherEmit).not.toHaveBeenCalled()
     } finally {
       apiTokenSockets.clear()
     }
   })
+
+  test.serial(
+    'refresh admin lists on deletion, restoration and merge',
+    async () => {
+      const admin = createUser('token-lifecycle-admin', 'admin')
+      const socket = await login(admin)
+      const owner = createUser('token-lifecycle-owner')
+      const withoutOwner = await listTokens(socket)
+      await createToken(await login(owner), 'Plugin')
+      const withOwner = await listTokens(socket)
+      const emit = listen(socket, admin.id)
+
+      async function expectRefresh(tokens: ApiToken[]) {
+        await Promise.all(pendingApiTokenEmits.splice(0))
+        expect(emit).toHaveBeenLastCalledWith('api_tokens', tokens)
+      }
+
+      try {
+        assertResponse(
+          await UserManager.onDeleteUser(socket, {
+            type: 'DeleteUserRequest',
+            id: owner.id,
+          })
+        )
+        await expectRefresh(withoutOwner)
+        assertResponse(
+          await AdminManager.onMutateRecycleBin(socket, {
+            table: 'users',
+            id: owner.id,
+            action: 'restore',
+          })
+        )
+        await expectRefresh(withOwner)
+        assertResponse(
+          await UserManager.onMergeUsers(socket, {
+            type: 'MergeUsersRequest',
+            source: admin.id,
+            target: owner.id,
+          })
+        )
+        await expectRefresh(withoutOwner)
+      } finally {
+        apiTokenSockets.clear()
+      }
+    }
+  )
 
   test.serial('re-project tokens when an admin is demoted', async () => {
     const demoted = createUser('token-demoted-admin', 'admin')

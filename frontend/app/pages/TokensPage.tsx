@@ -61,7 +61,6 @@ export default function TokensPage() {
     searchParams.get('scope') === 'all' ? 'all' : 'mine'
   )
   const [isCreateOpen, setIsCreateOpen] = useState(false)
-  const [isLimitOpen, setIsLimitOpen] = useState(false)
   const [revealedValue, setRevealedValue] = useState<string>()
 
   if (isLoading || (loggedInUser && apiTokens === undefined)) {
@@ -82,10 +81,7 @@ export default function TokensPage() {
     )
     .toSorted(byStatusAndAge)
 
-  const handleCreate = () => {
-    if (isAtTokenLimit(apiTokens, loggedInUser)) setIsLimitOpen(true)
-    else setIsCreateOpen(true)
-  }
+  const atLimit = isAtTokenLimit(apiTokens, loggedInUser)
 
   const rowProps = (token: ApiToken): ApiTokenRowProps => ({
     token,
@@ -156,22 +152,21 @@ export default function TokensPage() {
           variant='ghost'
           size='sm'
           className='w-fit text-muted-foreground'
-          onClick={handleCreate}>
+          onClick={() => setIsCreateOpen(true)}>
           <PlusIcon />
           {loc.no.apiTokens.create}
         </Button>
       </div>
 
       <CreateApiTokenDialog
-        open={isCreateOpen}
+        open={isCreateOpen && !atLimit}
         onOpenChange={setIsCreateOpen}
         onCreated={setRevealedValue}
       />
       <TokenLimitDialog
-        open={isLimitOpen}
-        onOpenChange={setIsLimitOpen}
+        open={isCreateOpen && atLimit}
+        onOpenChange={setIsCreateOpen}
         tokens={ownActive}
-        onRevoked={() => setIsCreateOpen(true)}
       />
       <TokenValueDialog
         value={revealedValue}

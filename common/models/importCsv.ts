@@ -4,7 +4,7 @@ import type { SuccessResponse } from './socket.io'
 
 export type CsvTable = Exclude<
   keyof typeof schema,
-  'trackRoutePoints' | 'apiTokens'
+  'trackRoutePoints' | 'apiTokens' | 'webhookCaptures' | 'webhookEvents'
 >
 
 export type ImportCsvRequest = {

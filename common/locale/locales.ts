@@ -132,8 +132,6 @@ const no = {
       error: (err: Error) => `Kunne ikke importere tabellen: ${err.message}`,
     },
     tables: {
-      webhookCaptures: 'Webhook-opptak',
-      webhookEvents: 'Webhook-hendelser',
       tournaments: 'Turneringer',
       tournamentStages: 'Turneringsbaner',
       tournamentGroups: 'Grupper',
@@ -178,12 +176,18 @@ const no = {
     expired: 'Utløpt',
     neverUsed: 'Aldri brukt',
     lastUsed: (ago: string) => `Brukt ${ago}`,
-    createdTitle: 'Nøkkelen er opprettet',
-    createdDescription:
-      'Kopier nøkkelen og lim den inn der den skal brukes. Ikke del den med noen, den gir full tilgang til kontoen din.',
-    limitTitle: (max: number) => `Du har ${max} av ${max} nøkler`,
-    limitDescription: 'Trekk tilbake en nøkkel for å lage en ny.',
+    valueTitle: 'Din API-nøkkel',
+    valueDescription: 'Kopier nøkkelen og lim den inn der den skal brukes.',
+    valueWarning:
+      'Ikke del nøkkelen. Den gir tilgang til kalenderen og lar andre sende inn resultater på dine vegne.',
+    limitTitle: (max: number) => `Maks ${max} aktive nøkler`,
+    limitDescription: (count: number) =>
+      count > 1
+        ? `Trekk tilbake ${count} nøkler for å lage en ny.`
+        : 'Trekk tilbake en nøkkel for å lage en ny.',
     calendarCreated: 'Kalendernøkkel opprettet',
+    revokedByAdmin: (name: string) =>
+      `En administrator har trukket tilbake API-nøkkelen «${name}».`,
     createRequest: {
       loading: 'Oppretter nøkkel...',
       success: 'Nøkkelen er opprettet',

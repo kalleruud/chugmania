@@ -1,10 +1,10 @@
 import { useConnection } from '@/contexts/ConnectionContext'
 import loc from '@common/locale/locales'
 import {
-  DEFAULT_API_TOKEN_DAYS,
+  defaultApiTokenExpiry,
   MAX_API_TOKEN_NAME_LENGTH,
 } from '@common/models/apiToken'
-import { formatDateWithYear } from '@common/utils/date'
+import { DEFAULT_ZONE, formatDateWithYear } from '@common/utils/date'
 import { ChevronDownIcon } from '@heroicons/react/24/solid'
 import { DateTime } from 'luxon'
 import { useState, type SubmitEvent } from 'react'
@@ -27,10 +27,6 @@ import { ToggleGroup, ToggleGroupItem } from '../ui/toggle-group'
 
 type ExpiryMode = 'date' | 'never'
 
-function defaultExpiry() {
-  return DateTime.now().plus({ days: DEFAULT_API_TOKEN_DAYS }).toJSDate()
-}
-
 export default function CreateApiTokenDialog({
   open,
   onOpenChange,
@@ -43,27 +39,31 @@ export default function CreateApiTokenDialog({
   const { socket } = useConnection()
   const [name, setName] = useState('')
   const [mode, setMode] = useState<ExpiryMode>('date')
-  const [date, setDate] = useState(defaultExpiry)
+  const [selectedDate, setSelectedDate] = useState<Date>()
   const [isPickerOpen, setIsPickerOpen] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const today = DateTime.now().setZone(DEFAULT_ZONE)
+  const date = selectedDate ?? defaultApiTokenExpiry(today.toJSDate())
 
   const reset = () => {
     setName('')
     setMode('date')
-    setDate(defaultExpiry())
+    setSelectedDate(undefined)
   }
 
   const handleSubmit = async (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault()
     setIsSubmitting(true)
+    const expiresAt = selectedDate
+      ? DateTime.fromJSDate(selectedDate, { zone: DEFAULT_ZONE })
+          .endOf('day')
+          .toMillis()
+      : undefined
     const request = socket
       .emitWithAck('create_api_token', {
         type: 'CreateApiTokenRequest',
         name,
-        expiresAt:
-          mode === 'never'
-            ? null
-            : DateTime.fromJSDate(date).endOf('day').toMillis(),
+        expiresAt: mode === 'never' ? null : expiresAt,
       })
       .then(r => {
         if (!r.success) throw new Error(r.message)
@@ -136,15 +136,21 @@ export default function CreateApiTokenDialog({
                     align='start'>
                     <Calendar
                       mode='single'
+                      timeZone={DEFAULT_ZONE}
                       required
                       showOutsideDays
                       showWeekNumber
                       weekStartsOn={1}
                       selected={date}
                       defaultMonth={date}
-                      disabled={{ before: new Date() }}
+                      disabled={{
+                        before: today
+                          .plus({ days: 1 })
+                          .startOf('day')
+                          .toJSDate(),
+                      }}
                       onSelect={selected => {
-                        setDate(selected)
+                        setSelectedDate(selected)
                         setIsPickerOpen(false)
                       }}
                     />

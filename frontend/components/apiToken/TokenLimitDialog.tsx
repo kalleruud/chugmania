@@ -2,6 +2,7 @@ import { useConnection } from '@/contexts/ConnectionContext'
 import loc from '@common/locale/locales'
 import { MAX_API_TOKENS, type ApiToken } from '@common/models/apiToken'
 import { useState } from 'react'
+import ConfirmationButton from '../ConfirmationButton'
 import { Button } from '../ui/button'
 import {
   Dialog,
@@ -24,26 +25,19 @@ export default function TokenLimitDialog({
   open,
   onOpenChange,
   tokens,
-  onRevoked,
 }: Readonly<{
   open: boolean
   onOpenChange: (open: boolean) => void
   tokens: ApiToken[]
-  onRevoked: () => void
 }>) {
   const { socket } = useConnection()
   const [isRevoking, setIsRevoking] = useState(false)
+  const requiredRevocations = tokens.length - MAX_API_TOKENS + 1
 
   const handleRevoke = async (id: string) => {
     setIsRevoking(true)
-    const revoked = await revokeApiToken(socket, id).then(
-      () => true,
-      () => false
-    )
+    await revokeApiToken(socket, id).catch(() => undefined)
     setIsRevoking(false)
-    if (!revoked) return
-    onOpenChange(false)
-    onRevoked()
   }
 
   return (
@@ -54,7 +48,7 @@ export default function TokenLimitDialog({
             {loc.no.apiTokens.limitTitle(MAX_API_TOKENS)}
           </DialogTitle>
           <DialogDescription>
-            {loc.no.apiTokens.limitDescription}
+            {loc.no.apiTokens.limitDescription(requiredRevocations)}
           </DialogDescription>
         </DialogHeader>
 
@@ -69,13 +63,13 @@ export default function TokenLimitDialog({
                 />
               </ItemContent>
               <ItemActions>
-                <Button
+                <ConfirmationButton
                   size='sm'
                   variant='destructive'
                   disabled={isRevoking}
                   onClick={() => handleRevoke(token.id)}>
                   {loc.no.apiTokens.revoke}
-                </Button>
+                </ConfirmationButton>
               </ItemActions>
             </Item>
           ))}
