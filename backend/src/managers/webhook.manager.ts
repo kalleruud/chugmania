@@ -195,7 +195,7 @@ export default class WebhookManager {
       match.deletedAt ||
       !TournamentSource.visibleMatches([match]).length
     )
-      throw new Error('Fant ikke kampen')
+      throw new Error(loc.no.error.messages.not_in_db(request.id))
     const received = match.webhookCapture
       ? WebhookManager.received(match.webhookCapture)
       : []
@@ -214,7 +214,7 @@ export default class WebhookManager {
       sectors < 1 ||
       laps * sectors > 1000
     )
-      throw new Error('Ugyldig baneoppsett')
+      throw new Error(loc.no.match.invalid_layout)
     const seats: BroadcastSeat[] = [
       match.user1ChugDurationMs,
       match.user2ChugDurationMs,
@@ -235,8 +235,10 @@ export default class WebhookManager {
         seat.chug ??= Math.max(0, event.durationMs)
         continue
       }
-      const { lapNumber, checkpointLapIndex } = event.checkpoint
-      let index = (lapNumber - 1) * sectors + checkpointLapIndex
+      const point = event.checkpoint as
+        Partial<typeof event.checkpoint> | undefined
+      const lap = point?.lapNumber ?? NaN
+      let index = (lap - 1) * sectors + (point?.checkpointLapIndex ?? NaN)
       if (event.type === 'finish') {
         if (event.durationMs <= 0) continue
         index = laps * sectors

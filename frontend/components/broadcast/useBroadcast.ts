@@ -1,6 +1,6 @@
 import { useConnection } from '@/contexts/ConnectionContext'
 import type { Match, MatchBroadcast } from '@common/models/match'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 export function useBroadcast(match: Match | undefined) {
   const { socket, isConnected } = useConnection()
@@ -11,15 +11,18 @@ export function useBroadcast(match: Match | undefined) {
   }>()
   const [error, setError] = useState(false)
   const [now, setNow] = useState(0)
+  const requested = useRef(0)
+  const applied = useRef(0)
   useEffect(() => {
     if (!match || !isConnected) return
-    let active = true
+    const request = ++requested.current
     const { id } = match
     const key = `${id}:${match.webhookCapture}`
     void socket
       .emitWithAck('get_match_broadcast', { type: 'MatchBroadcastRequest', id })
       .then(response => {
-        if (!active) return
+        if (request < applied.current) return
+        applied.current = request
         if (!response.success) {
           setError(true)
           return
@@ -39,11 +42,8 @@ export function useBroadcast(match: Match | undefined) {
         })
       })
       .catch(() => {
-        if (active) setError(true)
+        if (request >= applied.current) setError(true)
       })
-    return () => {
-      active = false
-    }
   }, [match, isConnected, socket])
   const current =
     match && snapshot?.key === `${match.id}:${match.webhookCapture}`
