@@ -191,7 +191,11 @@ export default class WebhookManager {
       Partial<typeof event.checkpoint> | undefined
     if (point?.lapNumber === undefined) return undefined
     if (point.checkpointLapIndex === undefined) return undefined
-    return { lap: point.lapNumber, index: point.checkpointLapIndex }
+    return {
+      lap: point.lapNumber,
+      index: point.checkpointLapIndex,
+      overall: point.checkpointIndex,
+    }
   }
 
   private static layout(
@@ -210,6 +214,9 @@ export default class WebhookManager {
       observedLaps = Math.max(observedLaps, point.lap)
       const sectors = event.type === 'finish' ? point.index : point.index + 1
       observedSectors = Math.max(observedSectors, sectors)
+      const perLapSeen = (point.overall ?? 0) / (point.lap - 1)
+      if (point.index === 0 && Number.isInteger(perLapSeen))
+        observedSectors = Math.max(observedSectors, perLapSeen)
     }
     const perLap = start?.map?.checkpointsPerLap ?? track?.checkpointsPerLap
     const declared = start?.map?.totalLaps
@@ -234,8 +241,12 @@ export default class WebhookManager {
     for (const event of events) {
       if (event.durationMs > cutoff) break
       elapsed = Math.max(elapsed, event.durationMs)
-      if (event.type === 'end') break
-      if (event.type === 'start' || event.type === 'respawn') continue
+      if (
+        event.type === 'end' ||
+        event.type === 'start' ||
+        event.type === 'respawn'
+      )
+        continue
       const seat = seats.at(event.player.playerIndex)
       if (!seat) continue
       if (event.type === 'first_throttle') {
