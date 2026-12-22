@@ -35,10 +35,8 @@ export function firstFinish(
   playerIndex: number
 ): PlayerCheckpointEvent | undefined {
   return events
-    .filter(
-      (event): event is PlayerCheckpointEvent =>
-        isTimedFinish(event) && event.player.playerIndex === playerIndex
-    )
+    .filter(isTimedFinish)
+    .filter(event => event.player.playerIndex === playerIndex)
     .sort((a, b) => a.sequence - b.sequence)
     .at(0)
 }

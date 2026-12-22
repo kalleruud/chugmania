@@ -428,9 +428,9 @@ export default class WebhookManager {
   ): void {
     const rows = WebhookPlanned.rows(capture)
     const { lap, match } = rows
-    const done = WebhookPlanned.hasPlayers(rows)
-      ? (event: Event) => event.type === 'end'
-      : isTimedFinish
+    const planned = WebhookPlanned.hasPlayers(rows)
+    const done = (event: Event) =>
+      planned ? event.type === 'end' : isTimedFinish(event)
     const status =
       (lap ?? match)?.status === 'draft' || events.some(done)
         ? 'draft'
