@@ -268,7 +268,12 @@ export default class WebhookManager {
     const received = match.webhookCapture
       ? WebhookManager.received(match.webhookCapture)
       : []
-    const events = received.map(({ event }) => event)
+    const events: Event[] = []
+    for (const { event } of received) {
+      const previous = events.at(-1)
+      if (previous && event.sequence !== previous.sequence + 1) break
+      events.push(event)
+    }
     const track = match.track
       ? TrackSource.getActiveById(match.track)
       : undefined

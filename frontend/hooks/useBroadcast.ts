@@ -20,16 +20,10 @@ export function useBroadcast(match: Match | undefined) {
     const { id } = match
     const key = `${id}:${match.webhookCapture}`
     let timer: ReturnType<typeof setTimeout> | undefined
-    const reply = socket.emitWithAck('get_match_broadcast', {
-      type: 'MatchBroadcastRequest',
-      id,
-    })
-    const timeout = new Promise<never>((_, reject) => {
-      timer = setTimeout(() => reject(new Error('timeout')), 10_000)
-    })
-    void Promise.race([reply, timeout])
+    socket.timeout(10_000)
+    void socket
+      .emitWithAck('get_match_broadcast', { type: 'MatchBroadcastRequest', id })
       .then(response => {
-        clearTimeout(timer)
         if (request < applied.current) return
         applied.current = request
         if (!response.success) {
