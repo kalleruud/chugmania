@@ -31,12 +31,7 @@ function RaceBar({
             const slower = value !== null && other !== null && value > other
             let color = improved ? 'var(--mint)' : 'var(--yellow)'
             if (value === best[i]) color = 'var(--violet)'
-            let label = `S${i + 1} · ${clock(value)}`
-            if (value !== null && other !== null) {
-              let sign = slower ? '+' : '−'
-              if (value === other) sign = ''
-              label += ` (${sign}${(Math.abs(value - other) / 1000).toFixed(3)} s)`
-            }
+            const label = `S${i + 1} · ${clock(value)}`
             return (
               <div
                 key={i}
@@ -53,7 +48,7 @@ function RaceBar({
                     }}
                   />
                 </div>
-                <span>{label}</span>
+                <span aria-hidden>{label}</span>
               </div>
             )
           })}
@@ -152,6 +147,7 @@ export default function BroadcastPage() {
     elapsed
   )
   const status = finished ? 'completed' : match.status
+  const label = match.status === 'draft' ? match.status : status
   const back = match.session ? '/sessions/' + match.session : '/'
   const exit = () => {
     if (document.fullscreenElement) void document.exitFullscreen()
@@ -163,7 +159,7 @@ export default function BroadcastPage() {
         <Link to={back} aria-label='Tilbake' onClick={exit}>
           <img src='/cm.svg' alt='Chugmania' />
         </Link>
-        <span>{error ? 'Frakoblet' : loc.no.common.status[status]}</span>
+        <span>{error ? 'Frakoblet' : loc.no.common.status[label]}</span>
       </header>
       <div className='stage'>
         <div className='spine'>
