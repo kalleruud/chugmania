@@ -226,8 +226,7 @@ export default class WebhookManager {
     }
     const declared = start?.map?.checkpointsPerLap
     const saved = track?.checkpointsPerLap
-    let sectors = Math.max(observedSectors, capturedSectors ?? 0)
-    if (saved != null && capturedSectors === undefined) sectors = saved + 1
+    let sectors = Math.max(observedSectors, capturedSectors ?? (saved ?? 0) + 1)
     if (declared != null) sectors = declared + 1
     const totalLaps = start?.map?.totalLaps
     let laps =
