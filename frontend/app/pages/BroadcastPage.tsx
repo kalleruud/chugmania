@@ -41,6 +41,7 @@ function RaceBar({
                 key={i}
                 className='split'
                 tabIndex={driven ? 0 : undefined}
+                role={driven ? 'img' : undefined}
                 aria-label={driven ? label : undefined}
                 style={{ flex: length }}>
                 <div>
@@ -184,10 +185,13 @@ export default function BroadcastPage() {
   return (
     <main className='broadcast' data-status={status}>
       <header>
-        <Link to={back} aria-label='Tilbake' onClick={exit}>
-          <img src='/cm.svg' alt='Chugmania' />
-        </Link>
-        <span>{error ? 'Frakoblet' : label}</span>
+        <img src='/cm.svg' alt='Chugmania' />
+        <span className='flex items-center justify-end gap-2'>
+          {status === 'in_progress' && !error && (
+            <i className='size-2 rounded-full bg-primary motion-safe:animate-pulse' />
+          )}
+          {error ? 'Frakoblet' : label}
+        </span>
       </header>
       <div className='stage'>
         <div className='spine'>
