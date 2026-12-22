@@ -302,7 +302,7 @@ export default class WebhookManager {
     let elapsed = WebhookManager.replay(events, seats, laps, sectors)
     let running = false
     const ended = received.some(({ event }) => event.type === 'end')
-    if (ended)
+    if (ended && !seats.some(s => s.finish))
       elapsed = Math.max(
         elapsed,
         ...received.map(({ event }) => event.durationMs)
