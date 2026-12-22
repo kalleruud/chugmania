@@ -43,9 +43,10 @@ export function race(
   const resulted =
     match.status === 'completed' &&
     (match.user1DurationMs !== null || match.user2DurationMs !== null)
-  const aborted =
+  const halted =
     data.ended && recorded < 0 && winner < 0 && !cancelled && !resulted
-  const stopped = aborted && !finished
+  const aborted = halted && !data.pending
+  const stopped = halted && !finished
   const clocked = running || stopped
   const best = lengths.map(() => Infinity)
   const lapTime = track?.authorMedalMs
