@@ -110,7 +110,7 @@ function Lane({
           {gap !== 0 && (
             <>
               {gap > 0 ? '+' : '−'}
-              {(Math.abs(gap) / 1000).toFixed(3)} s
+              {(Math.floor(Math.abs(gap)) / 1000).toFixed(3)} s
             </>
           )}
         </div>
@@ -150,7 +150,10 @@ export default function BroadcastPage() {
   useEffect(() => {
     const update = () => setFull(!!document.fullscreenElement)
     document.addEventListener('fullscreenchange', update)
-    return () => document.removeEventListener('fullscreenchange', update)
+    return () => {
+      document.removeEventListener('fullscreenchange', update)
+      if (document.fullscreenElement) void document.exitFullscreen()
+    }
   }, [])
   if (isLoadingData || (match && !data && !error))
     return (
@@ -178,9 +181,6 @@ export default function BroadcastPage() {
   const label = statusLabel(match.status, status, awarded)
   let back = match.session ? '/sessions/' + match.session : '/'
   if (isOrigin(location.state)) back = location.state.from
-  const exit = () => {
-    if (document.fullscreenElement) void document.exitFullscreen()
-  }
   const dense = data.sectors * data.laps > denseSegments || data.laps > 3
   return (
     <main className='broadcast' data-status={status}>
@@ -226,12 +226,14 @@ export default function BroadcastPage() {
           <button
             aria-label={full ? 'Lukk fullskjerm' : 'Fullskjerm'}
             onClick={() =>
-              full ? exit() : document.documentElement.requestFullscreen()
+              void (full
+                ? document.exitFullscreen()
+                : document.documentElement.requestFullscreen())
             }>
             {full ? <Minimize /> : <Maximize />}
           </button>
         )}
-        <Link to={back} onClick={exit} aria-label='Lukk'>
+        <Link to={back} aria-label='Lukk'>
           <X />
         </Link>
       </div>

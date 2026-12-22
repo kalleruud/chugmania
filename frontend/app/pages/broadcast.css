@@ -4,7 +4,7 @@
   --mint: var(--color-green-400);
   --violet: var(--color-purple-400);
   --scarlet: var(--color-primary);
-  --signal: #f3ed88;
+  --signal: var(--color-yellow-200);
   position: relative;
   background: var(--base);
   color: white;
@@ -374,6 +374,8 @@
     position: relative;
     width: 0.7vw;
     height: 3vw;
+  }
+  .raceBar .finishLine {
     background-size: 0.7vw 0.7vw;
   }
   .startMark {
@@ -516,6 +518,8 @@
     .raceBar .finishLine {
       height: 5vw;
       width: 1.2vw;
+    }
+    .raceBar .finishLine {
       background-size: 1.2vw 1.2vw;
     }
     .startMark {

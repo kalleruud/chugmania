@@ -47,10 +47,9 @@ export function race(
     const slot = side ? match.tournament?.slot2 : match.tournament?.slot1
     const name = user?.firstName ?? ''
     const surname = user ? (user.lastName ?? '') : slot || 'Ukjent'
-    const start = chug ?? 0
     const personal = lengths.map(() => Infinity)
     const last = checkpoints[side]
-    const latest = splits[last] ?? start
+    const latest = splits[last] ?? chug ?? 0
     const moving = last > 0 || chug !== null
     const laps = Array.from({ length: data.laps }, (_, lap) => {
       const offset = lap * data.sectors
@@ -97,7 +96,7 @@ export function race(
       chug: chug ?? (running && !last ? elapsed : null),
       last,
       latest,
-      start: chug,
+      throttle: chug,
       splits,
     }
   })
@@ -113,8 +112,8 @@ export function race(
 
 function interval(first: Position, second: Position, elapsed: number) {
   const passed = (racer: Position, at: number) =>
-    (at ? racer.splits[at] : racer.start) ?? undefined
-  const reached = second.last > 0 || second.start !== null
+    (at ? racer.splits[at] : racer.throttle) ?? undefined
+  const reached = second.last > 0 || second.throttle !== null
   const shared = reached ? passed(first, second.last) : undefined
   let gap = shared === undefined ? 0 : second.latest - shared
   const ahead = passed(first, reached ? second.last + 1 : 0)
@@ -125,14 +124,15 @@ function interval(first: Position, second: Position, elapsed: number) {
 type Position = {
   last: number
   latest: number
-  start: number | null
+  throttle: number | null
   splits: Partial<Record<number, number>>
 }
 
 function leading(left: Position, right: Position) {
   if (left.last !== right.last) return left.last > right.last ? 0 : 1
-  const started = left.start !== null
-  if (!left.last && started !== (right.start !== null)) return started ? 0 : 1
+  const started = left.throttle !== null
+  if (!left.last && started !== (right.throttle !== null))
+    return started ? 0 : 1
   if (left.latest !== right.latest) return left.latest < right.latest ? 0 : 1
   return undefined
 }

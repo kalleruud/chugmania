@@ -56,7 +56,7 @@ export function useBroadcast(match: Match | undefined) {
       ? snapshot
       : undefined
   useEffect(() => {
-    if (!current?.data.running || !isConnected) return
+    if (!current?.data.running || !isConnected || error) return
     let frame = 0
     const tick = () => {
       setNow(performance.now())
@@ -64,7 +64,7 @@ export function useBroadcast(match: Match | undefined) {
     }
     frame = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(frame)
-  }, [current, isConnected])
+  }, [current, isConnected, error])
   const elapsed = current
     ? current.data.elapsed +
       (current.data.running ? Math.max(0, now - current.received) : 0)
