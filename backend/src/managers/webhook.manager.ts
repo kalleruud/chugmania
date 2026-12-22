@@ -310,10 +310,12 @@ export default class WebhookManager {
     }
     const all = received.map(({ event }) => event)
     const end = all.find((event): event is EndEvent => event.type === 'end')
-    const pending = end?.endReason === 'completed' && !unbroken.includes(end)
+    const pending =
+      end?.endReason === 'completed' &&
+      !unbroken.includes(end) &&
+      !all.some(isTimedFinish)
     const live = match.status === 'in_progress' && !end
-    const settled = pending ? all.filter(event => event !== end) : all
-    const events = live ? unbroken : settled
+    const events = live || pending ? unbroken : all
     const track = match.track
       ? TrackSource.findById(match.track, true)
       : undefined
