@@ -82,18 +82,27 @@ export default function MatchList({
             <div className='flex flex-col rounded-sm bg-background-secondary'>
               {group.matches.map(match => {
                 const isNow = !!getNow('match', match.id)
-                const MatchComponent = isNow ? MatchCard : MatchRow
+                const props = {
+                  item: match,
+                  onClick: () => {
+                    if (!match.tournament?.readOnly) openMatch(match)
+                  },
+                  hideTrack: hideTrack || trackSeparators || (isNow && !!track),
+                }
+                if (isNow)
+                  return (
+                    <MatchCard
+                      key={match.id}
+                      className='rounded-none px-4 py-3'
+                      {...props}
+                    />
+                  )
                 return (
-                  <MatchComponent
+                  <MatchRow
                     key={match.id}
-                    item={match}
-                    className={isNow ? 'rounded-none px-4 py-3' : 'px-4 py-3'}
-                    onClick={() => {
-                      if (!match.tournament?.readOnly) openMatch(match)
-                    }}
-                    hideTrack={
-                      hideTrack || trackSeparators || (isNow && !!track)
-                    }
+                    className='px-4 py-3'
+                    stageHeading={managed}
+                    {...props}
                   />
                 )
               })}
