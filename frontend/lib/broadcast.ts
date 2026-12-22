@@ -80,7 +80,7 @@ export function race(
         }
         return { value, improved, fraction, length }
       })
-      return { ms, sectors }
+      return { ms, sectors, live: end == null }
     })
     const stored = side ? match.user2DurationMs : match.user1DurationMs
     let time: number | null = running ? elapsed : null
