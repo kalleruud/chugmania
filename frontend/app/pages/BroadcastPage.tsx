@@ -42,7 +42,7 @@ function RaceBar({
                 className='split'
                 tabIndex={driven ? 0 : undefined}
                 role={driven ? 'img' : undefined}
-                aria-label={driven ? label : undefined}
+                aria-label={driven ? `Runde ${lap + 1} ${label}` : undefined}
                 style={{ flex: length }}>
                 <div>
                   <div

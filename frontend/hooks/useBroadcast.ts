@@ -15,6 +15,7 @@ export function useBroadcast(match: Match | undefined) {
   const [retry, setRetry] = useState(0)
   const requested = useRef(0)
   const applied = useRef(0)
+  const failures = useRef(0)
   useEffect(() => {
     if (!match || !isConnected) return
     const request = ++requested.current
@@ -23,7 +24,8 @@ export function useBroadcast(match: Match | undefined) {
     let timer: ReturnType<typeof setTimeout> | undefined
     const fail = () => {
       setError(true)
-      timer = setTimeout(() => setRetry(count => count + 1), 2000)
+      const delay = Math.min(30_000, 2000 * 2 ** failures.current++)
+      timer = setTimeout(() => setRetry(count => count + 1), delay)
     }
     socket.timeout(10_000)
     void socket
@@ -36,6 +38,7 @@ export function useBroadcast(match: Match | undefined) {
           return
         }
         setError(false)
+        failures.current = 0
         const received = performance.now()
         const connection = socket.id
         setSnapshot(previous => {
