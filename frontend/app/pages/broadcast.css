@@ -590,6 +590,8 @@
 :fullscreen .broadcast .controls {
   position: absolute;
 }
-:fullscreen .broadcast .controls:not(:hover, :has(:focus-visible)) {
-  opacity: 0;
+@media (hover: hover) {
+  :fullscreen .broadcast .controls:not(:hover, :has(:focus-visible)) {
+    opacity: 0;
+  }
 }
