@@ -145,7 +145,7 @@ export default function BroadcastPage() {
   const location = useLocation()
   const { matches, users, tracks, isLoadingData } = useData()
   const match = matches?.find(item => item.id === id)
-  const { data, elapsed, error } = useBroadcast(match)
+  const { data, elapsed, error, offline } = useBroadcast(match)
   const [full, setFull] = useState(!!document.fullscreenElement)
   useEffect(() => {
     const update = () => setFull(!!document.fullscreenElement)
@@ -179,6 +179,8 @@ export default function BroadcastPage() {
   const status = finished ? 'completed' : match.status
   const awarded = !!match.tournament?.awarded && !raced
   const label = statusLabel(match.status, status, awarded)
+  let state = label
+  if (error) state = offline ? 'Frakoblet' : 'Henter på nytt'
   let back = match.session ? '/sessions/' + match.session : '/'
   if (isOrigin(location.state)) back = location.state.from
   const dense = data.sectors * data.laps > denseSegments || data.laps > 3
@@ -190,7 +192,7 @@ export default function BroadcastPage() {
           {status === 'in_progress' && !error && (
             <i className='size-2 rounded-full bg-primary motion-safe:animate-pulse' />
           )}
-          {error ? 'Frakoblet' : label}
+          {state}
         </span>
       </header>
       <div className='stage'>
@@ -217,7 +219,7 @@ export default function BroadcastPage() {
         ))}
       </div>
       <div className='legend'>
-        <span>Fullført</span>
+        <span>Sektortid</span>
         <span>Personlig beste</span>
         <span>Beste sektor</span>
       </div>

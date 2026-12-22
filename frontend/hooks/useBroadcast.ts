@@ -8,6 +8,7 @@ export function useBroadcast(match: Match | undefined) {
     key: string
     data: MatchBroadcast
     received: number
+    connection: string | undefined
   }>()
   const [error, setError] = useState(false)
   const [now, setNow] = useState(0)
@@ -20,6 +21,10 @@ export function useBroadcast(match: Match | undefined) {
     const { id } = match
     const key = `${id}:${match.webhookCapture}`
     let timer: ReturnType<typeof setTimeout> | undefined
+    const fail = () => {
+      setError(true)
+      timer = setTimeout(() => setRetry(count => count + 1), 2000)
+    }
     socket.timeout(10_000)
     void socket
       .emitWithAck('get_match_broadcast', { type: 'MatchBroadcastRequest', id })
@@ -27,27 +32,32 @@ export function useBroadcast(match: Match | undefined) {
         if (request < applied.current) return
         applied.current = request
         if (!response.success) {
-          setError(true)
+          fail()
           return
         }
         setError(false)
         const received = performance.now()
+        const connection = socket.id
         setSnapshot(previous => {
           if (
             previous?.key !== key ||
             !previous.data.running ||
             !response.running
           )
-            return { key, data: response, received }
+            return { key, data: response, received, connection }
           const shown = previous.data.elapsed + received - previous.received
           const elapsed = Math.max(response.elapsed, shown)
-          return { key, data: { ...response, elapsed }, received }
+          return {
+            key,
+            data: { ...response, elapsed },
+            received,
+            connection,
+          }
         })
       })
       .catch(() => {
         if (request < requested.current) return
-        setError(true)
-        timer = setTimeout(() => setRetry(count => count + 1), 2000)
+        fail()
       })
     return () => clearTimeout(timer)
   }, [match, isConnected, socket, retry])
@@ -56,7 +66,8 @@ export function useBroadcast(match: Match | undefined) {
       ? snapshot
       : undefined
   useEffect(() => {
-    if (!current?.data.running || !isConnected || error) return
+    const fresh = current?.connection === socket.id
+    if (!current?.data.running || !isConnected || error || !fresh) return
     let frame = 0
     const tick = () => {
       setNow(performance.now())
@@ -64,10 +75,15 @@ export function useBroadcast(match: Match | undefined) {
     }
     frame = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(frame)
-  }, [current, isConnected, error])
+  }, [current, isConnected, error, socket])
   const elapsed = current
     ? current.data.elapsed +
       (current.data.running ? Math.max(0, now - current.received) : 0)
     : 0
-  return { data: current?.data, elapsed, error: error || !isConnected }
+  return {
+    data: current?.data,
+    elapsed,
+    error: error || !isConnected,
+    offline: !isConnected,
+  }
 }

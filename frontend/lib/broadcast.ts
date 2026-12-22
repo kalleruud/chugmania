@@ -110,6 +110,13 @@ export function race(
   return { racers, best, leader, finished, raced: recorded >= 0 }
 }
 
+type Position = {
+  last: number
+  latest: number
+  throttle: number | null
+  splits: Partial<Record<number, number>>
+}
+
 function interval(first: Position, second: Position, elapsed: number) {
   const passed = (racer: Position, at: number) =>
     (at ? racer.splits[at] : racer.throttle) ?? undefined
@@ -119,13 +126,6 @@ function interval(first: Position, second: Position, elapsed: number) {
   const ahead = passed(first, reached ? second.last + 1 : 0)
   if (ahead !== undefined) gap = Math.max(gap, elapsed - ahead)
   return gap
-}
-
-type Position = {
-  last: number
-  latest: number
-  throttle: number | null
-  splits: Partial<Record<number, number>>
 }
 
 function leading(left: Position, right: Position) {

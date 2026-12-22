@@ -3,8 +3,6 @@
   --yellow: var(--color-yellow-400);
   --mint: var(--color-green-400);
   --violet: var(--color-purple-400);
-  --scarlet: var(--color-primary);
-  --signal: var(--color-yellow-200);
   position: relative;
   background: var(--base);
   color: white;
@@ -59,7 +57,6 @@
   }
   & header {
     justify-content: space-between;
-    font: 700 clamp(15px, 1.7vw, 32px) Formula1;
     position: absolute;
     inset: 0 0 auto;
     z-index: 1;
@@ -183,9 +180,9 @@
     inset: 0 0 50%;
     background: linear-gradient(
       90deg,
-      var(--scarlet) 47%,
+      var(--color-primary) 47%,
       #101018 47% 53%,
-      var(--scarlet) 53%
+      var(--color-primary) 53%
     );
     clip-path: polygon(0 0, 100% 0, 100% 100%, 0 calc(100% - 3.5vw));
   }
@@ -193,7 +190,7 @@
     max-height: 42%;
     overflow: hidden;
     text-overflow: ellipsis;
-    color: var(--signal);
+    color: var(--color-yellow-200);
     font: 700 min(1.2vw, 1.9vh) Formula1;
     writing-mode: vertical-rl;
     transform: rotate(180deg);
@@ -300,7 +297,6 @@
     font-size: 6vw;
   }
   .gap {
-    color: #fff;
     font: 400 1.35vw Formula1;
     min-height: 1.2em;
   }
