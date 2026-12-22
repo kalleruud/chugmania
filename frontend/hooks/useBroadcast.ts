@@ -23,8 +23,9 @@ export function useBroadcast(match: Match | undefined) {
     let timer: ReturnType<typeof setTimeout> | undefined
     let disposed = false
     const fail = () => {
-      if (disposed || request !== requested.current) return
+      if (request < applied.current) return
       setError(true)
+      if (disposed || request !== requested.current) return
       const delay = Math.min(30_000, 2000 * 2 ** failures.current++)
       timer = setTimeout(() => setRetry(count => count + 1), delay)
     }
@@ -61,11 +62,7 @@ export function useBroadcast(match: Match | undefined) {
           }
         })
       })
-      .catch(() => {
-        if (request < applied.current) return
-        if (request < requested.current) setError(true)
-        else fail()
-      })
+      .catch(fail)
     return () => {
       disposed = true
       clearTimeout(timer)
