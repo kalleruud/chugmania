@@ -150,7 +150,11 @@ export default function BroadcastPage() {
     elapsed
   )
   const status = finished ? 'completed' : match.status
-  const label = match.status === 'draft' ? match.status : status
+  const raced = data.seats.some(seat => seat.finish !== null)
+  const awarded = !!match.tournament?.awarded && !raced
+  let label = loc.no.common.status[status]
+  if (match.status === 'draft') label = loc.no.common.status.draft
+  if (awarded) label = loc.no.tournament.awarded
   const back = match.session ? '/sessions/' + match.session : '/'
   const exit = () => {
     if (document.fullscreenElement) void document.exitFullscreen()
@@ -162,7 +166,7 @@ export default function BroadcastPage() {
         <Link to={back} aria-label='Tilbake' onClick={exit}>
           <img src='/cm.svg' alt='Chugmania' />
         </Link>
-        <span>{error ? 'Frakoblet' : loc.no.common.status[label]}</span>
+        <span>{error ? 'Frakoblet' : label}</span>
       </header>
       <div className='stage'>
         <div className='spine'>
@@ -173,7 +177,7 @@ export default function BroadcastPage() {
             key={racer.side}
             racer={racer}
             leader={leader}
-            finished={finished}
+            finished={finished && !awarded}
           />
         ))}
       </div>

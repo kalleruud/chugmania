@@ -85,7 +85,7 @@ export function race(
     })
     const stored = side ? match.user2DurationMs : match.user1DurationMs
     let time: number | null = running ? elapsed : null
-    if (winner === side) time = stored ?? finish ?? match.duration
+    if (winner === side) time = finish ?? stored ?? match.duration
     if (match.status === 'planned') time = 0
     return {
       name,

@@ -627,6 +627,8 @@ const no = {
       },
     },
     swapSeats: 'Bytt plass',
+    broadcast: 'Åpne kampsending',
+    invalid_layout: 'Banen har et ugyldig oppsett.',
     error: {
       planned_winner:
         'Du kan ikke sette en vinner på en match før den er ferdig.',

@@ -550,7 +550,7 @@
     .split span {
       font-size: 3vw;
     }
-    .raceBar .raceLap:nth-child(3) .split:nth-child(-n + 3) span {
+    .startMark + .raceLap .split:nth-child(-n + 3) span {
       left: 0;
       transform: none;
     }
