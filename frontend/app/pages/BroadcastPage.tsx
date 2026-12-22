@@ -181,7 +181,11 @@ export default function BroadcastPage() {
   if (isOrigin(location.state)) back = location.state.from
   const close = (event: MouseEvent) => {
     const modified =
-      event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0
+      event.metaKey ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.button !== 0
     if (modified || !isOrigin(location.state)) return
     event.preventDefault()
     void navigate(-1)
