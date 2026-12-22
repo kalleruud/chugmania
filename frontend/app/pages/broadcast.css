@@ -3,6 +3,8 @@
   --yellow: var(--color-yellow-400);
   --mint: var(--color-green-400);
   --violet: var(--color-purple-400);
+  --signature-max: min(12vh, 7.4vw);
+  --driver-max: 5.6vw;
   position: relative;
   padding-bottom: env(safe-area-inset-bottom);
   background: var(--base);
@@ -213,14 +215,16 @@
     inset: 0 env(safe-area-inset-right) 0 auto;
   }
   .signature {
-    line-height: calc(0.7 * min(12vh, 7.4vw));
+    line-height: 0.7;
     position: relative;
     z-index: 1;
-    margin-bottom: calc(-0.18 * min(12vh, 7.4vw));
+    margin-bottom: -0.18em;
+    padding-top: calc(0.52 * (var(--signature-max) - 1em));
   }
   .driver {
     font-weight: 900;
-    line-height: calc(1.1 * 5.6vw);
+    line-height: 1.1;
+    padding-bottom: calc(1.1 * (var(--driver-max) - 1em));
     letter-spacing: 0;
   }
   .signature,
