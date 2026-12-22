@@ -253,7 +253,7 @@ export default class WebhookManager {
     socket: TypedSocket,
     request: EventReq<'get_match_broadcast'>
   ): Promise<EventRes<'get_match_broadcast'>> {
-    await AuthManager.checkAuth(socket)
+    await AuthManager.checkAuth(socket, undefined, true)
     if (!isMatchBroadcastRequest(request))
       throw new Error(
         loc.no.error.messages.invalid_request('MatchBroadcastRequest')
