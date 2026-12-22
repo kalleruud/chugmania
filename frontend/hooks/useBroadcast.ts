@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 export function useBroadcast(match: Match | undefined) {
   const { socket, isConnected } = useConnection()
   const [snapshot, setSnapshot] = useState<{
-    key: string
+    id: string
     data: MatchBroadcast
     received: number
     connection: string | undefined
@@ -41,19 +41,20 @@ export function useBroadcast(match: Match | undefined) {
         setError(false)
         failures.current = 0
         const received = performance.now()
-        const key = `${id}:${response.capture}`
         const connection = socket.id
         setSnapshot(previous => {
           if (
-            previous?.key !== key ||
+            previous?.id !== id ||
+            previous.data.match.webhookCapture !==
+              response.match.webhookCapture ||
             !previous.data.running ||
             !response.running
           )
-            return { key, data: response, received, connection }
+            return { id, data: response, received, connection }
           const shown = previous.data.elapsed + received - previous.received
           const elapsed = Math.max(response.elapsed, shown)
           return {
-            key,
+            id,
             data: { ...response, elapsed },
             received,
             connection,
@@ -69,8 +70,7 @@ export function useBroadcast(match: Match | undefined) {
       clearTimeout(timer)
     }
   }, [match, isConnected, socket, retry])
-  const current =
-    match && snapshot?.key.startsWith(`${match.id}:`) ? snapshot : undefined
+  const current = match && snapshot?.id === match.id ? snapshot : undefined
   const stale = !!current && current.connection !== socket.id
   useEffect(() => {
     if (!current?.data.running || !isConnected || error || stale) return
