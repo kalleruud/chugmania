@@ -13,8 +13,8 @@
   font-variant-numeric: tabular-nums;
   .controls {
     position: absolute;
-    bottom: 1vh;
-    right: 1vw;
+    bottom: calc(1vh + env(safe-area-inset-bottom));
+    right: calc(1vw + env(safe-area-inset-right));
     gap: 0.5vw;
   }
   .controls :is(button, a) {
@@ -60,7 +60,8 @@
     position: absolute;
     inset: 0 0 auto;
     z-index: 1;
-    padding: 3vh 6vw;
+    padding: max(3vh, env(safe-area-inset-top))
+      max(6vw, env(safe-area-inset-right)) 0 max(6vw, env(safe-area-inset-left));
     border: none;
     pointer-events: none;
   }
@@ -125,7 +126,7 @@
     gap: 2em;
     color: var(--color-gray-300);
     font-size: clamp(12px, 1.1vw, 22px);
-    padding: 1vh 0 1.5vh;
+    padding: 1vh 0 calc(1.5vh + env(safe-area-inset-bottom));
   }
   .legend span:before {
     display: inline-block;
@@ -203,7 +204,7 @@
   }
   .seat {
     position: absolute;
-    inset: 0 auto 0 0;
+    inset: 0 auto 0 env(safe-area-inset-left);
     width: 3.75vw;
     display: flex;
     align-items: center;
@@ -219,7 +220,7 @@
     white-space: nowrap;
   }
   .right .seat {
-    inset: 0 0 0 auto;
+    inset: 0 env(safe-area-inset-right) 0 auto;
   }
   .signature {
     line-height: 0.7;
@@ -437,7 +438,9 @@
       max-width: 60vw;
     }
     & header {
-      padding: 2vh 4vw;
+      padding: max(2vh, env(safe-area-inset-top))
+        max(4vw, env(safe-area-inset-right)) 0
+        max(4vw, env(safe-area-inset-left));
     }
     .lane {
       padding: 6vh 3.5vw 0;

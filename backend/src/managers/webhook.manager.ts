@@ -202,19 +202,20 @@ export default class WebhookManager {
     const start = events.find(e => e.type === 'start')
     let observedSectors = 1
     let observedLaps = 1
+    let finishLap: number | undefined
     for (const event of events) {
       const point = WebhookManager.checkpoint(event)
       if (!point) continue
+      if (event.type === 'finish') finishLap ??= point.lap
       observedLaps = Math.max(observedLaps, point.lap)
       const sectors = event.type === 'finish' ? point.index : point.index + 1
       observedSectors = Math.max(observedSectors, sectors)
     }
     const perLap = start?.map?.checkpointsPerLap ?? track?.checkpointsPerLap
-    const laps =
-      start?.map?.isLaps === false
-        ? (start.map.totalLaps ?? 1)
-        : (start?.map?.totalLaps ??
-          Math.max(track?.totalLaps ?? 1, observedLaps))
+    const declared = start?.map?.totalLaps
+    let laps =
+      declared ?? finishLap ?? Math.max(track?.totalLaps ?? 1, observedLaps)
+    if (start?.map?.isLaps === false) laps = declared ?? 1
     return {
       laps,
       sectors:
