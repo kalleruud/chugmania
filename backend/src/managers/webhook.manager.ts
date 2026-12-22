@@ -10,6 +10,7 @@ import {
 } from '@common/models/minimap'
 import type { EventReq, EventRes } from '@common/models/socket.io'
 import type { CreateTrack, Game, TrackRow } from '@common/models/track'
+import { isUnplayed } from '@common/utils/activeEntry'
 import { isRecord } from '@common/utils/utils'
 import { DateTime } from 'luxon'
 import type { TrackLevel } from '../../database/schema'
@@ -311,8 +312,7 @@ export default class WebhookManager {
     const all = received.map(({ event }) => event)
     const end = all.find((event): event is EndEvent => event.type === 'end')
     const pending =
-      match.status !== 'completed' &&
-      match.status !== 'cancelled' &&
+      isUnplayed(match) &&
       end?.endReason === 'completed' &&
       !unbroken.includes(end) &&
       !all.some(isTimedFinish)
