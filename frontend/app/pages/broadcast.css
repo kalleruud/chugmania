@@ -542,6 +542,7 @@
     }
     .legend {
       gap: 1em;
+      padding-top: 3vh;
     }
   }
 }
