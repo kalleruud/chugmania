@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
 import { useData } from '@/contexts/DataContext'
 import { useBroadcast } from '@/hooks/useBroadcast'
@@ -175,13 +176,8 @@ export default function BroadcastPage() {
       </main>
     )
   const track = tracks.find(t => t.id === match.track)
-  const { racers, best, leader, finished, running, aborted, raced } = race(
-    match,
-    data,
-    track,
-    users,
-    elapsed
-  )
+  const { racers, best, leader, finished, running, stopped, aborted, raced } =
+    race(match, data, track, users, elapsed)
   const status = finished ? 'completed' : match.status
   const awarded = !!match.tournament?.awarded && !raced
   const label = statusLabel(match.status, status, awarded)
@@ -192,7 +188,7 @@ export default function BroadcastPage() {
   if (isOrigin(location.state)) back = location.state.from
   const dense = data.sectors * data.laps > denseSegments || data.laps > 3
   return (
-    <main className='broadcast' data-status={status}>
+    <main className='broadcast' data-status={stopped ? 'stopped' : status}>
       <header>
         <img src='/cm.svg' alt='Chugmania' />
         <span className='flex items-center justify-end gap-2'>
@@ -232,7 +228,9 @@ export default function BroadcastPage() {
       </div>
       <div className='controls'>
         {document.fullscreenEnabled && (
-          <button
+          <Button
+            variant='ghost'
+            size='icon-sm'
             aria-label={full ? 'Lukk fullskjerm' : 'Fullskjerm'}
             onClick={() =>
               void (full
@@ -240,11 +238,13 @@ export default function BroadcastPage() {
                 : document.documentElement.requestFullscreen())
             }>
             {full ? <Minimize /> : <Maximize />}
-          </button>
+          </Button>
         )}
-        <Link to={back} replace aria-label='Lukk'>
-          <X />
-        </Link>
+        <Button asChild variant='ghost' size='icon-sm'>
+          <Link to={back} replace aria-label='Lukk'>
+            <X />
+          </Link>
+        </Button>
       </div>
     </main>
   )
