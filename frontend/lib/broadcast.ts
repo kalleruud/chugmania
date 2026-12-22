@@ -88,6 +88,7 @@ export function race(
     const stored = side ? match.user2DurationMs : match.user1DurationMs
     let time: number | null = clocked ? elapsed : null
     if (winner === side) time = finish ?? stored ?? match.duration
+    else if (winner < 0 && finish !== null) time = finish
     if (match.status === 'planned') time = 0
     return {
       name,
@@ -104,8 +105,8 @@ export function race(
     }
   })
   let leader = winner
-  if (running) leader = leading(racers[0], racers[1]) ?? winner
-  if (running && leader >= 0) {
+  if (clocked) leader = leading(racers[0], racers[1]) ?? winner
+  if (clocked && leader >= 0) {
     const behind = interval(racers[leader], racers[1 - leader], elapsed)
     racers[leader].gap = -behind
     racers[1 - leader].gap = behind
@@ -116,7 +117,7 @@ export function race(
     leader,
     finished,
     running,
-    stopped,
+    aborted: data.ended && recorded < 0 && winner < 0,
     raced: recorded >= 0,
   }
 }
