@@ -428,10 +428,11 @@ export default class WebhookManager {
   ): void {
     const rows = WebhookPlanned.rows(capture)
     const { lap, match } = rows
-    const doneOn = WebhookPlanned.hasPlayers(rows) ? 'end' : 'finish'
+    const done = WebhookPlanned.hasPlayers(rows)
+      ? (event: Event) => event.type === 'end'
+      : isTimedFinish
     const status =
-      (lap ?? match)?.status === 'draft' ||
-      events.some(event => event.type === doneOn)
+      (lap ?? match)?.status === 'draft' || events.some(done)
         ? 'draft'
         : 'in_progress'
     const times = this.rowTimes(capture, rows).map((current, i) => {
