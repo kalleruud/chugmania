@@ -1,4 +1,5 @@
 import { sectorLengths } from '@/lib/minimap'
+import loc from '@common/locale/locales'
 import type { Match, MatchBroadcast } from '@common/models/match'
 import type { Track } from '@common/models/track'
 import type { UserInfo } from '@common/models/user'
@@ -29,11 +30,8 @@ export function race(
   const total = lengths.reduce((a, b) => a + b, 0)
   const players = [match.user1, match.user2]
   const cancelled = match.status === 'cancelled'
-  const seats = cancelled
-    ? data.seats.map(seat => ({ ...seat, finish: null }))
-    : data.seats
-  const recorded = seats.findIndex(s => s.finish !== null)
-  const [left, right] = seats
+  const recorded = data.seats.findIndex(s => s.finish !== null)
+  const [left, right] = data.seats
   const tied = left.finish !== null && left.finish === right.finish
   let winner = recorded
   if (tied) winner = -1
@@ -49,13 +47,17 @@ export function race(
   const lapTime = track?.authorMedalMs
     ? track.authorMedalMs / data.laps
     : data.sectors * fallbackSectorMs
-  const checkpoints = seats.map(s => Number(Object.keys(s.splits).at(-1) ?? 0))
-  const racers = seats.map(({ chug, splits, finish }, side) => {
+  const checkpoints = data.seats.map(s =>
+    Number(Object.keys(s.splits).at(-1) ?? 0)
+  )
+  const racers = data.seats.map(({ chug, splits, finish }, side) => {
     const id = players[side]
     const user = users.find(u => u.id === id)
     const slot = side ? match.tournament?.slot2 : match.tournament?.slot1
     const name = user?.firstName ?? ''
-    const surname = user ? (user.lastName ?? '') : slot || 'Ukjent'
+    const surname = user
+      ? (user.lastName ?? '')
+      : slot || loc.no.match.unknownUser
     const personal = lengths.map(() => Infinity)
     const last = checkpoints[side]
     const latest = splits[last] ?? chug ?? 0

@@ -297,6 +297,7 @@ export default class WebhookManager {
     for (const { event } of received) {
       const previous = events.at(-1)
       if (live && previous && event.sequence !== previous.sequence + 1) break
+      if (match.status === 'cancelled' && event.type === 'finish') continue
       events.push(event)
     }
     const track = match.track
