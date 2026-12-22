@@ -347,7 +347,7 @@
     min-width: 0;
     container-type: inline-size;
   }
-  @container (width < 8vw) {
+  @container (width < calc(6 * min(1.4vw, 1.9vh))) {
     .finishLine b:not(.current) {
       display: none;
     }
@@ -550,7 +550,7 @@
     .raceBars.dense b {
       font-size: 2.6vw;
     }
-    @container (width < 15vw) {
+    @container (width < calc(6 * 2.6vw)) {
       .finishLine b:not(.current) {
         display: none;
       }
