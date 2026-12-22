@@ -370,7 +370,7 @@
   .finishLine {
     background-image: repeating-conic-gradient(white 0 25%, var(--base) 0 50%);
   }
-  .raceBar .finishLine b:not([data-empty]) {
+  .raceBar .finishLine b:not(.empty) {
     color: var(--yellow);
   }
   .raceBar b {
