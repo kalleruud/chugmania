@@ -22,7 +22,12 @@ import WebhookSource, {
   type WebhookCapture,
 } from '../../database/sources/webhook.source'
 import { isWebhookEvent } from '../models/webhook'
-import type { Event, Map, StartEvent } from '../models/webhook.generated'
+import type {
+  EndEvent,
+  Event,
+  Map,
+  StartEvent,
+} from '../models/webhook.generated'
 import { broadcast, type TypedSocket } from '../server'
 import AchievementManager from './achievement.manager'
 import AuthManager from './auth.manager'
@@ -304,14 +309,11 @@ export default class WebhookManager {
       unbroken.push(event)
     }
     const all = received.map(({ event }) => event)
-    const end = all.find(event => event.type === 'end')
-    const ended = !!end
-    const pending =
-      end?.type === 'end' &&
-      end.endReason === 'completed' &&
-      !unbroken.includes(end)
-    const live = match.status === 'in_progress' && !ended
-    const events = live ? unbroken : all
+    const end = all.find((event): event is EndEvent => event.type === 'end')
+    const pending = end?.endReason === 'completed' && !unbroken.includes(end)
+    const live = match.status === 'in_progress' && !end
+    const settled = pending ? all.filter(event => event !== end) : all
+    const events = live ? unbroken : settled
     const track = match.track
       ? TrackSource.findById(match.track, true)
       : undefined
@@ -338,9 +340,9 @@ export default class WebhookManager {
         : events
     let elapsed = WebhookManager.replay(replayed, seats, laps, sectors)
     let running = false
-    if (ended && !seats.some(s => s.finish))
-      elapsed = received.reduce(
-        (latest, { event }) => Math.max(latest, event.durationMs),
+    if (end && !seats.some(s => s.finish))
+      elapsed = events.reduce(
+        (latest, event) => Math.max(latest, event.durationMs),
         elapsed
       )
     if (live && events.length && !seats.some(s => s.finish)) {
@@ -357,7 +359,7 @@ export default class WebhookManager {
       match,
       elapsed,
       running,
-      ended,
+      ended: !!end,
       pending,
       laps,
       sectors,
