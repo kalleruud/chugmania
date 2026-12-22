@@ -62,8 +62,9 @@ export function useBroadcast(match: Match | undefined) {
         })
       })
       .catch(() => {
-        if (request < requested.current) return
-        fail()
+        if (request < applied.current) return
+        if (request < requested.current) setError(true)
+        else fail()
       })
     return () => {
       disposed = true
