@@ -1,4 +1,4 @@
-import { useData } from '@/contexts/DataContext'
+import { useBroadcastable } from '@/hooks/useBroadcastable'
 import loc from '@common/locale/locales'
 import type { Match } from '@common/models/match'
 import { Tv } from 'lucide-react'
@@ -6,9 +6,9 @@ import { Link, useLocation } from 'react-router'
 import { Button } from '../ui/button'
 
 export default function BroadcastLink({ match }: { match: Match }) {
-  const { matches } = useData()
+  const broadcastable = useBroadcastable(match)
   const { pathname, search } = useLocation()
-  if (!matches?.some(item => item.id === match.id)) return null
+  if (!broadcastable) return null
   return (
     <Button
       asChild
