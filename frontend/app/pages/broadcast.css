@@ -354,7 +354,7 @@
   .finishLine {
     background-image: repeating-conic-gradient(white 0 25%, var(--base) 0 50%);
   }
-  .raceBar .finishLine b:not(.empty) {
+  .raceBar .finishLine b:not(.empty, .live) {
     color: var(--yellow);
   }
   .raceBar b {
@@ -545,7 +545,9 @@
     }
   }
 }
+:fullscreen .broadcast .controls {
+  position: absolute;
+}
 :fullscreen .broadcast .controls:not(:hover, :focus-within) {
   opacity: 0;
-  position: absolute;
 }
