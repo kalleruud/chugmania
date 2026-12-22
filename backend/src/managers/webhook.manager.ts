@@ -297,7 +297,6 @@ export default class WebhookManager {
     for (const { event } of received) {
       const previous = events.at(-1)
       if (live && previous && event.sequence !== previous.sequence + 1) break
-      if (match.status === 'cancelled' && event.type === 'finish') continue
       events.push(event)
     }
     const track = match.track
@@ -320,7 +319,11 @@ export default class WebhookManager {
       finish: null,
       splits: {},
     }))
-    let elapsed = WebhookManager.replay(events, seats, laps, sectors)
+    const replayed =
+      match.status === 'cancelled'
+        ? events.filter(event => event.type !== 'finish')
+        : events
+    let elapsed = WebhookManager.replay(replayed, seats, laps, sectors)
     let running = false
     if (ended && !seats.some(s => s.finish))
       elapsed = received.reduce(
