@@ -311,6 +311,8 @@ export default class WebhookManager {
     const all = received.map(({ event }) => event)
     const end = all.find((event): event is EndEvent => event.type === 'end')
     const pending =
+      match.status !== 'completed' &&
+      match.status !== 'cancelled' &&
       end?.endReason === 'completed' &&
       !unbroken.includes(end) &&
       !all.some(isTimedFinish)
