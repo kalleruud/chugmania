@@ -102,6 +102,7 @@ export type MatchBroadcast = {
   elapsed: number
   running: boolean
   ended: boolean
+  pending: boolean
   laps: number
   sectors: number
   seats: BroadcastSeat[]
