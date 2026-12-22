@@ -155,8 +155,10 @@ export default function BroadcastPage() {
   const { id } = useParams()
   const location = useLocation()
   const { matches, users, tracks, isLoadingData } = useData()
-  const match = matches?.find(item => item.id === id)
-  const { data, elapsed, error, offline } = useBroadcast(match)
+  const found = matches?.find(item => item.id === id)
+  const { data, elapsed, error, offline, pending } = useBroadcast(found)
+  const match: Match | undefined =
+    found && pending ? { ...found, status: 'planned' } : found
   const [full, setFull] = useState(!!document.fullscreenElement)
   useEffect(() => {
     const update = () => setFull(!!document.fullscreenElement)

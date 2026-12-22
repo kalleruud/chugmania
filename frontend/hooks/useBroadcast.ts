@@ -99,5 +99,6 @@ export function useBroadcast(match: Match | undefined) {
     elapsed,
     error: error || stale || !isConnected,
     offline: !isConnected,
+    pending: !!current && current.key !== latest,
   }
 }
