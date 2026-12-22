@@ -210,8 +210,10 @@ export default class WebhookManager {
       observedSectors = Math.max(observedSectors, sectors)
     }
     const perLap = start?.map?.checkpointsPerLap ?? track?.checkpointsPerLap
+    let laps = start?.map?.totalLaps ?? track?.totalLaps ?? observedLaps
+    if (start?.map?.isLaps === false) laps = start.map.totalLaps ?? 1
     return {
-      laps: start?.map?.totalLaps ?? track?.totalLaps ?? observedLaps,
+      laps,
       sectors:
         perLap === undefined || perLap === null ? observedSectors : perLap + 1,
     }
@@ -297,10 +299,11 @@ export default class WebhookManager {
     }))
     let elapsed = WebhookManager.replay(events, seats, laps, sectors)
     let running = false
+    const ended = received.some(({ event }) => event.type === 'end')
     if (
       match.status === 'in_progress' &&
       events.length &&
-      !received.some(({ event }) => event.type === 'end') &&
+      !ended &&
       !seats.some(s => s.finish)
     ) {
       running = true
@@ -311,7 +314,7 @@ export default class WebhookManager {
       )
       elapsed = Math.max(elapsed, Date.now() - raceStart)
     }
-    return { success: true, elapsed, running, laps, sectors, seats }
+    return { success: true, elapsed, running, ended, laps, sectors, seats }
   }
 
   static async onGetTrackSectors(
