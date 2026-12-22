@@ -424,6 +424,14 @@
   .split:is(:hover, :focus-visible) span {
     display: block;
   }
+  .raceBars:has(.split:hover) .split:focus-visible:not(:hover) {
+    > div {
+      outline: none;
+    }
+    span {
+      display: none;
+    }
+  }
   @media (hover: none) {
     .split[tabindex]:focus > div {
       outline: 2px solid white;
