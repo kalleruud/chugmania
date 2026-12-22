@@ -329,7 +329,7 @@ export default class WebhookManager {
       sectors < 1 ||
       laps * sectors > MAX_BROADCAST_SEGMENTS
     )
-      throw new Error(loc.no.match.invalid_layout)
+      throw new Error(loc.no.match.error.invalid_layout)
     const seats: BroadcastSeat[] = [
       match.user1ChugDurationMs,
       match.user2ChugDurationMs,
