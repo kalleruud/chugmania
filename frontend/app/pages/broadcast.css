@@ -554,6 +554,9 @@
       .finishLine b:not(.current) {
         display: none;
       }
+      .startMark + .raceLap .finishLine b {
+        translate: 2vw 0;
+      }
     }
     .split {
       height: 5vw;
