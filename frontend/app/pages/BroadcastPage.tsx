@@ -180,7 +180,9 @@ export default function BroadcastPage() {
   let back = match?.session ? '/sessions/' + match.session : '/'
   if (isOrigin(location.state)) back = location.state.from
   const close = (event: MouseEvent) => {
-    if (!isOrigin(location.state)) return
+    const modified =
+      event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0
+    if (modified || !isOrigin(location.state)) return
     event.preventDefault()
     void navigate(-1)
   }
