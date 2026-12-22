@@ -297,14 +297,19 @@ export default class WebhookManager {
     const received = match.webhookCapture
       ? WebhookManager.received(match.webhookCapture)
       : []
-    const ended = received.some(({ event }) => event.type === 'end')
-    const live = match.status === 'in_progress' && !ended
-    const events: Event[] = []
+    const unbroken: Event[] = []
     for (const { event } of received) {
-      const previous = events.at(-1)
-      if (live && previous && event.sequence !== previous.sequence + 1) break
-      events.push(event)
+      const previous = unbroken.at(-1)
+      if (previous && event.sequence !== previous.sequence + 1) break
+      unbroken.push(event)
     }
+    const ended = received.some(
+      ({ event }) =>
+        event.type === 'end' &&
+        (event.endReason !== 'completed' || unbroken.includes(event))
+    )
+    const live = match.status === 'in_progress' && !ended
+    const events = live ? unbroken : received.map(({ event }) => event)
     const track = match.track
       ? TrackSource.findById(match.track, true)
       : undefined
