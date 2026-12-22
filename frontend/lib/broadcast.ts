@@ -1,6 +1,6 @@
 import { sectorLengths } from '@/lib/minimap'
 import loc from '@common/locale/locales'
-import type { Match, MatchBroadcast } from '@common/models/match'
+import type { MatchBroadcast } from '@common/models/match'
 import type { Track } from '@common/models/track'
 import type { UserInfo } from '@common/models/user'
 import { formatTime } from '@common/utils/time'
@@ -16,12 +16,12 @@ const fallbackSectorMs = 8000
 const maxEstimatedFill = 0.96
 
 export function race(
-  match: Match,
   data: MatchBroadcast,
   track: Track | undefined,
   users: UserInfo[],
   elapsed: number
 ) {
+  const { match } = data
   const measured = sectorLengths(track?.metadata?.route ?? [])
   const lengths =
     measured.length === data.sectors && measured.every(n => n > 0)
