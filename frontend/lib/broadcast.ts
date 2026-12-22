@@ -43,6 +43,7 @@ export function race(
   const aborted = data.ended && recorded < 0 && winner < 0 && !cancelled
   const stopped = aborted && !finished
   const clocked = running || stopped
+  const frozen = recorded >= 0 && !cancelled
   const best = lengths.map(() => Infinity)
   const lapTime = track?.authorMedalMs
     ? track.authorMedalMs / data.laps
@@ -75,7 +76,7 @@ export function race(
         const to = splits[index + 1]
         const value = from != null && to != null ? to - from : null
         let fraction = index < last ? 1 : 0
-        if (index === last && moving && (clocked || recorded >= 0)) {
+        if (index === last && moving && (clocked || frozen)) {
           const estimate = (lapTime * length) / total
           fraction = Math.min(
             maxEstimatedFill,
@@ -95,7 +96,7 @@ export function race(
     const stored = side ? match.user2DurationMs : match.user1DurationMs
     let time: number | null = clocked ? elapsed : null
     if (winner === side) time = finish ?? stored ?? match.duration
-    else if (winner < 0 && finish !== null) time = finish
+    else if (winner < 0 && finish !== null && !cancelled) time = finish
     else if (winner < 0 && finished && stored !== null) time = stored
     if (match.status === 'planned') time = 0
     return {
@@ -105,7 +106,7 @@ export function race(
       laps,
       time,
       gap: 0,
-      chug: chug ?? (!last && (clocked || recorded >= 0) ? elapsed : null),
+      chug: chug ?? (!last && (clocked || frozen) ? elapsed : null),
       last,
       latest,
       throttle: chug,
