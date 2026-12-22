@@ -548,6 +548,6 @@
 :fullscreen .broadcast .controls {
   position: absolute;
 }
-:fullscreen .broadcast .controls:not(:hover, :focus-within) {
+:fullscreen .broadcast .controls:not(:hover, :has(:focus-visible)) {
   opacity: 0;
 }

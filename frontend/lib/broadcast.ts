@@ -32,6 +32,8 @@ export function race(
   if (match.status === 'cancelled' && !match.tournament?.awarded) winner = -1
   const finished = winner >= 0 || match.status === 'completed'
   const running = data.running && match.status === 'in_progress'
+  const stopped = data.ended && !finished && recorded < 0
+  const clocked = running || stopped
   const best = lengths.map(() => Infinity)
   const fallbackSectorMs = 8000
   const maxEstimatedFill = 0.96
@@ -57,7 +59,7 @@ export function race(
       const end = splits[offset + data.sectors]
       let ms = null
       if (begin != null && end != null) ms = end - begin
-      else if (begin != null && running && moving)
+      else if (begin != null && clocked && moving)
         ms = Math.max(0, elapsed - begin)
       const sectors = lengths.map((length, i) => {
         const index = offset + i
@@ -65,7 +67,7 @@ export function race(
         const to = splits[index + 1]
         const value = from != null && to != null ? to - from : null
         let fraction = index < last ? 1 : 0
-        if (index === last && moving && (running || recorded >= 0)) {
+        if (index === last && moving && (clocked || recorded >= 0)) {
           const estimate = (lapTime * length) / total
           fraction = Math.min(
             maxEstimatedFill,
@@ -83,7 +85,7 @@ export function race(
       return { ms, sectors, live: end == null }
     })
     const stored = side ? match.user2DurationMs : match.user1DurationMs
-    let time: number | null = running ? elapsed : null
+    let time: number | null = clocked ? elapsed : null
     if (winner === side) time = finish ?? stored ?? match.duration
     if (match.status === 'planned') time = 0
     return {
@@ -107,7 +109,15 @@ export function race(
     racers[leader].gap = -behind
     racers[1 - leader].gap = behind
   }
-  return { racers, best, leader, finished, raced: recorded >= 0 }
+  return {
+    racers,
+    best,
+    leader,
+    finished,
+    running,
+    stopped,
+    raced: recorded >= 0,
+  }
 }
 
 type Position = {

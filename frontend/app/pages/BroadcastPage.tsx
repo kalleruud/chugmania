@@ -175,7 +175,7 @@ export default function BroadcastPage() {
       </main>
     )
   const track = tracks.find(t => t.id === match.track)
-  const { racers, best, leader, finished, raced } = race(
+  const { racers, best, leader, finished, running, stopped, raced } = race(
     match,
     data,
     track,
@@ -186,6 +186,7 @@ export default function BroadcastPage() {
   const awarded = !!match.tournament?.awarded && !raced
   const label = statusLabel(match.status, status, awarded)
   let state = label
+  if (stopped && match.status === 'in_progress') state = 'Avbrutt'
   if (error) state = offline ? 'Frakoblet' : 'Henter på nytt'
   let back = match.session ? '/sessions/' + match.session : '/'
   if (isOrigin(location.state)) back = location.state.from
@@ -195,7 +196,7 @@ export default function BroadcastPage() {
       <header>
         <img src='/cm.svg' alt='Chugmania' />
         <span className='flex items-center justify-end gap-2'>
-          {data.running && status === 'in_progress' && !error && (
+          {running && !error && (
             <i className='size-2 rounded-full bg-primary motion-safe:animate-pulse' />
           )}
           {state}

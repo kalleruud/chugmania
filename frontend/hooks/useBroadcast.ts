@@ -22,8 +22,9 @@ export function useBroadcast(match: Match | undefined) {
     const { id } = match
     const key = `${id}:${match.webhookCapture}`
     let timer: ReturnType<typeof setTimeout> | undefined
+    let disposed = false
     const fail = () => {
-      if (request !== requested.current) return
+      if (disposed || request !== requested.current) return
       setError(true)
       const delay = Math.min(30_000, 2000 * 2 ** failures.current++)
       timer = setTimeout(() => setRetry(count => count + 1), delay)
@@ -63,7 +64,10 @@ export function useBroadcast(match: Match | undefined) {
         if (request < requested.current) return
         fail()
       })
-    return () => clearTimeout(timer)
+    return () => {
+      disposed = true
+      clearTimeout(timer)
+    }
   }, [match, isConnected, socket, retry])
   const current =
     match && snapshot?.key === `${match.id}:${match.webhookCapture}`
