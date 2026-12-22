@@ -207,7 +207,7 @@ export default function BroadcastPage() {
     )
   const track = tracks.find(t => t.id === match.track)
   const { racers, best, leader, finished, running, stopped, aborted, raced } =
-    race(match, data, track, users, elapsed)
+    race(data, track, users, elapsed)
   const status = finished ? 'completed' : match.status
   const awarded = !!match.tournament?.awarded && !raced
   const label = statusLabel(match, status, awarded)
