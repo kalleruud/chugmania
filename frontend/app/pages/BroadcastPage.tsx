@@ -20,7 +20,9 @@ function RaceBar({
 }) {
   return (
     <div className='raceBar'>
-      <strong title={racer.surname}>{racer.surname}</strong>
+      <strong title={racer.surname || racer.name}>
+        {racer.surname || racer.name}
+      </strong>
       <div className='startMark'>
         <b>{clock(racer.chug)}</b>
       </div>

@@ -32,6 +32,10 @@ export function race(
   if (match.status === 'cancelled' && !match.tournament?.awarded) winner = -1
   const finished = winner >= 0 || match.status === 'completed'
   const best = lengths.map(() => Infinity)
+  const fallbackSectorMs = 8000
+  const lapTime =
+    (track?.authorMedalMs || data.sectors * fallbackSectorMs * data.laps) /
+    data.laps
   const checkpoints = data.seats.map(s =>
     Number(Object.keys(s.splits).at(-1) ?? 0)
   )
@@ -39,35 +43,28 @@ export function race(
     const id = players[side]
     const user = users.find(u => u.id === id)
     const slot = side ? match.tournament?.slot2 : match.tournament?.slot1
-    const surname = user?.lastName || user?.firstName || slot || 'Ukjent'
-    const name = user?.lastName ? user.firstName : ''
+    const name = user?.firstName ?? ''
+    const surname = user ? (user.lastName ?? '') : slot || 'Ukjent'
     const start = chug ?? 0
     const personal = lengths.map(() => Infinity)
     const last = checkpoints[side]
     const latest = splits[last] ?? start
-    const fallbackSectorMs = 8000
-    const lapTime =
-      (track?.authorMedalMs || data.sectors * fallbackSectorMs * data.laps) /
-      data.laps
+    const moving = last > 0 || chug !== null
     const laps = Array.from({ length: data.laps }, (_, lap) => {
       const offset = lap * data.sectors
-      const begin = offset === 0 ? start : splits[offset]
+      const begin = offset === 0 ? chug : splits[offset]
       const end = splits[offset + data.sectors]
       let ms = null
       if (begin != null && end != null) ms = end - begin
-      else if (begin != null && data.running && (chug !== null || last > 0))
+      else if (begin != null && data.running && moving)
         ms = Math.max(0, elapsed - begin)
       const sectors = lengths.map((length, i) => {
         const index = offset + i
-        const from = index === 0 ? start : splits[index]
+        const from = index === 0 ? chug : splits[index]
         const to = splits[index + 1]
         const value = from != null && to != null ? to - from : null
         let fraction = index < last ? 1 : 0
-        if (
-          index === last &&
-          (last || chug !== null) &&
-          (data.running || recorded >= 0)
-        ) {
+        if (index === last && moving && (data.running || recorded >= 0)) {
           const estimate = (lapTime * length) / total
           fraction = Math.min(0.96, Math.max(0, (elapsed - latest) / estimate))
         }
@@ -86,13 +83,10 @@ export function race(
     if (winner === side) time = stored ?? finish ?? match.duration
     if (match.status === 'planned') time = 0
     const other = data.seats[1 - side]
-    const rival = last ? other.splits[last] : other.chug
-    const gap =
-      checkpoints[0] === checkpoints[1] &&
-      rival != null &&
-      (last || chug !== null)
-        ? latest - rival
-        : 0
+    const shared = Math.min(...checkpoints)
+    const own = shared ? splits[shared] : chug
+    const rival = shared ? other.splits[shared] : other.chug
+    const gap = own != null && rival != null ? own - rival : 0
     return {
       name,
       surname,
