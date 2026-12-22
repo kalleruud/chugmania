@@ -47,6 +47,8 @@ type Capture = WebhookCapture
 
 type SectorTime = { sector: number; durationMs: number; isLapEnd: boolean }
 
+const MAX_BROADCAST_SEGMENTS = 1000
+
 export class WebhookError extends Error {
   status: number
   code: string
@@ -303,16 +305,14 @@ export default class WebhookManager {
       if (live && previous && event.sequence !== previous.sequence + 1) break
       events.push(event)
     }
-    const track = match.track
-      ? TrackSource.getActiveById(match.track)
-      : undefined
+    const track = match.track ? TrackSource.findById(match.track) : undefined
     const { laps, sectors } = WebhookManager.layout(events, track)
     if (
       !Number.isSafeInteger(laps) ||
       !Number.isSafeInteger(sectors) ||
       laps < 1 ||
       sectors < 1 ||
-      laps * sectors > 1000
+      laps * sectors > MAX_BROADCAST_SEGMENTS
     )
       throw new Error(loc.no.match.invalid_layout)
     const seats: BroadcastSeat[] = [
