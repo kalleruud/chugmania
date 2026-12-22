@@ -73,8 +73,10 @@ export function useBroadcast(match: Match | undefined) {
       clearTimeout(timer)
     }
   }, [match, isConnected, socket, retry])
-  const current =
-    match && snapshot?.key === snapshotKey(match) ? snapshot : undefined
+  const keys = match
+    ? [snapshotKey(match), snapshotKey({ ...match, webhookCapture: null })]
+    : []
+  const current = snapshot && keys.includes(snapshot.key) ? snapshot : undefined
   const stale = !!current && current.connection !== socket.id
   useEffect(() => {
     if (!current?.data.running || !isConnected || error || stale) return
