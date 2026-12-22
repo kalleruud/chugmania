@@ -5,6 +5,14 @@
   --violet: var(--color-purple-400);
   --scarlet: var(--color-primary);
   --signal: #f3ed88;
+  position: relative;
+  background: var(--base);
+  color: white;
+  font-family: 'Titillium Web', sans-serif;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  font-variant-numeric: tabular-nums;
   .controls {
     position: absolute;
     bottom: 1vh;
@@ -50,14 +58,6 @@
   .raceBars.dense b {
     font-size: min(1.4vw, 1.9vh);
   }
-  position: relative;
-  background: var(--base);
-  color: white;
-  font-family: 'Titillium Web', sans-serif;
-  min-height: 100dvh;
-  display: flex;
-  flex-direction: column;
-  font-variant-numeric: tabular-nums;
   & header,
   .controls,
   .legend,
@@ -359,6 +359,12 @@
     .raceBar:last-child strong {
       translate: 0 3.1vw;
     }
+    .raceBars.dense .raceBar:first-child strong {
+      translate: 0 calc(-1.9vw - 0.6 * min(1.4vw, 1.9vh));
+    }
+    .raceBars.dense .raceBar:last-child strong {
+      translate: 0 calc(1.9vw + 0.6 * min(1.4vw, 1.9vh));
+    }
   }
   .raceLap {
     flex: 1;
@@ -388,7 +394,7 @@
   .startMark {
     width: 0.4vw;
     background: white;
-    border-radius: 2px;
+    border-radius: 999px;
   }
   .split {
     position: relative;
@@ -430,7 +436,7 @@
     right: 0;
     transform: none;
   }
-  .split:is(:hover, :focus-visible) > div {
+  .split[tabindex]:is(:hover, :focus-visible) > div {
     outline: 2px solid white;
     outline-offset: 3px;
   }

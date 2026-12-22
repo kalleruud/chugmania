@@ -1,7 +1,7 @@
-import { clock, race, type Racer } from '@/components/broadcast/timing'
 import { useBroadcast } from '@/components/broadcast/useBroadcast'
 import { Spinner } from '@/components/ui/spinner'
 import { useData } from '@/contexts/DataContext'
+import { clock, race, type Racer } from '@/lib/broadcast'
 import loc from '@common/locale/locales'
 import { getTrackName } from '@common/models/track'
 import { ArrowLeft, ArrowRight, Maximize, Minimize, X } from 'lucide-react'
@@ -33,13 +33,14 @@ function RaceBar({
             const slower = value !== null && other !== null && value > other
             let color = improved ? 'var(--mint)' : 'var(--yellow)'
             if (value === best[i]) color = 'var(--violet)'
+            const driven = value !== null
             const label = `S${i + 1} · ${clock(value)}`
             return (
               <div
                 key={i}
                 className='split'
-                tabIndex={0}
-                aria-label={label}
+                tabIndex={driven ? 0 : undefined}
+                aria-label={driven ? label : undefined}
                 style={{ flex: length }}>
                 <div>
                   <div
@@ -50,7 +51,7 @@ function RaceBar({
                     }}
                   />
                 </div>
-                <span aria-hidden>{label}</span>
+                {driven && <span aria-hidden>{label}</span>}
               </div>
             )
           })}
@@ -154,7 +155,7 @@ export default function BroadcastPage() {
   const exit = () => {
     if (document.fullscreenElement) void document.exitFullscreen()
   }
-  const many = data.sectors * data.laps > 28 || data.laps > 3
+  const dense = data.sectors * data.laps > 28 || data.laps > 3
   return (
     <main className='broadcast' data-status={status}>
       <header>
@@ -176,7 +177,7 @@ export default function BroadcastPage() {
           />
         ))}
       </div>
-      <div className={many ? 'raceBars dense' : 'raceBars'}>
+      <div className={dense ? 'raceBars dense' : 'raceBars'}>
         {racers.map(racer => (
           <RaceBar
             key={racer.side}

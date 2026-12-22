@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react'
 export function useBroadcast(match: Match | undefined) {
   const { socket, isConnected } = useConnection()
   const [snapshot, setSnapshot] = useState<{
-    id: string
+    key: string
     data: MatchBroadcast
     received: number
   }>()
@@ -15,6 +15,7 @@ export function useBroadcast(match: Match | undefined) {
     if (!match || !isConnected) return
     let active = true
     const { id } = match
+    const key = `${id}:${match.webhookCapture}`
     void socket
       .emitWithAck('get_match_broadcast', { type: 'MatchBroadcastRequest', id })
       .then(response => {
@@ -27,14 +28,14 @@ export function useBroadcast(match: Match | undefined) {
         const received = performance.now()
         setSnapshot(previous => {
           if (
-            previous?.id !== id ||
+            previous?.key !== key ||
             !previous.data.running ||
             !response.running
           )
-            return { id, data: response, received }
+            return { key, data: response, received }
           const shown = previous.data.elapsed + received - previous.received
           const elapsed = Math.max(response.elapsed, shown)
-          return { id, data: { ...response, elapsed }, received }
+          return { key, data: { ...response, elapsed }, received }
         })
       })
       .catch(() => {
@@ -44,11 +45,19 @@ export function useBroadcast(match: Match | undefined) {
       active = false
     }
   }, [match, isConnected, socket])
-  const current = snapshot?.id === match?.id ? snapshot : undefined
+  const current =
+    match && snapshot?.key === `${match.id}:${match.webhookCapture}`
+      ? snapshot
+      : undefined
   useEffect(() => {
     if (!current?.data.running || !isConnected) return
-    const timer = setInterval(() => setNow(performance.now()), 32)
-    return () => clearInterval(timer)
+    let frame = 0
+    const tick = () => {
+      setNow(performance.now())
+      frame = requestAnimationFrame(tick)
+    }
+    frame = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(frame)
   }, [current, isConnected])
   const elapsed = current
     ? current.data.elapsed +
