@@ -242,7 +242,7 @@ export default function BroadcastPage() {
             {full ? <Minimize /> : <Maximize />}
           </button>
         )}
-        <Link to={back} aria-label='Lukk'>
+        <Link to={back} replace aria-label='Lukk'>
           <X />
         </Link>
       </div>
