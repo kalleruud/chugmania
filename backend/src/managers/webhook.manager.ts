@@ -213,7 +213,8 @@ export default class WebhookManager {
     const laps =
       start?.map?.isLaps === false
         ? (start.map.totalLaps ?? 1)
-        : (start?.map?.totalLaps ?? track?.totalLaps ?? observedLaps)
+        : (start?.map?.totalLaps ??
+          Math.max(track?.totalLaps ?? 1, observedLaps))
     return {
       laps,
       sectors:
@@ -272,7 +273,8 @@ export default class WebhookManager {
     const received = match.webhookCapture
       ? WebhookManager.received(match.webhookCapture)
       : []
-    const live = match.status === 'in_progress'
+    const ended = received.some(({ event }) => event.type === 'end')
+    const live = match.status === 'in_progress' && !ended
     const events: Event[] = []
     for (const { event } of received) {
       const previous = events.at(-1)
@@ -301,7 +303,6 @@ export default class WebhookManager {
     }))
     let elapsed = WebhookManager.replay(events, seats, laps, sectors)
     let running = false
-    const ended = received.some(({ event }) => event.type === 'end')
     if (ended && !seats.some(s => s.finish))
       elapsed = Math.max(
         elapsed,

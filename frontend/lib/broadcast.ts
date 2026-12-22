@@ -38,9 +38,9 @@ export function race(
   const stopped = data.ended && !finished && recorded < 0
   const clocked = running || stopped
   const best = lengths.map(() => Infinity)
-  const lapTime =
-    (track?.authorMedalMs || data.sectors * fallbackSectorMs * data.laps) /
-    data.laps
+  const lapTime = track?.authorMedalMs
+    ? track.authorMedalMs / data.laps
+    : data.sectors * fallbackSectorMs
   const checkpoints = data.seats.map(s =>
     Number(Object.keys(s.splits).at(-1) ?? 0)
   )

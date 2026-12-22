@@ -25,8 +25,10 @@ export default function AppRoutes() {
         </main>
       }>
       <Routes>
-        <Route element={<Layout />}>
+        <Route element={<Layout bare />}>
           <Route path='broadcast/:id' element={<BroadcastPage />} />
+        </Route>
+        <Route element={<Layout />}>
           <Route index element={<Home />} />
           <Route path='chugs' element={<ChugsPage />} />
           <Route path='tracks' element={<TracksPage />} />
