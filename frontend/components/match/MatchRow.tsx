@@ -156,7 +156,7 @@ export default function MatchRow({
         {winnerDuration !== null && (
           <TimePart duration={winnerDuration} status={match.status} />
         )}
-        <BroadcastLink match={match} />
+        {show.gap && <BroadcastLink match={match} />}
         {!isInactiveFinalReset(match) && (
           <NowButton
             kind='match'
