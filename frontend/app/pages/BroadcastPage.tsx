@@ -2,6 +2,7 @@ import { Button } from '@/components/ui/button'
 import {
   Empty,
   EmptyContent,
+  EmptyDescription,
   EmptyHeader,
   EmptyTitle,
 } from '@/components/ui/empty'
@@ -189,6 +190,11 @@ export default function BroadcastPage() {
             <EmptyTitle>
               {match ? 'Kunne ikke hente tidene' : 'Fant ikke kampen'}
             </EmptyTitle>
+            {match && (
+              <EmptyDescription>
+                {offline ? 'Frakoblet' : 'Henter på nytt'}
+              </EmptyDescription>
+            )}
           </EmptyHeader>
           <EmptyContent>
             <Button variant='outline' asChild>
