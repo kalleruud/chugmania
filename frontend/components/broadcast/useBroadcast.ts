@@ -24,7 +24,18 @@ export function useBroadcast(match: Match | undefined) {
           return
         }
         setError(false)
-        setSnapshot({ id, data: response, received: performance.now() })
+        const received = performance.now()
+        setSnapshot(previous => {
+          if (
+            previous?.id !== id ||
+            !previous.data.running ||
+            !response.running
+          )
+            return { id, data: response, received }
+          const shown = previous.data.elapsed + received - previous.received
+          const elapsed = Math.max(response.elapsed, shown)
+          return { id, data: { ...response, elapsed }, received }
+        })
       })
       .catch(() => {
         if (active) setError(true)

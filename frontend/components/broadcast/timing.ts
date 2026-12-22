@@ -45,8 +45,10 @@ export function race(
     const personal = lengths.map(() => Infinity)
     const last = checkpoints[side]
     const latest = splits[last] ?? start
+    const fallbackSectorMs = 8000
     const lapTime =
-      (track?.authorMedalMs || data.sectors * 8000 * data.laps) / data.laps
+      (track?.authorMedalMs || data.sectors * fallbackSectorMs * data.laps) /
+      data.laps
     const laps = Array.from({ length: data.laps }, (_, lap) => {
       const offset = lap * data.sectors
       const begin = offset === 0 ? start : splits[offset]
@@ -104,15 +106,18 @@ export function race(
       started: chug !== null,
     }
   })
-  const [left, right] = racers
-  const lead =
-    left.last - right.last ||
-    (!left.last && !right.last
-      ? Number(left.started) - Number(right.started)
-      : 0) ||
-    right.latest - left.latest
   let leader = winner
-  if (data.running && lead) leader = lead > 0 ? 0 : 1
+  if (data.running) leader = leading(racers[0], racers[1]) ?? winner
   return { racers, best, leader, finished }
+}
+
+function leading(
+  left: { last: number; latest: number; started: boolean },
+  right: { last: number; latest: number; started: boolean }
+) {
+  if (left.last !== right.last) return left.last > right.last ? 0 : 1
+  if (!left.last && left.started !== right.started) return left.started ? 0 : 1
+  if (left.latest !== right.latest) return left.latest < right.latest ? 0 : 1
+  return undefined
 }
 export type Racer = ReturnType<typeof race>['racers'][number]

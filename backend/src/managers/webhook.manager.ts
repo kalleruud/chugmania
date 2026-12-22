@@ -227,7 +227,7 @@ export default class WebhookManager {
       const seat = seats.at(event.player.playerIndex)
       if (!seat) continue
       if (event.type === 'first_throttle') {
-        if (isChug(event)) seat.chug ??= event.durationMs
+        seat.chug ??= Math.max(0, event.durationMs)
         continue
       }
       const { lapNumber, checkpointLapIndex } = event.checkpoint
