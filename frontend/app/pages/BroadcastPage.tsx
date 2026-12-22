@@ -176,6 +176,7 @@ export default function BroadcastPage() {
   }, [])
   let back = match?.session ? '/sessions/' + match.session : '/'
   if (isOrigin(location.state)) back = location.state.from
+  const retrying = offline ? 'Frakoblet' : 'Henter på nytt'
   if (isLoadingData || (match && !data && !error))
     return (
       <main className='grid min-h-dvh place-items-center'>
@@ -190,11 +191,7 @@ export default function BroadcastPage() {
             <EmptyTitle>
               {match ? 'Kunne ikke hente tidene' : 'Fant ikke kampen'}
             </EmptyTitle>
-            {match && (
-              <EmptyDescription>
-                {offline ? 'Frakoblet' : 'Henter på nytt'}
-              </EmptyDescription>
-            )}
+            {match && <EmptyDescription>{retrying}</EmptyDescription>}
           </EmptyHeader>
           <EmptyContent>
             <Button variant='outline' asChild>
@@ -214,7 +211,7 @@ export default function BroadcastPage() {
   const label = statusLabel(match, status, awarded)
   let state = label
   if (aborted && match.status !== 'draft') state = 'Avbrutt'
-  if (error) state = offline ? 'Frakoblet' : 'Henter på nytt'
+  if (error) state = retrying
   const dense =
     data.sectors * data.laps > denseSegments || data.laps > denseLaps
   return (
