@@ -456,6 +456,7 @@
     .controls {
       position: static;
       justify-content: center;
+      order: 1;
     }
     .raceBar strong {
       max-width: 60vw;

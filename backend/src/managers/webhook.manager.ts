@@ -344,8 +344,8 @@ export default class WebhookManager {
     }
     return {
       success: true,
+      status: match.status,
       capture: match.webhookCapture ?? null,
-      cancelled: match.status === 'cancelled',
       elapsed,
       running,
       ended,

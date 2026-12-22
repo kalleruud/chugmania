@@ -156,9 +156,9 @@ export default function BroadcastPage() {
   const location = useLocation()
   const { matches, users, tracks, isLoadingData } = useData()
   const found = matches?.find(item => item.id === id)
-  const { data, elapsed, error, offline, pending } = useBroadcast(found)
+  const { data, elapsed, error, offline } = useBroadcast(found)
   const match: Match | undefined =
-    found && pending ? { ...found, status: 'planned' } : found
+    found && data ? { ...found, status: data.status } : found
   const [full, setFull] = useState(!!document.fullscreenElement)
   useEffect(() => {
     const update = () => setFull(!!document.fullscreenElement)
@@ -205,6 +205,26 @@ export default function BroadcastPage() {
           {state}
         </span>
       </header>
+      <div className='controls'>
+        {document.fullscreenEnabled && (
+          <Button
+            variant='ghost'
+            size='icon-sm'
+            aria-label={full ? 'Lukk fullskjerm' : 'Fullskjerm'}
+            onClick={() =>
+              void (full
+                ? document.exitFullscreen()
+                : document.documentElement.requestFullscreen())
+            }>
+            {full ? <Minimize /> : <Maximize />}
+          </Button>
+        )}
+        <Button asChild variant='ghost' size='icon-sm'>
+          <Link to={back} replace aria-label='Lukk'>
+            <X />
+          </Link>
+        </Button>
+      </div>
       <div className='stage'>
         <div className='spine'>
           <span>{track ? getTrackName(track) : 'Ukjent bane'}</span>
@@ -232,26 +252,6 @@ export default function BroadcastPage() {
         <span>Sektortid</span>
         <span>Personlig beste</span>
         <span>Beste sektor</span>
-      </div>
-      <div className='controls'>
-        {document.fullscreenEnabled && (
-          <Button
-            variant='ghost'
-            size='icon-sm'
-            aria-label={full ? 'Lukk fullskjerm' : 'Fullskjerm'}
-            onClick={() =>
-              void (full
-                ? document.exitFullscreen()
-                : document.documentElement.requestFullscreen())
-            }>
-            {full ? <Minimize /> : <Maximize />}
-          </Button>
-        )}
-        <Button asChild variant='ghost' size='icon-sm'>
-          <Link to={back} replace aria-label='Lukk'>
-            <X />
-          </Link>
-        </Button>
       </div>
     </main>
   )
