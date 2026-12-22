@@ -3,7 +3,7 @@
   --yellow: var(--color-yellow-400);
   --mint: var(--color-green-400);
   --violet: var(--color-purple-400);
-  --scarlet: #ea321f;
+  --scarlet: var(--color-primary);
   --signal: #f3ed88;
   .controls {
     position: absolute;
@@ -13,7 +13,7 @@
   }
   .controls :is(button, a) {
     padding: 6px;
-    color: #bac1d1;
+    color: var(--color-gray-300);
   }
   .controls svg {
     width: 18px;
@@ -151,7 +151,7 @@
   .legend {
     justify-content: center;
     gap: 2em;
-    color: #cad2df;
+    color: var(--color-gray-300);
     font-size: clamp(12px, 1.1vw, 22px);
     padding: 1vh 0 1.5vh;
   }
@@ -365,7 +365,7 @@
     min-width: 0;
   }
   .finishLine {
-    background-image: repeating-conic-gradient(white 0 25%, #171927 0 50%);
+    background-image: repeating-conic-gradient(white 0 25%, var(--base) 0 50%);
   }
   .raceBar .finishLine b {
     color: var(--yellow);
@@ -415,7 +415,7 @@
     left: 50%;
     transform: translateX(-50%);
     font: 700 1.1vw Formula1;
-    background: #1c1f2b;
+    background: var(--color-gray-900);
     color: white;
     box-shadow:
       0 0 0 1px #ffffff38,
@@ -531,6 +531,9 @@
     }
     .raceBar b {
       font-size: 3.2vw;
+    }
+    .raceBars.dense b {
+      font-size: 2.6vw;
     }
     .split {
       height: 5vw;

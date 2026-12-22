@@ -96,11 +96,15 @@ export default class WebhookManager {
   }
 
   private static events(capture: string): Event[] {
+    return WebhookManager.received(capture).map(({ event }) => event)
+  }
+
+  private static received(capture: string) {
     return WebhookSource.getEvents(capture).map(row => {
-      const value: unknown = JSON.parse(row.rawPayload)
-      if (!isWebhookEvent(value))
+      const event: unknown = JSON.parse(row.rawPayload)
+      if (!isWebhookEvent(event))
         throw new Error('Invalid stored webhook event')
-      return value
+      return { event, receivedAt: row.createdAt.getTime() }
     })
   }
 
@@ -192,9 +196,10 @@ export default class WebhookManager {
       !TournamentSource.visibleMatches([match]).length
     )
       throw new Error('Fant ikke kampen')
-    const events = match.webhookCapture
-      ? WebhookManager.events(match.webhookCapture)
+    const received = match.webhookCapture
+      ? WebhookManager.received(match.webhookCapture)
       : []
+    const events = received.map(({ event }) => event)
     const start = events.find(e => e.type === 'start')
     const track = match.track
       ? TrackSource.getActiveById(match.track)
@@ -249,14 +254,12 @@ export default class WebhookManager {
       !seats.some(s => s.finish)
     ) {
       running = true
-      const latest = events[events.length - 1]
-      elapsed = Math.max(
-        elapsed,
-        latest.durationMs +
-          Date.now() -
-          (WebhookSource.findEvent(latest.eventId)?.createdAt.getTime() ??
-            Date.now())
+      const raceStart = Math.min(
+        ...received.map(
+          ({ event, receivedAt }) => receivedAt - event.durationMs
+        )
       )
+      elapsed = Math.max(elapsed, Date.now() - raceStart)
     }
     return { success: true, elapsed, running, laps, sectors, seats }
   }
