@@ -14,8 +14,8 @@ import path from 'node:path'
 import { parseArgs } from 'node:util'
 import { chromium } from 'playwright'
 import { io, type Socket } from 'socket.io-client'
+import { readDevServer } from '../backend/src/utils/dev-server'
 
-const PRODUCTION_PORT = 6996
 const BRANCH = 'screenshots'
 const DEV_ADMIN = { email: 'admin@chugmania.dev', password: 'chugmania' }
 const SIZES = {
@@ -46,10 +46,10 @@ function fail(message: string): never {
   process.exit(1)
 }
 
-const port = Number(process.env.PORT)
-if (!Number.isInteger(port) || port <= 0 || port === PRODUCTION_PORT)
-  fail(`Set PORT in .env to the dev server port. Never use ${PRODUCTION_PORT}.`)
-const baseUrl = `http://localhost:${port}`
+const devServer = readDevServer()
+if (!devServer)
+  fail('No dev server runs in this checkout. Start it with `bun run dev`.')
+const baseUrl = `http://localhost:${devServer.port}`
 
 const routes = positionals.length ? positionals : ['/']
 for (const route of routes)

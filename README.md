@@ -20,7 +20,7 @@ Chugmania is a full-stack Trackmania Turbo companion for logging lap times, shar
 ## Getting Started
 
 1. Install Bun 1.4.4 and run `bun install --frozen-lockfile`.
-2. Copy `.env.example` to `.env` and populate required secrets (see **Configuration**).
+2. Copy `.env.example` to `.env` and adjust the values (optional in development, see **Configuration**).
 3. Launch the dev server via `bun run dev`; visit the URL printed in the terminal for the app and API.
 4. The first boot creates `data/db.sqlite`. Commit no database files—Drizzle migrations handle schema.
 5. In development (`NODE_ENV` is not `production`), startup creates a test admin if it does not exist. Log in with email `admin@chugmania.dev` and password `chugmania`. The app shows a `Development` label above the `+` button.
@@ -30,7 +30,7 @@ Chugmania is a full-stack Trackmania Turbo companion for logging lap times, shar
 
 | Command                         | Description                                               |
 | ------------------------------- | --------------------------------------------------------- |
-| `bun run dev`                   | Boot backend + frontend with hot reload on `PORT`.        |
+| `bun run dev`                   | Boot backend + frontend with hot reload on a free port.   |
 | `bun run build`                 | Produce production bundles in `dist/` and `dist/server/`. |
 | `bun run build:frontend`        | Build the Vite client only.                               |
 | `bun run build:backend`         | Bundle the Express server via Bun.                        |
@@ -64,8 +64,8 @@ The `/sessions` route shows upcoming and past events. Authorized users may creat
 
 ## Configuration
 
-- `SECRET` (required): JWT signing key; use a strong random value.
-- `PORT` (optional): Server port. Defaults to `6996`; Codex worktrees generate a random `69xx` port.
+- `SECRET` (required in production): JWT signing key; use a strong random value. Defaults to `dev` in development.
+- `PORT` (optional): Server port. Defaults to `6996` in production. Development tries the next port when one is in use, never uses `6996`, and starts at `6997` by default. It saves the actual port in `.dev-server.local`. Codex worktrees generate a random `69xx` port.
 - `ORIGIN` (required in production): Allowed frontend origin for CORS.
 - `TOKEN_EXPIRY_H` (optional): Override default 1-hour auth token expiry.
 - `ALLOW_SIGNUPS` (optional): Set to `true` in the server's runtime environment to enable the public `Registrer` button on the login page. It defaults to disabled. Recreate the container with the new environment to apply a change.

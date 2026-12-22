@@ -6,13 +6,10 @@ import { tryCatch, tryCatchAsync } from '@common/utils/try-catch'
 import { isRecord } from '@common/utils/utils'
 import jwt, { type JwtPayload } from 'jsonwebtoken'
 import type { TypedSocket } from '../server'
+import { getSecret } from '../utils/dev-server'
 import UserManager from './user.manager'
 
-const SECRET: jwt.Secret = (() => {
-  const secret = process.env.SECRET
-  if (!secret) throw new Error("Missing environment variable 'SECRET'")
-  return secret
-})()
+const SECRET: jwt.Secret = getSecret()
 
 type TokenData = Omit<SocketData, 'token'> & JwtPayload
 

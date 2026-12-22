@@ -15,13 +15,13 @@ Show the real app, not a description of it. Every screenshot comes from the dev 
 
 ## 1. Find the dev server
 
-Read `PORT` from `.env`. Never use `6996`; that port is production.
+Read the port from `.dev-server.local`, which the dev server writes. `PORT` in `.env` is only the first port it tries. Never use `6996`; that port is production.
 
 ```bash
-curl -s -o /dev/null -w '%{http_code}\n' "localhost:$(grep '^PORT=' .env | cut -d= -f2)"
+curl -s -o /dev/null -w '%{http_code}\n' "localhost:$(jq .port .dev-server.local)"
 ```
 
-If nothing answers, start `bun run dev` in the background and wait for `Hosted at` in its output. It uses this checkout's `data/db.sqlite` and hot-reloads code changes.
+If the file is missing or nothing answers, start `bun run dev` in the background and wait for `Hosted at` in its output. It uses this checkout's `data/db.sqlite` and hot-reloads code changes.
 
 ## 2. Choose the view
 

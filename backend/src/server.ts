@@ -37,10 +37,13 @@ import TrackImportManager from './managers/track-import.manager'
 import TrackManager from './managers/track.manager'
 import UserManager from './managers/user.manager'
 import WebhookManager from './managers/webhook.manager'
+import { getStartPort, listen } from './utils/dev-server'
 
 const isProduction = process.env.NODE_ENV === 'production'
-const PORT = process.env.PORT ? Number.parseInt(process.env.PORT) : 6996
-const ORIGIN = new URL(process.env.ORIGIN ?? `http://localhost:${PORT}`)
+const START_PORT = getStartPort(
+  process.env.PORT ? Number.parseInt(process.env.PORT) : undefined
+)
+const ORIGIN = new URL(process.env.ORIGIN ?? `http://localhost:${START_PORT}`)
 
 const app = express()
 const server = createServer(app)
@@ -140,7 +143,9 @@ app.get('/api/ping', (_req, res) => {
 if (!isProduction) {
   await UserManager.ensureDevAdmin()
   const { createServer: createViteServer } = await import('vite')
-  const vite = await createViteServer({ server: { middlewareMode: true } })
+  const vite = await createViteServer({
+    server: { middlewareMode: true, ws: { server } },
+  })
   app.use(
     createPreviewRouter(ORIGIN, async url =>
       vite.transformIndexHtml(url, await readFile('index.html', 'utf8'))
@@ -168,14 +173,14 @@ await AchievementManager.initialize()
 
 MinimapManager.start()
 
-server.listen(PORT, () => {
-  console.log(`Hosted at ${ORIGIN.toString()}`)
-  Object.entries(networkInterfaces())
-    .filter(([name]) => !/^(docker|br-|veth)/.test(name))
-    .flatMap(([, nets]) => nets ?? [])
-    .filter(net => net.family === 'IPv4' && !net.internal)
-    .forEach(net => console.log(`Network: http://${net.address}:${PORT}/`))
-})
+const port = await listen(server, START_PORT)
+if (!process.env.ORIGIN) ORIGIN.port = String(port)
+console.log(`Hosted at ${ORIGIN.toString()}`)
+Object.entries(networkInterfaces())
+  .filter(([name]) => !/^(docker|br-|veth)/.test(name))
+  .flatMap(([, nets]) => nets ?? [])
+  .filter(net => net.family === 'IPv4' && !net.internal)
+  .forEach(net => console.log(`Network: http://${net.address}:${port}/`))
 
 async function Connect(s: TypedSocket) {
   console.debug(new Date().toISOString(), s.id, 'Connected')
