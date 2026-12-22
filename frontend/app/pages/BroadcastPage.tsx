@@ -177,8 +177,8 @@ export default function BroadcastPage() {
       if (document.fullscreenElement) void document.exitFullscreen()
     }
   }, [])
-  let back = match?.session ? '/sessions/' + match.session : '/'
-  if (isOrigin(location.state)) back = location.state.from
+  const origin = isOrigin(location.state) ? location.state.from : undefined
+  const back = origin ?? (match?.session ? '/sessions/' + match.session : '/')
   const close = (event: MouseEvent) => {
     const modified =
       event.metaKey ||
@@ -186,7 +186,7 @@ export default function BroadcastPage() {
       event.ctrlKey ||
       event.shiftKey ||
       event.button !== 0
-    if (modified || !isOrigin(location.state)) return
+    if (modified || !origin) return
     event.preventDefault()
     void navigate(-1)
   }
