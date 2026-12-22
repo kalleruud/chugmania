@@ -26,6 +26,21 @@ export function isChug(event: Event): boolean {
   return event.type === 'first_throttle' && event.durationMs >= MIN_CHUG_MS
 }
 
+export function firstFinish(
+  events: Event[],
+  playerIndex: number
+): Event | undefined {
+  return events
+    .filter(
+      event =>
+        event.type === 'finish' &&
+        event.player.playerIndex === playerIndex &&
+        event.durationMs > 0
+    )
+    .sort((a, b) => a.sequence - b.sequence)
+    .at(0)
+}
+
 function isRun(event: Event): boolean {
   return (
     isChug(event) ||
@@ -115,13 +130,9 @@ export default class WebhookPlanned {
       return
     const rows = this.rows(capture)
     if (!this.hasPlayers(rows)) return
-    const finished = Array.from({ length: capture.totalPlayers }, (_, index) =>
-      events.some(
-        event =>
-          event.type === 'finish' &&
-          event.player.playerIndex === index &&
-          event.durationMs > 0
-      )
+    const finished = Array.from(
+      { length: capture.totalPlayers },
+      (_, index) => !!firstFinish(events, index)
     )
     if (!finished.every(Boolean) && last.type !== 'end') return
     const { lap, match } = rows

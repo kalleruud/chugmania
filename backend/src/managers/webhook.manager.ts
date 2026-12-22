@@ -31,7 +31,11 @@ import MatchManager from './match.manager'
 import MinimapManager from './minimap/minimap.manager'
 import TimeEntryManager from './timeEntry.manager'
 import TrackManager from './track.manager'
-import WebhookPlanned, { isChug, type Rows } from './webhook.planned'
+import WebhookPlanned, {
+  firstFinish,
+  isChug,
+  type Rows,
+} from './webhook.planned'
 
 type PlayerTimes = {
   finishDurationMs: number | null
@@ -210,6 +214,7 @@ export default class WebhookManager {
     for (const event of events) {
       const point = WebhookManager.checkpoint(event)
       if (!point) continue
+      if (event.type === 'finish' && event.durationMs <= 0) continue
       if (event.type === 'finish') {
         finishLap ??= point.lap
         capturedSectors = Math.max(capturedSectors ?? 0, point.index)
@@ -234,18 +239,6 @@ export default class WebhookManager {
     return { laps, sectors }
   }
 
-  private static firstFinish(events: Event[], playerIndex: number) {
-    return events
-      .filter(
-        event =>
-          event.type === 'finish' &&
-          event.player.playerIndex === playerIndex &&
-          event.durationMs > 0
-      )
-      .sort((a, b) => a.sequence - b.sequence)
-      .at(0)
-  }
-
   private static replay(
     events: Event[],
     seats: BroadcastSeat[],
@@ -253,9 +246,7 @@ export default class WebhookManager {
     sectors: number
   ) {
     let elapsed = 0
-    const firsts = seats.map((_, player) =>
-      WebhookManager.firstFinish(events, player)
-    )
+    const firsts = seats.map((_, player) => firstFinish(events, player))
     const cutoff = Math.min(
       ...firsts.flatMap(finish => (finish ? [finish.durationMs] : []))
     )
@@ -377,9 +368,7 @@ export default class WebhookManager {
 
   static finishers(capture: string): boolean[] {
     const events = this.events(capture)
-    return [0, 1].map(
-      playerIndex => !!WebhookManager.firstFinish(events, playerIndex)
-    )
+    return [0, 1].map(playerIndex => !!firstFinish(events, playerIndex))
   }
 
   private static derivedTimes(
@@ -395,7 +384,7 @@ export default class WebhookManager {
             event.player.playerIndex === playerIndex
         )
         .sort((a, b) => a.sequence - b.sequence)
-      const finish = WebhookManager.firstFinish(events, playerIndex)
+      const finish = firstFinish(events, playerIndex)
       return {
         finishDurationMs:
           finish?.durationMs ??
