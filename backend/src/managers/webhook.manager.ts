@@ -16,7 +16,6 @@ import type { TrackLevel } from '../../database/schema'
 import MatchSource from '../../database/sources/match.source'
 import SessionSource from '../../database/sources/session.source'
 import TimeEntrySource from '../../database/sources/timeEntry.source'
-import TournamentSource from '../../database/sources/tournament.source'
 import TrackSource from '../../database/sources/track.source'
 import TransactionSource from '../../database/sources/transaction.source'
 import WebhookSource, {
@@ -31,7 +30,6 @@ import ChugTimeManager from './chugtime.manager'
 import MatchManager from './match.manager'
 import MinimapManager from './minimap/minimap.manager'
 import TimeEntryManager from './timeEntry.manager'
-import TournamentManager from './tournament/tournament.manager'
 import TrackManager from './track.manager'
 import WebhookPlanned, { isChug, type Rows } from './webhook.planned'
 
@@ -236,6 +234,16 @@ export default class WebhookManager {
     return { laps, sectors }
   }
 
+  private static firstFinish(events: Event[], playerIndex: number) {
+    return events
+      .filter(
+        event =>
+          event.type === 'finish' && event.player.playerIndex === playerIndex
+      )
+      .sort((a, b) => a.sequence - b.sequence)
+      .at(0)
+  }
+
   private static replay(
     events: Event[],
     seats: BroadcastSeat[],
@@ -243,12 +251,12 @@ export default class WebhookManager {
     sectors: number
   ) {
     let elapsed = 0
-    const firsts = new Map<number, number>()
-    for (const event of events)
-      if (event.type === 'finish' && event.durationMs > 0)
-        if (!firsts.has(event.player.playerIndex))
-          firsts.set(event.player.playerIndex, event.durationMs)
-    const cutoff = Math.min(...firsts.values())
+    const firsts = seats.map((_, player) =>
+      WebhookManager.firstFinish(events, player)
+    )
+    const cutoff = Math.min(
+      ...firsts.map(finish => finish?.durationMs ?? 0).filter(ms => ms > 0)
+    )
     for (const event of events) {
       if (event.durationMs > cutoff) continue
       elapsed = Math.max(elapsed, event.durationMs)
@@ -267,9 +275,10 @@ export default class WebhookManager {
       const point = WebhookManager.checkpoint(event)
       let index = point ? (point.lap - 1) * sectors + point.index : NaN
       if (event.type === 'finish') {
+        if (event !== firsts.at(event.player.playerIndex)) continue
         if (event.durationMs <= 0) continue
         index = laps * sectors
-        seat.finish ??= event.durationMs
+        seat.finish = event.durationMs
       }
       if (index > 0 && index <= laps * sectors)
         seat.splits[index] ??= event.durationMs
@@ -286,13 +295,10 @@ export default class WebhookManager {
       throw new Error(
         loc.no.error.messages.invalid_request('MatchBroadcastRequest')
       )
-    const match = MatchSource.findById(request.id)
-    if (
-      !match ||
-      match.deletedAt ||
-      !TournamentSource.visibleMatches([match]).length
-    )
-      throw new Error(loc.no.error.messages.not_in_db(request.id))
+    const row = MatchSource.findById(request.id)
+    const match =
+      row && !row.deletedAt ? MatchManager.shown([row]).at(0) : undefined
+    if (!match) throw new Error(loc.no.error.messages.not_in_db(request.id))
     const received = match.webhookCapture
       ? WebhookManager.received(match.webhookCapture)
       : []
@@ -346,7 +352,7 @@ export default class WebhookManager {
     }
     return {
       success: true,
-      match: TournamentManager.enrich([match])[0],
+      match,
       elapsed,
       running,
       ended,
@@ -393,7 +399,7 @@ export default class WebhookManager {
             event.player.playerIndex === playerIndex
         )
         .sort((a, b) => a.sequence - b.sequence)
-      const finish = playerEvents.find(event => event.type === 'finish')
+      const finish = WebhookManager.firstFinish(events, playerIndex)
       return {
         finishDurationMs:
           finish?.durationMs ??
