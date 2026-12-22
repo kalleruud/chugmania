@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils'
 import loc from '@common/locale/locales'
 import type { Match } from '@common/models/match'
 import { getTrackName } from '@common/models/track'
+import { isInactiveFinalReset } from '@common/utils/tournament'
 import { ArrowLeft, ArrowRight, Maximize, Minimize, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router'
@@ -142,13 +143,11 @@ function isOrigin(state: unknown): state is { from: string } {
   )
 }
 
-function statusLabel(
-  recorded: Match['status'],
-  shown: Match['status'],
-  awarded: boolean
-) {
+function statusLabel(match: Match, shown: Match['status'], awarded: boolean) {
   if (awarded) return loc.no.tournament.awarded
-  if (recorded === 'draft') return loc.no.common.status.draft
+  if (match.status === 'draft') return loc.no.common.status.draft
+  if (match.status === 'planned' && isInactiveFinalReset(match))
+    return loc.no.tournament.conditional
   return loc.no.common.status[shown]
 }
 
@@ -185,7 +184,7 @@ export default function BroadcastPage() {
     race(match, data, track, users, elapsed)
   const status = finished ? 'completed' : match.status
   const awarded = !!match.tournament?.awarded && !raced
-  const label = statusLabel(match.status, status, awarded)
+  const label = statusLabel(match, status, awarded)
   let state = label
   if (aborted && match.status !== 'draft') state = 'Avbrutt'
   if (error) state = offline ? 'Frakoblet' : 'Henter på nytt'
