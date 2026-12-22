@@ -2,8 +2,8 @@ import { useConnection } from '@/contexts/ConnectionContext'
 import type { Match, MatchBroadcast } from '@common/models/match'
 import { useEffect, useRef, useState } from 'react'
 
-function snapshotKey(match: Match) {
-  return `${match.id}:${match.webhookCapture}:${match.status === 'cancelled'}`
+function snapshotKey(match: Match, capture = match.webhookCapture) {
+  return `${match.id}:${capture}:${match.status === 'cancelled'}`
 }
 
 export function useBroadcast(match: Match | undefined) {
@@ -73,10 +73,12 @@ export function useBroadcast(match: Match | undefined) {
       clearTimeout(timer)
     }
   }, [match, isConnected, socket, retry])
-  const keys = match
-    ? [snapshotKey(match), snapshotKey({ ...match, webhookCapture: null })]
-    : []
-  const current = snapshot && keys.includes(snapshot.key) ? snapshot : undefined
+  const latest = match && snapshotKey(match)
+  const pending = match && snapshotKey(match, null)
+  const current =
+    snapshot && (snapshot.key === latest || snapshot.key === pending)
+      ? snapshot
+      : undefined
   const stale = !!current && current.connection !== socket.id
   useEffect(() => {
     if (!current?.data.running || !isConnected || error || stale) return
