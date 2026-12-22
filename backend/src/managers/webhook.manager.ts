@@ -238,7 +238,9 @@ export default class WebhookManager {
     return events
       .filter(
         event =>
-          event.type === 'finish' && event.player.playerIndex === playerIndex
+          event.type === 'finish' &&
+          event.player.playerIndex === playerIndex &&
+          event.durationMs > 0
       )
       .sort((a, b) => a.sequence - b.sequence)
       .at(0)
@@ -255,7 +257,7 @@ export default class WebhookManager {
       WebhookManager.firstFinish(events, player)
     )
     const cutoff = Math.min(
-      ...firsts.map(finish => finish?.durationMs ?? 0).filter(ms => ms > 0)
+      ...firsts.flatMap(finish => (finish ? [finish.durationMs] : []))
     )
     for (const event of events) {
       if (event.durationMs > cutoff) continue
@@ -276,7 +278,6 @@ export default class WebhookManager {
       let index = point ? (point.lap - 1) * sectors + point.index : NaN
       if (event.type === 'finish') {
         if (event !== firsts.at(event.player.playerIndex)) continue
-        if (event.durationMs <= 0) continue
         index = laps * sectors
         seat.finish = event.durationMs
       }
@@ -376,13 +377,8 @@ export default class WebhookManager {
 
   static finishers(capture: string): boolean[] {
     const events = this.events(capture)
-    return [0, 1].map(playerIndex =>
-      events.some(
-        event =>
-          event.type === 'finish' &&
-          event.player.playerIndex === playerIndex &&
-          event.durationMs > 0
-      )
+    return [0, 1].map(
+      playerIndex => !!WebhookManager.firstFinish(events, playerIndex)
     )
   }
 
