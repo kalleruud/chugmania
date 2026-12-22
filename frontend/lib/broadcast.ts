@@ -11,6 +11,9 @@ export function clock(ms: number | null) {
     .replace(/^0(?=\d:)/, '')
 }
 
+const fallbackSectorMs = 8000
+const maxEstimatedFill = 0.96
+
 export function race(
   match: Match,
   data: MatchBroadcast,
@@ -35,8 +38,6 @@ export function race(
   const stopped = data.ended && !finished && recorded < 0
   const clocked = running || stopped
   const best = lengths.map(() => Infinity)
-  const fallbackSectorMs = 8000
-  const maxEstimatedFill = 0.96
   const lapTime =
     (track?.authorMedalMs || data.sectors * fallbackSectorMs * data.laps) /
     data.laps
