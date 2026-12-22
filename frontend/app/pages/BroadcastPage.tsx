@@ -10,6 +10,12 @@ import { useEffect, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router'
 import './broadcast.css'
 
+function lapState(ms: number | null, sectors: { value: number | null }[]) {
+  if (ms === null) return 'empty'
+  if (sectors.at(-1)?.value === null) return 'live'
+  return undefined
+}
+
 function RaceBar({
   racer,
   rival,
@@ -58,7 +64,7 @@ function RaceBar({
             )
           })}
           <div className='finishLine'>
-            <b className={ms === null ? 'empty' : undefined}>{clock(ms)}</b>
+            <b className={lapState(ms, sectors)}>{clock(ms)}</b>
           </div>
         </div>
       ))}
