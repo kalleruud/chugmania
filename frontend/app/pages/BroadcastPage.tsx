@@ -3,6 +3,7 @@ import { Spinner } from '@/components/ui/spinner'
 import { useData } from '@/contexts/DataContext'
 import { useBroadcast } from '@/hooks/useBroadcast'
 import { clock, race, type Racer } from '@/lib/broadcast'
+import { cn } from '@/lib/utils'
 import loc from '@common/locale/locales'
 import type { Match } from '@common/models/match'
 import { getTrackName } from '@common/models/track'
@@ -21,15 +22,12 @@ function RaceBar({
   racer,
   rival,
   best,
-  crowded,
 }: {
   racer: Racer
   rival: Racer
   best: number[]
-  crowded: boolean
 }) {
-  const active = racer.laps.findIndex(lap => lap.live)
-  const current = active < 0 ? racer.laps.length - 1 : active
+  const current = racer.laps.findLastIndex(lap => lap.ms !== null)
   return (
     <div className='raceBar'>
       <strong title={racer.surname || racer.name}>
@@ -69,9 +67,9 @@ function RaceBar({
             )
           })}
           <div className='finishLine'>
-            {(!crowded || lap === current) && (
-              <b className={lapState(ms, live)}>{clock(ms)}</b>
-            )}
+            <b className={cn(lapState(ms, live), lap === current && 'current')}>
+              {clock(ms)}
+            </b>
           </div>
         </div>
       ))}
@@ -133,7 +131,7 @@ function Lane({
 }
 
 const denseSegments = 28
-const crowdedLaps = 5
+const denseLaps = 3
 
 function isOrigin(state: unknown): state is { from: string } {
   return (
@@ -193,7 +191,8 @@ export default function BroadcastPage() {
   if (error) state = offline ? 'Frakoblet' : 'Henter på nytt'
   let back = match.session ? '/sessions/' + match.session : '/'
   if (isOrigin(location.state)) back = location.state.from
-  const dense = data.sectors * data.laps > denseSegments || data.laps > 3
+  const dense =
+    data.sectors * data.laps > denseSegments || data.laps > denseLaps
   return (
     <main className='broadcast' data-status={stopped ? 'stopped' : status}>
       <header>
@@ -225,7 +224,6 @@ export default function BroadcastPage() {
             racer={racer}
             rival={racers[1 - racer.side]}
             best={best}
-            crowded={data.laps > crowdedLaps}
           />
         ))}
       </div>
