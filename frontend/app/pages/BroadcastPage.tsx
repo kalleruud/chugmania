@@ -7,7 +7,7 @@ import type { Match } from '@common/models/match'
 import { getTrackName } from '@common/models/track'
 import { ArrowLeft, ArrowRight, Maximize, Minimize, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router'
+import { Link, useLocation, useParams } from 'react-router'
 import './broadcast.css'
 
 function RaceBar({
@@ -57,7 +57,7 @@ function RaceBar({
             )
           })}
           <div className='finishLine'>
-            <b data-empty={ms === null || undefined}>{clock(ms)}</b>
+            <b className={ms === null ? 'empty' : undefined}>{clock(ms)}</b>
           </div>
         </div>
       ))}
@@ -118,6 +118,17 @@ function Lane({
   )
 }
 
+const denseSegments = 28
+
+function isOrigin(state: unknown): state is { from: string } {
+  return (
+    typeof state === 'object' &&
+    state !== null &&
+    'from' in state &&
+    typeof state.from === 'string'
+  )
+}
+
 function statusLabel(
   recorded: Match['status'],
   shown: Match['status'],
@@ -130,6 +141,7 @@ function statusLabel(
 
 export default function BroadcastPage() {
   const { id } = useParams()
+  const location = useLocation()
   const { matches, users, tracks, isLoadingData } = useData()
   const match = matches?.find(item => item.id === id)
   const { data, elapsed, error } = useBroadcast(match)
@@ -153,7 +165,7 @@ export default function BroadcastPage() {
       </main>
     )
   const track = tracks.find(t => t.id === match.track)
-  const { racers, best, leader, finished } = race(
+  const { racers, best, leader, finished, raced } = race(
     match,
     data,
     track,
@@ -161,14 +173,14 @@ export default function BroadcastPage() {
     elapsed
   )
   const status = finished ? 'completed' : match.status
-  const raced = data.seats.some(seat => seat.finish !== null)
   const awarded = !!match.tournament?.awarded && !raced
   const label = statusLabel(match.status, status, awarded)
-  const back = match.session ? '/sessions/' + match.session : '/'
+  let back = match.session ? '/sessions/' + match.session : '/'
+  if (isOrigin(location.state)) back = location.state.from
   const exit = () => {
     if (document.fullscreenElement) void document.exitFullscreen()
   }
-  const dense = data.sectors * data.laps > 28 || data.laps > 3
+  const dense = data.sectors * data.laps > denseSegments || data.laps > 3
   return (
     <main className='broadcast' data-status={status}>
       <header>

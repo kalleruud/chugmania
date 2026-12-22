@@ -109,7 +109,7 @@ export function race(
     racers[leader].gap = -behind
     racers[1 - leader].gap = behind
   }
-  return { racers, best, leader, finished }
+  return { racers, best, leader, finished, raced: recorded >= 0 }
 }
 
 function interval(first: Position, second: Position, elapsed: number) {

@@ -2,11 +2,12 @@ import { useData } from '@/contexts/DataContext'
 import loc from '@common/locale/locales'
 import type { Match } from '@common/models/match'
 import { Tv } from 'lucide-react'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { Button } from '../ui/button'
 
 export default function BroadcastLink({ match }: { match: Match }) {
   const { matches } = useData()
+  const { pathname } = useLocation()
   if (!matches?.some(item => item.id === match.id)) return null
   return (
     <Button
@@ -17,6 +18,7 @@ export default function BroadcastLink({ match }: { match: Match }) {
       aria-label={loc.no.match.broadcast}>
       <Link
         to={`/broadcast/${encodeURIComponent(match.id)}`}
+        state={{ from: pathname }}
         onClick={e => e.stopPropagation()}>
         <Tv />
       </Link>
