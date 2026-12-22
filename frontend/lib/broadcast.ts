@@ -40,7 +40,11 @@ export function race(
   if (cancelled && !match.tournament?.awarded) winner = -1
   const finished = winner >= 0 || match.status === 'completed' || tied
   const running = data.running
-  const aborted = data.ended && recorded < 0 && winner < 0 && !cancelled
+  const settled =
+    match.status === 'completed' &&
+    (match.user1DurationMs !== null || match.user2DurationMs !== null)
+  const aborted =
+    data.ended && recorded < 0 && winner < 0 && !cancelled && !settled
   const stopped = aborted && !finished
   const clocked = running || stopped
   const best = lengths.map(() => Infinity)
