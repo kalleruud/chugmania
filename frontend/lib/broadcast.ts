@@ -103,21 +103,22 @@ export function race(
   let leader = winner
   if (running) leader = leading(racers[0], racers[1]) ?? winner
   if (running && leader >= 0) {
-    const first = racers[leader]
-    const second = racers[1 - leader]
-    let behind = elapsed - first.latest
-    if (second.last === first.last && (second.last > 0 || second.started))
-      behind = second.latest - first.latest
-    first.gap = -behind
-    second.gap = behind
+    const behind = interval(racers[leader], racers[1 - leader], elapsed)
+    racers[leader].gap = -behind
+    racers[1 - leader].gap = behind
   }
   return { racers, best, leader, finished }
 }
 
-function leading(
-  left: { last: number; latest: number; started: boolean },
-  right: { last: number; latest: number; started: boolean }
-) {
+function interval(first: Position, second: Position, elapsed: number) {
+  if (second.last === first.last && (second.last > 0 || second.started))
+    return second.latest - first.latest
+  return elapsed - first.latest
+}
+
+type Position = { last: number; latest: number; started: boolean }
+
+function leading(left: Position, right: Position) {
   if (left.last !== right.last) return left.last > right.last ? 0 : 1
   if (!left.last && left.started !== right.started) return left.started ? 0 : 1
   if (left.latest !== right.latest) return left.latest < right.latest ? 0 : 1
