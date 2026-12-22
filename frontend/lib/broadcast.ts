@@ -66,7 +66,12 @@ export function race(
       const end = splits[offset + data.sectors]
       let ms = null
       if (begin != null && end != null) ms = end - begin
-      else if (begin != null && clocked && moving)
+      else if (
+        begin != null &&
+        clocked &&
+        moving &&
+        Math.floor(last / data.sectors) === lap
+      )
         ms = Math.max(0, elapsed - begin)
       const sectors = lengths.map((length, i) => {
         const index = offset + i
