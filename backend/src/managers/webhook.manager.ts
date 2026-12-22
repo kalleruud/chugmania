@@ -34,6 +34,7 @@ import TrackManager from './track.manager'
 import WebhookPlanned, {
   firstFinish,
   isChug,
+  isTimedFinish,
   type Rows,
 } from './webhook.planned'
 
@@ -214,7 +215,7 @@ export default class WebhookManager {
     for (const event of events) {
       const point = WebhookManager.checkpoint(event)
       if (!point) continue
-      if (event.type === 'finish' && event.durationMs <= 0) continue
+      if (event.type === 'finish' && !isTimedFinish(event)) continue
       if (event.type === 'finish') {
         finishLap ??= point.lap
         capturedSectors = Math.max(capturedSectors ?? 0, point.index)
