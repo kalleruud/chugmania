@@ -103,6 +103,8 @@ export function race(
     if (winner === side) time = finish ?? stored ?? match.duration
     else if (winner < 0 && match.status === 'completed') time = stored
     else if (winner < 0 && finish !== null) time = finish
+    else if (winner < 0 && match.status === 'draft' && !data.ended)
+      time = stored
     if (match.status === 'planned') time = 0
     return {
       name,
