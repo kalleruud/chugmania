@@ -39,7 +39,7 @@ export function race(
     winner = match.winner ? players.indexOf(match.winner) : -1
   if (cancelled && !match.tournament?.awarded) winner = -1
   const finished = winner >= 0 || match.status === 'completed' || tied
-  const running = data.running && match.status === 'in_progress'
+  const running = data.running
   const aborted = data.ended && recorded < 0 && winner < 0 && !cancelled
   const stopped = aborted && !finished
   const clocked = running || stopped

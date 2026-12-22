@@ -31,6 +31,7 @@ import ChugTimeManager from './chugtime.manager'
 import MatchManager from './match.manager'
 import MinimapManager from './minimap/minimap.manager'
 import TimeEntryManager from './timeEntry.manager'
+import TournamentManager from './tournament/tournament.manager'
 import TrackManager from './track.manager'
 import WebhookPlanned, { isChug, type Rows } from './webhook.planned'
 
@@ -344,8 +345,7 @@ export default class WebhookManager {
     }
     return {
       success: true,
-      status: match.status,
-      capture: match.webhookCapture ?? null,
+      match: TournamentManager.enrich([match])[0],
       elapsed,
       running,
       ended,
