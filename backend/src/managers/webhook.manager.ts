@@ -215,8 +215,8 @@ export default class WebhookManager {
     for (const event of events) {
       const point = WebhookManager.checkpoint(event)
       if (!point) continue
-      if (event.type === 'finish' && !isTimedFinish(event)) continue
       if (event.type === 'finish') {
+        if (!isTimedFinish(event)) continue
         finishLap ??= point.lap
         capturedSectors = Math.max(capturedSectors ?? 0, point.index)
       }
