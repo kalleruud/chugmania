@@ -307,21 +307,16 @@ export default class WebhookManager {
     let elapsed = WebhookManager.replay(events, seats, laps, sectors)
     let running = false
     if (ended && !seats.some(s => s.finish))
-      elapsed = Math.max(
-        elapsed,
-        ...received.map(({ event }) => event.durationMs)
+      elapsed = received.reduce(
+        (latest, { event }) => Math.max(latest, event.durationMs),
+        elapsed
       )
-    if (
-      match.status === 'in_progress' &&
-      events.length &&
-      !ended &&
-      !seats.some(s => s.finish)
-    ) {
+    if (live && events.length && !seats.some(s => s.finish)) {
       running = true
-      const raceStart = Math.min(
-        ...received.map(
-          ({ event, receivedAt }) => receivedAt - event.durationMs
-        )
+      const raceStart = received.reduce(
+        (start, { event, receivedAt }) =>
+          Math.min(start, receivedAt - event.durationMs),
+        Infinity
       )
       elapsed = Math.max(elapsed, Date.now() - raceStart)
     }

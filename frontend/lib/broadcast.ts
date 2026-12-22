@@ -37,7 +37,8 @@ export function race(
   if (match.status === 'cancelled' && !match.tournament?.awarded) winner = -1
   const finished = winner >= 0 || match.status === 'completed'
   const running = data.running && match.status === 'in_progress'
-  const stopped = data.ended && !finished && recorded < 0
+  const aborted = data.ended && recorded < 0 && winner < 0
+  const stopped = aborted && !finished
   const clocked = running || stopped
   const best = lengths.map(() => Infinity)
   const lapTime = track?.authorMedalMs
@@ -91,6 +92,7 @@ export function race(
     let time: number | null = clocked ? elapsed : null
     if (winner === side) time = finish ?? stored ?? match.duration
     else if (winner < 0 && finish !== null) time = finish
+    else if (winner < 0 && finished && stored !== null) time = stored
     if (match.status === 'planned') time = 0
     return {
       name,
@@ -120,7 +122,7 @@ export function race(
     finished,
     running,
     stopped,
-    aborted: data.ended && recorded < 0 && winner < 0,
+    aborted,
     raced: recorded >= 0,
   }
 }

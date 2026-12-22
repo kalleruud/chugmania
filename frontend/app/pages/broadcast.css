@@ -417,12 +417,21 @@
   .split[tabindex] {
     cursor: pointer;
   }
-  .split[tabindex]:is(:hover, :focus) > div {
+  .split[tabindex]:is(:hover, :focus-visible) > div {
     outline: 2px solid white;
     outline-offset: 3px;
   }
-  .split:is(:hover, :focus) span {
+  .split:is(:hover, :focus-visible) span {
     display: block;
+  }
+  @media (hover: none) {
+    .split[tabindex]:focus > div {
+      outline: 2px solid white;
+      outline-offset: 3px;
+    }
+    .split:focus span {
+      display: block;
+    }
   }
 }
 @media (max-aspect-ratio: 1/1) {
