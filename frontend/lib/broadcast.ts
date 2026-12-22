@@ -98,6 +98,8 @@ export function race(
       last,
       latest,
       started: chug !== null,
+      start: chug,
+      splits,
     }
   })
   let leader = winner
@@ -111,12 +113,23 @@ export function race(
 }
 
 function interval(first: Position, second: Position, elapsed: number) {
-  if (second.last === first.last && (second.last > 0 || second.started))
-    return second.latest - first.latest
-  return elapsed - first.latest
+  const passed = (racer: Position, at: number) =>
+    (at ? racer.splits[at] : racer.start) ?? undefined
+  const reached = second.last > 0 || second.started
+  const shared = reached ? passed(first, second.last) : undefined
+  let gap = shared === undefined ? 0 : second.latest - shared
+  const ahead = passed(first, reached ? second.last + 1 : 0)
+  if (ahead !== undefined) gap = Math.max(gap, elapsed - ahead)
+  return gap
 }
 
-type Position = { last: number; latest: number; started: boolean }
+type Position = {
+  last: number
+  latest: number
+  started: boolean
+  start: number | null
+  splits: Partial<Record<number, number>>
+}
 
 function leading(left: Position, right: Position) {
   if (left.last !== right.last) return left.last > right.last ? 0 : 1
