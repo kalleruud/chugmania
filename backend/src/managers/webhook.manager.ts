@@ -207,29 +207,33 @@ export default class WebhookManager {
     let observedSectors = 1
     let observedLaps = 1
     let finishLap: number | undefined
+    let capturedSectors: number | undefined
     for (const event of events) {
       const point = WebhookManager.checkpoint(event)
       if (!point) continue
-      if (event.type === 'finish') finishLap ??= point.lap
+      if (event.type === 'finish') {
+        finishLap ??= point.lap
+        capturedSectors = Math.max(capturedSectors ?? 0, point.index)
+      }
       observedLaps = Math.max(observedLaps, point.lap)
       const sectors = event.type === 'finish' ? point.index : point.index + 1
       observedSectors = Math.max(observedSectors, sectors)
       if (point.lap > 1 && point.overall !== undefined) {
         const perLapSeen = (point.overall - point.index) / (point.lap - 1)
         if (Number.isInteger(perLapSeen))
-          observedSectors = Math.max(observedSectors, perLapSeen)
+          capturedSectors = Math.max(capturedSectors ?? 0, perLapSeen)
       }
     }
-    const perLap = start?.map?.checkpointsPerLap ?? track?.checkpointsPerLap
-    const declared = start?.map?.totalLaps
+    const declared = start?.map?.checkpointsPerLap
+    const saved = track?.checkpointsPerLap
+    let sectors = Math.max(observedSectors, capturedSectors ?? 0)
+    if (saved != null && capturedSectors === undefined) sectors = saved + 1
+    if (declared != null) sectors = declared + 1
+    const totalLaps = start?.map?.totalLaps
     let laps =
-      declared ?? finishLap ?? Math.max(track?.totalLaps ?? 1, observedLaps)
-    if (start?.map?.isLaps === false) laps = declared ?? 1
-    return {
-      laps,
-      sectors:
-        perLap === undefined || perLap === null ? observedSectors : perLap + 1,
-    }
+      totalLaps ?? finishLap ?? Math.max(track?.totalLaps ?? 1, observedLaps)
+    if (start?.map?.isLaps === false) laps = totalLaps ?? 1
+    return { laps, sectors }
   }
 
   private static replay(
