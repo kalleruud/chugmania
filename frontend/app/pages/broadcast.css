@@ -67,9 +67,6 @@
     border: none;
     pointer-events: none;
   }
-  & header a {
-    pointer-events: auto;
-  }
   & header img {
     width: clamp(49px, 6vw, 128px);
     filter: brightness(0) invert();
@@ -79,15 +76,6 @@
     min-width: 6vw;
     font: 700 clamp(12px, 1.1vw, 24px) Formula1;
     text-transform: uppercase;
-  }
-  & header span:before {
-    content: '';
-    display: inline-block;
-    width: 0.55em;
-    height: 0.55em;
-    border-radius: 50%;
-    margin-right: 0.5em;
-    background: var(--scarlet);
   }
   .stage {
     display: grid;

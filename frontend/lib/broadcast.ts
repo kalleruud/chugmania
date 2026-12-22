@@ -97,7 +97,6 @@ export function race(
       chug: chug ?? (running && !last ? elapsed : null),
       last,
       latest,
-      started: chug !== null,
       start: chug,
       splits,
     }
@@ -115,7 +114,7 @@ export function race(
 function interval(first: Position, second: Position, elapsed: number) {
   const passed = (racer: Position, at: number) =>
     (at ? racer.splits[at] : racer.start) ?? undefined
-  const reached = second.last > 0 || second.started
+  const reached = second.last > 0 || second.start !== null
   const shared = reached ? passed(first, second.last) : undefined
   let gap = shared === undefined ? 0 : second.latest - shared
   const ahead = passed(first, reached ? second.last + 1 : 0)
@@ -126,14 +125,14 @@ function interval(first: Position, second: Position, elapsed: number) {
 type Position = {
   last: number
   latest: number
-  started: boolean
   start: number | null
   splits: Partial<Record<number, number>>
 }
 
 function leading(left: Position, right: Position) {
   if (left.last !== right.last) return left.last > right.last ? 0 : 1
-  if (!left.last && left.started !== right.started) return left.started ? 0 : 1
+  const started = left.start !== null
+  if (!left.last && started !== (right.start !== null)) return started ? 0 : 1
   if (left.latest !== right.latest) return left.latest < right.latest ? 0 : 1
   return undefined
 }

@@ -7,7 +7,7 @@ import { Button } from '../ui/button'
 
 export default function BroadcastLink({ match }: { match: Match }) {
   const { matches } = useData()
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
   if (!matches?.some(item => item.id === match.id)) return null
   return (
     <Button
@@ -18,7 +18,7 @@ export default function BroadcastLink({ match }: { match: Match }) {
       aria-label={loc.no.match.broadcast}>
       <Link
         to={`/broadcast/${encodeURIComponent(match.id)}`}
-        state={{ from: pathname }}
+        state={{ from: pathname + search }}
         onClick={e => e.stopPropagation()}>
         <Tv />
       </Link>
