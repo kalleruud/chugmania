@@ -1,8 +1,9 @@
-import { useBroadcast } from '@/components/broadcast/useBroadcast'
 import { Spinner } from '@/components/ui/spinner'
 import { useData } from '@/contexts/DataContext'
+import { useBroadcast } from '@/hooks/useBroadcast'
 import { clock, race, type Racer } from '@/lib/broadcast'
 import loc from '@common/locale/locales'
+import type { Match } from '@common/models/match'
 import { getTrackName } from '@common/models/track'
 import { ArrowLeft, ArrowRight, Maximize, Minimize, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -56,7 +57,7 @@ function RaceBar({
             )
           })}
           <div className='finishLine'>
-            <b>{clock(ms)}</b>
+            <b data-empty={ms === null || undefined}>{clock(ms)}</b>
           </div>
         </div>
       ))}
@@ -117,6 +118,16 @@ function Lane({
   )
 }
 
+function statusLabel(
+  recorded: Match['status'],
+  shown: Match['status'],
+  awarded: boolean
+) {
+  if (awarded) return loc.no.tournament.awarded
+  if (recorded === 'draft') return loc.no.common.status.draft
+  return loc.no.common.status[shown]
+}
+
 export default function BroadcastPage() {
   const { id } = useParams()
   const { matches, users, tracks, isLoadingData } = useData()
@@ -152,9 +163,7 @@ export default function BroadcastPage() {
   const status = finished ? 'completed' : match.status
   const raced = data.seats.some(seat => seat.finish !== null)
   const awarded = !!match.tournament?.awarded && !raced
-  let label = loc.no.common.status[status]
-  if (match.status === 'draft') label = loc.no.common.status.draft
-  if (awarded) label = loc.no.tournament.awarded
+  const label = statusLabel(match.status, status, awarded)
   const back = match.session ? '/sessions/' + match.session : '/'
   const exit = () => {
     if (document.fullscreenElement) void document.exitFullscreen()

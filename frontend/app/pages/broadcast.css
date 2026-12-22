@@ -45,13 +45,6 @@
     font: 700 1.4vw Formula1;
     text-transform: uppercase;
   }
-  .spine span {
-    max-height: 42%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    color: var(--signal);
-    font: 700 min(1.2vw, 1.9vh) Formula1;
-  }
   .raceBars.dense {
     --space: min(0.25vw, 3px);
   }
@@ -60,8 +53,7 @@
   }
   & header,
   .controls,
-  .legend,
-  .seat {
+  .legend {
     display: flex;
     align-items: center;
   }
@@ -131,11 +123,6 @@
     padding: 7vh 4.5vw 0 6vw;
     border: none;
     position: relative;
-  }
-  .seat {
-    justify-content: center;
-    gap: 0.55em;
-    font: 700 clamp(15px, 1.6vw, 40px) Formula1;
   }
   .seat svg {
     width: 1.6em;
@@ -214,8 +201,12 @@
     );
     clip-path: polygon(0 0, 100% 0, 100% 100%, 0 calc(100% - 3.5vw));
   }
-  .spine span,
-  .seat {
+  .spine span {
+    max-height: 42%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--signal);
+    font: 700 min(1.2vw, 1.9vh) Formula1;
     writing-mode: vertical-rl;
     transform: rotate(180deg);
     text-transform: uppercase;
@@ -225,16 +216,22 @@
   .right {
     padding-inline: 4.5vw 6vw;
   }
-  .seat,
-  .right .seat {
+  .seat {
     position: absolute;
     inset: 0 auto 0 0;
     width: 3.75vw;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1.1em;
     background: #090a10ba;
     color: white;
-    flex-direction: row;
-    font-size: 1.5vw;
-    gap: 1.1em;
+    font: 700 1.5vw Formula1;
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    text-transform: uppercase;
+    letter-spacing: 0.18em;
+    white-space: nowrap;
   }
   .right .seat {
     inset: 0 0 0 auto;
@@ -373,7 +370,7 @@
   .finishLine {
     background-image: repeating-conic-gradient(white 0 25%, var(--base) 0 50%);
   }
-  .raceBar .finishLine b {
+  .raceBar .finishLine b:not([data-empty]) {
     color: var(--yellow);
   }
   .raceBar b {
@@ -468,6 +465,7 @@
       grid-row: 2;
       align-self: start;
       margin-top: 3vh;
+      font-size: 2vw;
     }
     .seat,
     .right .seat {
@@ -553,9 +551,6 @@
     .startMark + .raceLap .split:nth-child(-n + 3) span {
       left: 0;
       transform: none;
-    }
-    .spine span {
-      font-size: 2vw;
     }
     .legend {
       gap: 1em;

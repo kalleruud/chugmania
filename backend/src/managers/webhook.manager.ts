@@ -180,6 +180,75 @@ export default class WebhookManager {
     }
   }
 
+  private static checkpoint(event: Event) {
+    if (
+      event.type !== 'checkpoint' &&
+      event.type !== 'lap' &&
+      event.type !== 'finish'
+    )
+      return undefined
+    const point = event.checkpoint as
+      Partial<typeof event.checkpoint> | undefined
+    if (point?.lapNumber === undefined) return undefined
+    if (point.checkpointLapIndex === undefined) return undefined
+    return { lap: point.lapNumber, index: point.checkpointLapIndex }
+  }
+
+  private static layout(
+    events: Event[],
+    track:
+      { totalLaps: number | null; checkpointsPerLap: number | null } | undefined
+  ) {
+    const start = events.find(e => e.type === 'start')
+    let observedSectors = 1
+    let observedLaps = 1
+    for (const event of events) {
+      const point = WebhookManager.checkpoint(event)
+      if (!point) continue
+      observedLaps = Math.max(observedLaps, point.lap)
+      const sectors = event.type === 'finish' ? point.index : point.index + 1
+      observedSectors = Math.max(observedSectors, sectors)
+    }
+    const perLap = start?.map?.checkpointsPerLap ?? track?.checkpointsPerLap
+    return {
+      laps: start?.map?.totalLaps ?? track?.totalLaps ?? observedLaps,
+      sectors:
+        perLap === undefined || perLap === null ? observedSectors : perLap + 1,
+    }
+  }
+
+  private static replay(
+    events: Event[],
+    seats: BroadcastSeat[],
+    laps: number,
+    sectors: number
+  ) {
+    let elapsed = 0
+    for (const event of events) {
+      elapsed = Math.max(elapsed, event.durationMs)
+      if (event.type === 'end') break
+      if (event.type === 'start' || event.type === 'respawn') continue
+      const seat = seats.at(event.player.playerIndex)
+      if (!seat) continue
+      if (event.type === 'first_throttle') {
+        seat.chug ??= Math.max(0, event.durationMs)
+        continue
+      }
+      const point = WebhookManager.checkpoint(event)
+      let index = point ? (point.lap - 1) * sectors + point.index : NaN
+      if (event.type === 'finish') {
+        if (event.durationMs <= 0) continue
+        index = laps * sectors
+        seat.finish = event.durationMs
+        elapsed = event.durationMs
+      }
+      if (index > 0 && index <= laps * sectors)
+        seat.splits[index] ??= event.durationMs
+      if (seat.finish) break
+    }
+    return elapsed
+  }
+
   static async onGetMatchBroadcast(
     socket: TypedSocket,
     request: EventReq<'get_match_broadcast'>
@@ -200,13 +269,10 @@ export default class WebhookManager {
       ? WebhookManager.received(match.webhookCapture)
       : []
     const events = received.map(({ event }) => event)
-    const start = events.find(e => e.type === 'start')
     const track = match.track
       ? TrackSource.getActiveById(match.track)
       : undefined
-    const sectors =
-      (start?.map?.checkpointsPerLap ?? track?.checkpointsPerLap ?? 0) + 1
-    const laps = start?.map?.totalLaps ?? track?.totalLaps ?? 1
+    const { laps, sectors } = WebhookManager.layout(events, track)
     if (
       !Number.isSafeInteger(laps) ||
       !Number.isSafeInteger(sectors) ||
@@ -223,32 +289,8 @@ export default class WebhookManager {
       finish: null,
       splits: {},
     }))
-    let elapsed = 0
+    let elapsed = WebhookManager.replay(events, seats, laps, sectors)
     let running = false
-    for (const event of events) {
-      elapsed = Math.max(elapsed, event.durationMs)
-      if (event.type === 'end') break
-      if (event.type === 'start' || event.type === 'respawn') continue
-      const seat = seats.at(event.player.playerIndex)
-      if (!seat) continue
-      if (event.type === 'first_throttle') {
-        seat.chug ??= Math.max(0, event.durationMs)
-        continue
-      }
-      const point = event.checkpoint as
-        Partial<typeof event.checkpoint> | undefined
-      const lap = point?.lapNumber ?? NaN
-      let index = (lap - 1) * sectors + (point?.checkpointLapIndex ?? NaN)
-      if (event.type === 'finish') {
-        if (event.durationMs <= 0) continue
-        index = laps * sectors
-        seat.finish = event.durationMs
-        elapsed = event.durationMs
-      }
-      if (index > 0 && index <= laps * sectors)
-        seat.splits[index] ??= event.durationMs
-      if (seat.finish) break
-    }
     if (
       match.status === 'in_progress' &&
       events.length &&

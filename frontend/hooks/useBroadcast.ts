@@ -11,6 +11,7 @@ export function useBroadcast(match: Match | undefined) {
   }>()
   const [error, setError] = useState(false)
   const [now, setNow] = useState(0)
+  const [retry, setRetry] = useState(0)
   const requested = useRef(0)
   const applied = useRef(0)
   useEffect(() => {
@@ -18,9 +19,17 @@ export function useBroadcast(match: Match | undefined) {
     const request = ++requested.current
     const { id } = match
     const key = `${id}:${match.webhookCapture}`
-    void socket
-      .emitWithAck('get_match_broadcast', { type: 'MatchBroadcastRequest', id })
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const reply = socket.emitWithAck('get_match_broadcast', {
+      type: 'MatchBroadcastRequest',
+      id,
+    })
+    const timeout = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error('timeout')), 10_000)
+    })
+    void Promise.race([reply, timeout])
       .then(response => {
+        clearTimeout(timer)
         if (request < applied.current) return
         applied.current = request
         if (!response.success) {
@@ -42,9 +51,12 @@ export function useBroadcast(match: Match | undefined) {
         })
       })
       .catch(() => {
-        if (request >= applied.current) setError(true)
+        if (request < requested.current) return
+        setError(true)
+        timer = setTimeout(() => setRetry(count => count + 1), 2000)
       })
-  }, [match, isConnected, socket])
+    return () => clearTimeout(timer)
+  }, [match, isConnected, socket, retry])
   const current =
     match && snapshot?.key === `${match.id}:${match.webhookCapture}`
       ? snapshot
