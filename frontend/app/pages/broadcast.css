@@ -345,6 +345,12 @@
   .raceLap {
     flex: 1;
     min-width: 0;
+    container-type: inline-size;
+  }
+  @container (width < 8vw) {
+    .finishLine b:not(.current) {
+      display: none;
+    }
   }
   .finishLine {
     background-image: repeating-conic-gradient(white 0 25%, var(--base) 0 50%);
@@ -543,6 +549,11 @@
     }
     .raceBars.dense b {
       font-size: 2.6vw;
+    }
+    @container (width < 15vw) {
+      .finishLine b:not(.current) {
+        display: none;
+      }
     }
     .split {
       height: 5vw;
