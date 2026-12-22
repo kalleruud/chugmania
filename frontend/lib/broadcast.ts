@@ -60,18 +60,14 @@ export function race(
     const last = checkpoints[side]
     const latest = splits[last] ?? chug ?? 0
     const moving = last > 0 || chug !== null
+    const active = Math.floor(last / data.sectors)
     const laps = Array.from({ length: data.laps }, (_, lap) => {
       const offset = lap * data.sectors
       const begin = offset === 0 ? chug : splits[offset]
       const end = splits[offset + data.sectors]
       let ms = null
       if (begin != null && end != null) ms = end - begin
-      else if (
-        begin != null &&
-        clocked &&
-        moving &&
-        Math.floor(last / data.sectors) === lap
-      )
+      else if (begin != null && clocked && active === lap)
         ms = Math.max(0, elapsed - begin)
       const sectors = lengths.map((length, i) => {
         const index = offset + i
