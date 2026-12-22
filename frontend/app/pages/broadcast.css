@@ -457,6 +457,10 @@
       position: static;
       justify-content: center;
       order: 1;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    .legend {
+      padding-bottom: 1.5vh;
     }
     .raceBar strong {
       max-width: 60vw;
