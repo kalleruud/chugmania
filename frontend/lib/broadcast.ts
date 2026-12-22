@@ -29,7 +29,9 @@ export function race(
   const total = lengths.reduce((a, b) => a + b, 0)
   const players = [match.user1, match.user2]
   const recorded = data.seats.findIndex(s => s.finish !== null)
+  const [left, right] = data.seats
   let winner = recorded
+  if (left.finish !== null && left.finish === right.finish) winner = -1
   if (match.status === 'completed' || match.tournament?.awarded)
     winner = match.winner ? players.indexOf(match.winner) : -1
   if (match.status === 'cancelled' && !match.tournament?.awarded) winner = -1
@@ -117,6 +119,7 @@ export function race(
     leader,
     finished,
     running,
+    stopped,
     aborted: data.ended && recorded < 0 && winner < 0,
     raced: recorded >= 0,
   }

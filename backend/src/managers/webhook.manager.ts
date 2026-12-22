@@ -230,7 +230,9 @@ export default class WebhookManager {
     sectors: number
   ) {
     let elapsed = 0
+    let cutoff = Infinity
     for (const event of events) {
+      if (event.durationMs > cutoff) break
       elapsed = Math.max(elapsed, event.durationMs)
       if (event.type === 'end') break
       if (event.type === 'start' || event.type === 'respawn') continue
@@ -247,10 +249,10 @@ export default class WebhookManager {
         index = laps * sectors
         seat.finish = event.durationMs
         elapsed = event.durationMs
+        cutoff = event.durationMs
       }
       if (index > 0 && index <= laps * sectors)
         seat.splits[index] ??= event.durationMs
-      if (seat.finish) break
     }
     return elapsed
   }

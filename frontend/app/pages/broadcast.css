@@ -17,17 +17,6 @@
     right: calc(1vw + env(safe-area-inset-right));
     gap: 0.5vw;
   }
-  .controls :is(button, a) {
-    padding: 6px;
-    color: var(--color-gray-300);
-  }
-  .controls svg {
-    width: 18px;
-    height: 18px;
-  }
-  .controls :is(button, a):hover {
-    color: white;
-  }
   .identity {
     width: 100%;
   }
@@ -250,6 +239,10 @@
     .lane[data-rank='2']
     :is(.signature, .driver, .instrument) {
     translate: 0 2.2vh;
+  }
+  &:is([data-status='in_progress'], [data-status='stopped'])
+    .lane[data-rank='2']
+    :is(.signature, .driver, .instrument) {
     filter: grayscale(0.75) brightness(1.15);
     opacity: 0.66;
   }
@@ -304,7 +297,8 @@
   .raceBars {
     display: grid;
     gap: 1.8vh;
-    padding: 3vw 6vw;
+    padding: 3vw max(6vw, env(safe-area-inset-right)) 3vw
+      max(6vw, env(safe-area-inset-left));
     --clock-space: 3vw;
     --space: 0.6vw;
   }
@@ -330,7 +324,7 @@
   }
   @media (aspect-ratio > 1/1) {
     .raceBars {
-      padding-right: 9.5vw;
+      padding-right: max(9.5vw, env(safe-area-inset-right));
     }
     .startMark {
       margin-left: 3.5vw;
@@ -420,11 +414,14 @@
     right: 0;
     transform: none;
   }
-  .split[tabindex]:is(:hover, :focus-visible) > div {
+  .split[tabindex] {
+    cursor: pointer;
+  }
+  .split[tabindex]:is(:hover, :focus) > div {
     outline: 2px solid white;
     outline-offset: 3px;
   }
-  .split:is(:hover, :focus-visible) span {
+  .split:is(:hover, :focus) span {
     display: block;
   }
 }
