@@ -214,9 +214,11 @@ export default class WebhookManager {
       observedLaps = Math.max(observedLaps, point.lap)
       const sectors = event.type === 'finish' ? point.index : point.index + 1
       observedSectors = Math.max(observedSectors, sectors)
-      const perLapSeen = (point.overall ?? 0) / (point.lap - 1)
-      if (point.index === 0 && Number.isInteger(perLapSeen))
-        observedSectors = Math.max(observedSectors, perLapSeen)
+      if (point.lap > 1 && point.overall !== undefined) {
+        const perLapSeen = (point.overall - point.index) / (point.lap - 1)
+        if (Number.isInteger(perLapSeen))
+          observedSectors = Math.max(observedSectors, perLapSeen)
+      }
     }
     const perLap = start?.map?.checkpointsPerLap ?? track?.checkpointsPerLap
     const declared = start?.map?.totalLaps
