@@ -305,7 +305,9 @@ export default class WebhookManager {
       if (live && previous && event.sequence !== previous.sequence + 1) break
       events.push(event)
     }
-    const track = match.track ? TrackSource.findById(match.track) : undefined
+    const track = match.track
+      ? TrackSource.findById(match.track, true)
+      : undefined
     const { laps, sectors } = WebhookManager.layout(events, track)
     if (
       !Number.isSafeInteger(laps) ||
