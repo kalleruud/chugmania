@@ -239,9 +239,13 @@ export default class WebhookManager {
     sectors: number
   ) {
     let elapsed = 0
-    let cutoff = Infinity
+    const cutoff = Math.min(
+      ...events
+        .filter(event => event.type === 'finish' && event.durationMs > 0)
+        .map(event => event.durationMs)
+    )
     for (const event of events) {
-      if (event.durationMs > cutoff) break
+      if (event.durationMs > cutoff) continue
       elapsed = Math.max(elapsed, event.durationMs)
       if (
         event.type === 'end' ||
@@ -261,8 +265,6 @@ export default class WebhookManager {
         if (event.durationMs <= 0) continue
         index = laps * sectors
         seat.finish = event.durationMs
-        elapsed = event.durationMs
-        cutoff = event.durationMs
       }
       if (index > 0 && index <= laps * sectors)
         seat.splits[index] ??= event.durationMs
