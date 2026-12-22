@@ -107,14 +107,16 @@ function Lane({
         <h1
           className='signature font-northwell text-primary normal-case'
           style={{
-            fontSize: `min(12vh,${Math.min(7.4, 65 / name.length)}vw)`,
+            fontSize: `min(var(--signature-max),${65 / Math.max(1, name.length)}vw)`,
           }}>
           {name || ' '}
         </h1>
         <h1
           className='driver font-f1 uppercase'
-          style={{ fontSize: `${Math.min(5.6, 40 / surname.length)}vw` }}>
-          {surname}
+          style={{
+            fontSize: `min(var(--driver-max),${40 / Math.max(1, surname.length)}vw)`,
+          }}>
+          {surname || ' '}
         </h1>
       </div>
       <div className='instrument'>
