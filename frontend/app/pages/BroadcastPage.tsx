@@ -1,4 +1,10 @@
 import { Button } from '@/components/ui/button'
+import {
+  Empty,
+  EmptyContent,
+  EmptyHeader,
+  EmptyTitle,
+} from '@/components/ui/empty'
 import { Spinner } from '@/components/ui/spinner'
 import { useData } from '@/contexts/DataContext'
 import { useBroadcast } from '@/hooks/useBroadcast'
@@ -177,11 +183,21 @@ export default function BroadcastPage() {
     )
   if (!match || !data)
     return (
-      <main className='grid min-h-dvh place-content-center gap-4 text-center'>
-        {match ? 'Kunne ikke hente tidene' : 'Fant ikke kampen'}
-        <Link to={back} replace>
-          Lukk
-        </Link>
+      <main className='grid min-h-dvh place-items-center'>
+        <Empty className='m-safe-or-4 max-w-2xl border border-dashed'>
+          <EmptyHeader>
+            <EmptyTitle>
+              {match ? 'Kunne ikke hente tidene' : 'Fant ikke kampen'}
+            </EmptyTitle>
+          </EmptyHeader>
+          <EmptyContent>
+            <Button variant='outline' asChild>
+              <Link to={back} replace>
+                Lukk
+              </Link>
+            </Button>
+          </EmptyContent>
+        </Empty>
       </main>
     )
   const track = tracks.find(t => t.id === match.track)
