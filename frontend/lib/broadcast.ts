@@ -101,7 +101,7 @@ export function race(
       laps,
       time,
       gap: 0,
-      chug: chug ?? (clocked && !last ? elapsed : null),
+      chug: chug ?? (!last && (clocked || recorded >= 0) ? elapsed : null),
       last,
       latest,
       throttle: chug,
