@@ -6,7 +6,7 @@
   position: relative;
   background: var(--base);
   color: white;
-  font-family: 'Titillium Web', sans-serif;
+  font-family: var(--font-sans);
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
@@ -40,7 +40,7 @@
     overflow: hidden;
     text-overflow: ellipsis;
     width: 9vw;
-    font: 700 1.4vw Formula1;
+    font: 700 1.4vw var(--font-f1);
     text-transform: uppercase;
   }
   .raceBars.dense {
@@ -71,7 +71,7 @@
   & header span {
     text-align: right;
     min-width: 6vw;
-    font: 700 clamp(12px, 1.1vw, 24px) Formula1;
+    font: 700 clamp(12px, 1.1vw, 24px) var(--font-f1);
     text-transform: uppercase;
   }
   .stage {
@@ -117,7 +117,7 @@
     color: white;
   }
   .timer {
-    font: italic 4.3vw/1.25 Formula1;
+    font: italic 4.3vw/1.25 var(--font-f1);
     letter-spacing: -0.035em;
   }
   .legend {
@@ -191,7 +191,7 @@
     overflow: hidden;
     text-overflow: ellipsis;
     color: var(--color-yellow-200);
-    font: 700 min(1.2vw, 1.9vh) Formula1;
+    font: 700 min(1.2vw, 1.9vh) var(--font-f1);
     writing-mode: vertical-rl;
     transform: rotate(180deg);
     text-transform: uppercase;
@@ -211,7 +211,7 @@
     gap: 1.1em;
     background: #090a10ba;
     color: white;
-    font: 700 1.5vw Formula1;
+    font: 700 1.5vw var(--font-f1);
     writing-mode: vertical-rl;
     transform: rotate(180deg);
     text-transform: uppercase;
@@ -279,7 +279,7 @@
     display: none;
   }
   .standing {
-    font: 700 min(10vw, 16vh)/1 Formula1;
+    font: 700 min(10vw, 16vh)/1 var(--font-f1);
     letter-spacing: -0.07em;
     display: flex;
     align-items: flex-start;
@@ -297,7 +297,7 @@
     font-size: 6vw;
   }
   .gap {
-    font: 400 1.35vw Formula1;
+    font: 400 1.35vw var(--font-f1);
     min-height: 1.2em;
   }
   .raceBars {
@@ -361,7 +361,7 @@
     position: absolute;
     bottom: calc(100% + 0.4vw);
     white-space: nowrap;
-    font: italic 1.85vw Formula1;
+    font: italic 1.85vw var(--font-f1);
     left: 50%;
     translate: -50% 0;
   }
@@ -403,7 +403,7 @@
     pointer-events: none;
     left: 50%;
     transform: translateX(-50%);
-    font: 700 1.1vw Formula1;
+    font: 700 1.1vw var(--font-f1);
     background: var(--color-gray-900);
     color: white;
     box-shadow:
