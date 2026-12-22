@@ -351,6 +351,9 @@
     .finishLine b:not(.current) {
       display: none;
     }
+    .startMark + .raceLap .finishLine b {
+      translate: 0.8em 0;
+    }
   }
   .finishLine {
     background-image: repeating-conic-gradient(white 0 25%, var(--base) 0 50%);
@@ -555,7 +558,7 @@
         display: none;
       }
       .startMark + .raceLap .finishLine b {
-        translate: 2vw 0;
+        translate: 0.8em 0;
       }
     }
     .split {
@@ -569,6 +572,7 @@
     }
     .startMark + .raceLap .split:nth-child(-n + 3) span {
       left: 0;
+      right: auto;
       transform: none;
     }
     .legend {

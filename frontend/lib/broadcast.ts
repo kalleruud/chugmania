@@ -31,18 +31,16 @@ export function race(
   const recorded = data.seats.findIndex(s => s.finish !== null)
   const [left, right] = data.seats
   const tied = left.finish !== null && left.finish === right.finish
+  const cancelled = match.status === 'cancelled'
   let winner = recorded
   if (tied) winner = -1
   if (match.status === 'completed' || match.tournament?.awarded)
     winner = match.winner ? players.indexOf(match.winner) : -1
-  if (match.status === 'cancelled' && !match.tournament?.awarded) winner = -1
+  if (cancelled && !match.tournament?.awarded) winner = -1
   const finished =
-    winner >= 0 ||
-    match.status === 'completed' ||
-    (tied && match.status !== 'cancelled')
+    winner >= 0 || match.status === 'completed' || (tied && !cancelled)
   const running = data.running && match.status === 'in_progress'
-  const aborted =
-    data.ended && recorded < 0 && winner < 0 && match.status !== 'cancelled'
+  const aborted = data.ended && recorded < 0 && winner < 0 && !cancelled
   const stopped = aborted && !finished
   const clocked = running || stopped
   const best = lengths.map(() => Infinity)
