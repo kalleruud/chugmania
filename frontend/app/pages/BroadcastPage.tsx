@@ -167,6 +167,8 @@ export default function BroadcastPage() {
       if (document.fullscreenElement) void document.exitFullscreen()
     }
   }, [])
+  let back = match?.session ? '/sessions/' + match.session : '/'
+  if (isOrigin(location.state)) back = location.state.from
   if (isLoadingData || (match && !data && !error))
     return (
       <main className='grid min-h-dvh place-items-center'>
@@ -177,7 +179,9 @@ export default function BroadcastPage() {
     return (
       <main className='grid min-h-dvh place-content-center gap-4 text-center'>
         {match ? 'Kunne ikke hente tidene' : 'Fant ikke kampen'}
-        <Link to='/'>Til forsiden</Link>
+        <Link to={back} replace>
+          Lukk
+        </Link>
       </main>
     )
   const track = tracks.find(t => t.id === match.track)
@@ -189,8 +193,6 @@ export default function BroadcastPage() {
   let state = label
   if (aborted && match.status !== 'draft') state = 'Avbrutt'
   if (error) state = offline ? 'Frakoblet' : 'Henter på nytt'
-  let back = match.session ? '/sessions/' + match.session : '/'
-  if (isOrigin(location.state)) back = location.state.from
   const dense =
     data.sectors * data.laps > denseSegments || data.laps > denseLaps
   return (
