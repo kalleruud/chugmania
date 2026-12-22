@@ -10,9 +10,9 @@ import { useEffect, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router'
 import './broadcast.css'
 
-function lapState(ms: number | null, sectors: { value: number | null }[]) {
+function lapState(ms: number | null, live: boolean) {
   if (ms === null) return 'empty'
-  if (sectors.at(-1)?.value === null) return 'live'
+  if (live) return 'live'
   return undefined
 }
 
@@ -33,7 +33,7 @@ function RaceBar({
       <div className='startMark'>
         <b>{clock(racer.chug)}</b>
       </div>
-      {racer.laps.map(({ sectors, ms }, lap) => (
+      {racer.laps.map(({ sectors, ms, live }, lap) => (
         <div className='raceLap' key={lap}>
           {sectors.map(({ value, improved, fraction, length }, i) => {
             const other = rival.laps[lap].sectors[i].value
@@ -64,7 +64,7 @@ function RaceBar({
             )
           })}
           <div className='finishLine'>
-            <b className={lapState(ms, sectors)}>{clock(ms)}</b>
+            <b className={lapState(ms, live)}>{clock(ms)}</b>
           </div>
         </div>
       ))}
@@ -195,7 +195,7 @@ export default function BroadcastPage() {
       <header>
         <img src='/cm.svg' alt='Chugmania' />
         <span className='flex items-center justify-end gap-2'>
-          {status === 'in_progress' && !error && (
+          {data.running && status === 'in_progress' && !error && (
             <i className='size-2 rounded-full bg-primary motion-safe:animate-pulse' />
           )}
           {state}

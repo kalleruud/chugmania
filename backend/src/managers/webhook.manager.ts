@@ -300,7 +300,7 @@ export default class WebhookManager {
     if (
       match.status === 'in_progress' &&
       events.length &&
-      !events.some(e => e.type === 'end') &&
+      !received.some(({ event }) => event.type === 'end') &&
       !seats.some(s => s.finish)
     ) {
       running = true

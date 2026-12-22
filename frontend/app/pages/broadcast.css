@@ -368,10 +368,10 @@
   .startMark,
   .raceBar .finishLine {
     position: relative;
-    width: 0.7vw;
     height: 3vw;
   }
   .raceBar .finishLine {
+    width: 0.7vw;
     background-size: 0.7vw 0.7vw;
   }
   .startMark {
@@ -513,9 +513,9 @@
     .startMark,
     .raceBar .finishLine {
       height: 5vw;
-      width: 1.2vw;
     }
     .raceBar .finishLine {
+      width: 1.2vw;
       background-size: 1.2vw 1.2vw;
     }
     .startMark {
