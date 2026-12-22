@@ -219,7 +219,7 @@
     position: relative;
     z-index: 1;
     margin-bottom: -0.18em;
-    padding-top: calc(0.52 * (var(--signature-max) - 1em));
+    padding-top: calc((0.7 - 0.18) * (var(--signature-max) - 1em));
   }
   .driver {
     font-weight: 900;
