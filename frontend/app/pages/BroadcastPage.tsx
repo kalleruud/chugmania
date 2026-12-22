@@ -21,11 +21,15 @@ function RaceBar({
   racer,
   rival,
   best,
+  crowded,
 }: {
   racer: Racer
   rival: Racer
   best: number[]
+  crowded: boolean
 }) {
+  const active = racer.laps.findIndex(lap => lap.live)
+  const current = active < 0 ? racer.laps.length - 1 : active
   return (
     <div className='raceBar'>
       <strong title={racer.surname || racer.name}>
@@ -65,7 +69,9 @@ function RaceBar({
             )
           })}
           <div className='finishLine'>
-            <b className={lapState(ms, live)}>{clock(ms)}</b>
+            {(!crowded || lap === current) && (
+              <b className={lapState(ms, live)}>{clock(ms)}</b>
+            )}
           </div>
         </div>
       ))}
@@ -127,6 +133,7 @@ function Lane({
 }
 
 const denseSegments = 28
+const crowdedLaps = 5
 
 function isOrigin(state: unknown): state is { from: string } {
   return (
@@ -218,6 +225,7 @@ export default function BroadcastPage() {
             racer={racer}
             rival={racers[1 - racer.side]}
             best={best}
+            crowded={data.laps > crowdedLaps}
           />
         ))}
       </div>
