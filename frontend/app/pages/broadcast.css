@@ -362,6 +362,9 @@
     .raceBar strong {
       width: 12vw;
     }
+    .startMark {
+      margin-left: 3.5vw;
+    }
     .raceBar:first-child strong {
       translate: 0 -3.1vw;
     }
