@@ -16,8 +16,8 @@ import type { Match } from '@common/models/match'
 import { getTrackName } from '@common/models/track'
 import { isInactiveFinalReset } from '@common/utils/tournament'
 import { ArrowLeft, ArrowRight, Maximize, Minimize, X } from 'lucide-react'
-import { useEffect, useState } from 'react'
-import { Link, useLocation, useParams } from 'react-router'
+import { useEffect, useState, type MouseEvent } from 'react'
+import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import './broadcast.css'
 
 function lapState(ms: number | null, live: boolean) {
@@ -163,6 +163,7 @@ function statusLabel(match: Match, shown: Match['status'], awarded: boolean) {
 export default function BroadcastPage() {
   const { id } = useParams()
   const location = useLocation()
+  const navigate = useNavigate()
   const { matches, users, tracks, isLoadingData } = useData()
   const found = matches?.find(item => item.id === id)
   const { data, elapsed, error, offline } = useBroadcast(found)
@@ -178,6 +179,11 @@ export default function BroadcastPage() {
   }, [])
   let back = match?.session ? '/sessions/' + match.session : '/'
   if (isOrigin(location.state)) back = location.state.from
+  const close = (event: MouseEvent) => {
+    if (!isOrigin(location.state)) return
+    event.preventDefault()
+    void navigate(-1)
+  }
   const retrying = offline ? 'Frakoblet' : 'Henter på nytt'
   if (isLoadingData || (match && !data && !error))
     return (
@@ -197,7 +203,7 @@ export default function BroadcastPage() {
           </EmptyHeader>
           <EmptyContent>
             <Button variant='outline' asChild>
-              <Link to={back} replace>
+              <Link to={back} replace onClick={close}>
                 Lukk
               </Link>
             </Button>
@@ -242,7 +248,7 @@ export default function BroadcastPage() {
           </Button>
         )}
         <Button asChild variant='ghost' size='icon-sm'>
-          <Link to={back} replace aria-label='Lukk'>
+          <Link to={back} replace onClick={close} aria-label='Lukk'>
             <X />
           </Link>
         </Button>
