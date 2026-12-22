@@ -98,6 +98,8 @@ export type BroadcastSeat = {
 
 export type MatchBroadcast = {
   success: true
+  capture: string | null
+  cancelled: boolean
   elapsed: number
   running: boolean
   ended: boolean

@@ -342,7 +342,17 @@ export default class WebhookManager {
       )
       elapsed = Math.max(elapsed, Date.now() - raceStart)
     }
-    return { success: true, elapsed, running, ended, laps, sectors, seats }
+    return {
+      success: true,
+      capture: match.webhookCapture ?? null,
+      cancelled: match.status === 'cancelled',
+      elapsed,
+      running,
+      ended,
+      laps,
+      sectors,
+      seats,
+    }
   }
 
   static async onGetTrackSectors(
