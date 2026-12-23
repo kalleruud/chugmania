@@ -106,7 +106,7 @@ export function race(
       return { ms, sectors, live, improved }
     })
     const stored = side ? match.user2DurationMs : match.user1DurationMs
-    let time: number | null = clocked ? elapsed : null
+    let time: number | null = null
     if (winner === side) time = finish ?? stored ?? match.duration
     else if (winner < 0 && match.status === 'completed') time = stored
     else if (winner < 0 && finish !== null) time = finish
@@ -142,7 +142,7 @@ export function race(
     ...racers.flatMap(({ throttle }) => (throttle === null ? [] : [throttle]))
   )
   const bestTime = Math.min(
-    ...racers.flatMap(({ time }) => (time && !clocked ? [time] : []))
+    ...racers.flatMap(({ time }) => (time ? [time] : []))
   )
   return {
     racers,

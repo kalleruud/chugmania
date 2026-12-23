@@ -1,4 +1,4 @@
-import ConfirmationButton from '@/components/ConfirmationButton'
+import TrackMinimap from '@/components/track/TrackMinimap'
 import { Button } from '@/components/ui/button'
 import {
   Empty,
@@ -12,14 +12,14 @@ import { useAuth } from '@/contexts/AuthContext'
 import { useData } from '@/contexts/DataContext'
 import { useTimeEntryInput } from '@/contexts/TimeEntryInputContext'
 import { useBroadcast } from '@/hooks/useBroadcast'
-import { useMatch } from '@/hooks/useMatch'
+import { useTrackImage } from '@/hooks/useTrackImage'
 import { clock, race, type Racer } from '@/lib/broadcast'
 import { cn } from '@/lib/utils'
 import loc from '@common/locale/locales'
 import type { Match } from '@common/models/match'
-import { getTrackName } from '@common/models/track'
+import type { Track } from '@common/models/track'
 import { isInactiveFinalReset } from '@common/utils/tournament'
-import { ArrowLeftRight, Maximize, Minimize, Pencil, X } from 'lucide-react'
+import { Maximize, Minimize, Pencil, X } from 'lucide-react'
 import { useEffect, useState, type MouseEvent } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import './broadcast.css'
@@ -119,6 +119,8 @@ function Lane({
   const { side, name, surname, time } = racer
   let rank = null
   if (leader >= 0) rank = leader === side ? 1 : 2
+  const { winner, loser } = loc.no.match.form
+  const standing = finished && rank && (rank === 1 ? winner : loser)
   return (
     <section data-rank={rank} className='lane'>
       <div className='identity'>
@@ -139,15 +141,12 @@ function Lane({
           </h1>
         </div>
       </div>
-      {(finished || time !== null) && (
+      {(standing || time !== null) && (
         <div className='instrument'>
-          {finished && rank && (
-            <div className='standing'>
-              <span>P</span>
-              {rank}
-            </div>
-          )}
-          <div className={cn('timer', tone(time, bestTime))}>{clock(time)}</div>
+          {standing && <div className='standing'>{standing}</div>}
+          <div className={cn('timer', tone(time, bestTime))}>
+            {time === null ? '\u00a0' : clock(time)}
+          </div>
         </div>
       )}
     </section>
@@ -157,23 +156,45 @@ function Lane({
 const denseSegments = 28
 const denseLaps = 3
 
-function Centre({ match, gap }: { match: Match; gap: number }) {
-  const { canSetResult, swapSeats } = useMatch(match)
+function Backdrop({ track }: { track: Track | undefined }) {
+  const { imageUrl, onError } = useTrackImage(track)
+  if (!imageUrl) return undefined
+  return <img className='backdrop' src={imageUrl} alt='' onError={onError} />
+}
+
+function Centre({
+  track,
+  state,
+  time,
+  gap,
+}: {
+  track: Track | undefined
+  state: string | undefined
+  time: number | null
+  gap: number
+}) {
   return (
-    <div className='centre'>
-      {gap > 0 && (
-        <div className='gap'>+{(Math.floor(gap) / 1000).toFixed(3)} s</div>
-      )}
-      {canSetResult && (
-        <ConfirmationButton
-          variant='outline'
-          size='sm'
-          title={loc.no.match.swapSeats}
-          onClick={swapSeats}>
-          <ArrowLeftRight />
-          {loc.no.match.swapSeats}
-        </ConfirmationButton>
-      )}
+    <div className='spine'>
+      <div className='centre'>
+        {track && <TrackMinimap track={track} className='minimap' />}
+        {track ? (
+          <>
+            {track.nickname && <strong>{track.nickname}</strong>}
+            <span>#{track.name}</span>
+          </>
+        ) : (
+          <strong>Ukjent bane</strong>
+        )}
+        {state && <div className='state'>{state}</div>}
+        {time !== null && (
+          <>
+            <div className='timer'>{clock(time)}</div>
+            <div className='gap'>
+              {gap > 0 ? `+${(Math.floor(gap) / 1000).toFixed(3)}` : '\u00a0'}
+            </div>
+          </>
+        )}
+      </div>
     </div>
   )
 }
@@ -187,11 +208,17 @@ function isOrigin(state: unknown): state is { from: string } {
   )
 }
 
-function statusLabel(match: Match, shown: Match['status'], awarded: boolean) {
+function statusLabel(
+  match: Match,
+  shown: Match['status'],
+  awarded: boolean,
+  isNow: boolean
+) {
   if (awarded) return loc.no.tournament.awarded
   if (match.status === 'draft') return loc.no.common.status.draft
   if (match.status === 'planned' && isInactiveFinalReset(match))
     return loc.no.tournament.conditional
+  if (match.status === 'planned' && isNow) return loc.no.activeEntry.ready
   return loc.no.common.status[shown]
 }
 
@@ -199,7 +226,7 @@ export default function BroadcastPage() {
   const { id } = useParams()
   const location = useLocation()
   const navigate = useNavigate()
-  const { matches, users, tracks, isLoadingData } = useData()
+  const { matches, users, tracks, activeEntryQueues, isLoadingData } = useData()
   const { isLoggedIn, loggedInUser } = useAuth()
   const { openMatch } = useTimeEntryInput()
   const found = matches?.find(item => item.id === id)
@@ -272,23 +299,27 @@ export default function BroadcastPage() {
   } = race(data, track, users, elapsed)
   const status = finished ? 'completed' : match.status
   const awarded = !!match.tournament?.awarded && !raced
-  const label = statusLabel(match, status, awarded)
-  let heading = label
-  if (aborted && match.status !== 'draft') heading = 'Avbrutt'
-  if (error) heading = retrying
+  const queue = match.session ? activeEntryQueues.get(match.session) : undefined
+  const isNow = queue?.now?.entry.id === match.id
+  const label = statusLabel(match, status, awarded, isNow)
+  const state = aborted && match.status !== 'draft' ? 'Avbrutt' : label
+  const active = status === 'in_progress' && !aborted
   const dense =
     data.sectors * data.laps > denseSegments || data.laps > denseLaps
   return (
     <main className='broadcast' data-status={stopped ? 'stopped' : status}>
+      <Backdrop track={track} />
       <header>
         <img src='/cm.svg' alt='Chugmania' />
         <div className='corner'>
-          <span className='flex items-center justify-end gap-2'>
-            {running && !error && (
-              <i className='size-2 rounded-full bg-primary motion-safe:animate-pulse' />
-            )}
-            {heading}
-          </span>
+          {(active || error) && (
+            <span className='flex items-center justify-end gap-2'>
+              {running && !error && (
+                <i className='size-2 rounded-full bg-primary motion-safe:animate-pulse' />
+              )}
+              {error ? retrying : state}
+            </span>
+          )}
           <div className='controls'>
             {canEdit && (
               <Button
@@ -321,13 +352,12 @@ export default function BroadcastPage() {
         </div>
       </header>
       <div className='stage'>
-        <div className='spine'>
-          <Centre
-            match={match}
-            gap={Math.max(0, ...racers.map(racer => racer.gap))}
-          />
-          <span>{track ? getTrackName(track) : 'Ukjent bane'}</span>
-        </div>
+        <Centre
+          track={track}
+          state={active ? undefined : state}
+          time={(running || stopped) && !finished ? elapsed : null}
+          gap={Math.max(0, ...racers.map(racer => racer.gap))}
+        />
         {racers.map(racer => (
           <Lane
             key={racer.side}

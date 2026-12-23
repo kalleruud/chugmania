@@ -1,11 +1,15 @@
 .broadcast {
-  --base: #0c0d14;
+  --base: #050507;
   --yellow: var(--color-yellow-400);
   --mint: var(--color-green-400);
   --violet: var(--color-purple-400);
   --signature-max: min(12vh, 7.4vw);
   --driver-max: 5.6vw;
+  --spine: 20vw;
+  --flag: 15vh;
   position: relative;
+  isolation: isolate;
+  overflow: clip;
   padding-bottom: env(safe-area-inset-bottom);
   background: var(--base);
   color: white;
@@ -74,27 +78,10 @@
   }
   .stage {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) var(--spine) minmax(0, 1fr);
     position: relative;
     isolation: isolate;
     flex: 1;
-    background:
-      linear-gradient(
-        180deg,
-        #090a10b0,
-        transparent 25%,
-        transparent 50%,
-        var(--base) 90%
-      ),
-      repeating-linear-gradient(
-        134deg,
-        transparent 0 4vw,
-        #ffffff08 4vw 4.6vw,
-        transparent 4.6vw 5vw,
-        #ffffff09 5vw 8vw,
-        transparent 8vw 17vw
-      ),
-      #151722;
   }
   .lane {
     display: flex;
@@ -103,12 +90,13 @@
     justify-content: space-evenly;
     align-items: center;
     text-align: center;
-    padding: 7vh 5.25vw 0;
+    grid-row: 1;
+    padding: 7vh 2vw 0;
     border: none;
     position: relative;
   }
   .timer {
-    font: italic 4.3vw/1.25 var(--font-f1);
+    font: italic 3vw/1.25 var(--font-f1);
     font-variant-numeric: tabular-nums;
     letter-spacing: -0.035em;
   }
@@ -134,6 +122,31 @@
   .legend span:last-child:before {
     background: var(--violet);
   }
+  .backdrop {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    scale: 1.2;
+    filter: blur(3vmax) brightness(0.6) contrast(1.25);
+  }
+  .stage:after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: repeating-linear-gradient(
+      134deg,
+      transparent 0 4vw,
+      #ffffff08 4vw 4.6vw,
+      transparent 4.6vw 5vw,
+      #ffffff09 5vw 8vw,
+      transparent 8vw 17vw
+    );
+    mask-image: linear-gradient(black 50%, transparent 90%);
+  }
   .stage:before {
     content: '';
     position: absolute;
@@ -157,50 +170,54 @@
     z-index: -1;
   }
   .spine {
-    position: absolute;
-    inset: 0 auto 0 50%;
-    transform: translateX(-50%);
-    width: 3.5vw;
-    display: grid;
-    grid-template-rows: 50% auto 1fr;
-    grid-template-columns: 100%;
-    justify-items: center;
-    padding-bottom: 1vh;
-    z-index: 1;
-  }
-  .centre {
-    grid-row: 3;
-    align-self: end;
+    grid-area: 1 / 2;
     display: flex;
+    flex-direction: column;
     align-items: center;
-    gap: 1vw;
-    white-space: nowrap;
   }
   .spine:before {
+    --split: max(0.1vw, 0.75px);
     content: '';
-    position: absolute;
-    inset: 0 0 50%;
+    width: 3.5vw;
+    height: var(--flag);
     background: linear-gradient(
       90deg,
-      var(--color-primary) 47%,
-      #101018 47% 53%,
-      var(--color-primary) 53%
+      var(--color-primary) calc(50% - var(--split)),
+      transparent calc(50% - var(--split)) calc(50% + var(--split)),
+      var(--color-primary) calc(50% + var(--split))
     );
     clip-path: polygon(0 0, 100% 0, 100% 100%, 0 calc(100% - 3.5vw));
   }
-  .spine span {
-    grid-row: 2;
-    max-height: 22vh;
-    margin-top: 2vh;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    color: var(--color-yellow-200);
-    font: 700 min(1.2vw, 1.9vh) var(--font-f1);
-    writing-mode: vertical-rl;
-    transform: rotate(180deg);
+  .centre strong {
     text-transform: uppercase;
-    letter-spacing: 0.18em;
+    font: 700 min(1.5vw, 2.8vh) / 1.15 var(--font-f1);
+  }
+  .centre span {
+    color: var(--color-gray-300);
+    font: 400 min(1.2vw, 2.2vh) / 1.4 var(--font-f1);
+  }
+  .minimap {
+    max-height: 21vh;
+  }
+  .centre {
+    flex: 1;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+  .state {
+    margin-top: 2vh;
+    color: var(--color-primary);
+    font: 700 min(1.9vw, 3.4vh) / 1.2 var(--font-f1);
+    text-transform: uppercase;
+  }
+  .centre .timer {
     white-space: nowrap;
+    font-size: 3.8vw;
   }
   .signature {
     line-height: 1;
@@ -242,33 +259,9 @@
   &[data-status='completed'] .lane[data-rank='1'] .standing {
     color: var(--yellow);
   }
-  .instrument {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    column-gap: 2vw;
-    align-items: center;
-    justify-items: start;
-  }
-  &[data-status='completed'] .gap {
-    display: none;
-  }
   .standing {
-    font: 700 min(10vw, 16vh)/1 var(--font-f1);
-    letter-spacing: -0.07em;
-    display: flex;
-    align-items: flex-start;
-  }
-  .standing span {
-    font-size: 0.44em;
-    margin-top: 0.11em;
-    letter-spacing: -0.03em;
-  }
-  .instrument:not(:has(.standing)) {
-    grid-template-columns: 1fr;
-    justify-items: center;
-  }
-  .instrument:not(:has(.standing)) .timer {
-    font-size: 6vw;
+    font: 700 min(5vw, 10vh) / 1.1 var(--font-f1);
+    text-transform: uppercase;
   }
   .gap {
     font: italic 400 1.6vw var(--font-f1);
@@ -455,6 +448,8 @@
 }
 @media (max-aspect-ratio: 1/1) {
   .broadcast {
+    --spine: 28vw;
+    --flag: 24vh;
     & header {
       align-items: flex-start;
       padding: max(2vh, env(safe-area-inset-top))
@@ -467,28 +462,28 @@
       gap: 0.25rem;
     }
     .lane {
-      padding: 6vh 3.5vw 0;
+      padding: 6vh 2vw 0;
     }
-    .spine span {
-      font-size: 2vw;
+    .centre strong {
+      font-size: 2.8vw;
     }
-    .instrument {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 0.6vh;
+    .centre span {
+      font-size: 2.6vw;
+    }
+    .state {
+      font-size: 3.4vw;
+    }
+    .centre .timer {
+      font-size: 5.4vw;
     }
     .standing {
-      font-size: 15vw;
-    }
-    .instrument:not(:has(.standing)) .timer {
-      font-size: 7vw;
+      font-size: 6vw;
     }
     .gap {
       font-size: 3.4vw;
     }
     .timer {
-      font-size: 6.5vw;
+      font-size: 5vw;
     }
     .raceBars {
       padding: 1vh 9vw 2vh 4vw;
