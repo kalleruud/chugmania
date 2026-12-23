@@ -3,8 +3,8 @@ import { describe, expect, test } from 'bun:test'
 import { eq } from 'drizzle-orm'
 import { users } from '../backend/database/schema'
 import AuthManager from '../backend/src/managers/auth.manager'
-import type { TypedSocket } from '../backend/src/server'
 import { db } from './setup'
+import { createTestSocket } from './utils'
 
 describe('development admin', () => {
   test.serial('is created once and can log in as admin', async () => {
@@ -19,7 +19,7 @@ describe('development admin', () => {
     expect(rows).toHaveLength(1)
     expect(rows[0].role).toBe('admin')
 
-    const socket = { id: 'dev-admin', handshake: { auth: {} } } as TypedSocket
+    const socket = createTestSocket('dev-admin')
     const response = await AuthManager.onLogin(socket, {
       type: 'LoginRequest',
       email: DEV_ADMIN.email,
