@@ -12,7 +12,12 @@ import {
 import type { EventReq, EventRes } from '@common/models/socket.io'
 import AdminSource from '../../database/sources/admin.source'
 import RecycleBinSource from '../../database/sources/recycleBin.source'
-import { broadcast, notifyRecycleBin, type TypedSocket } from '../server'
+import {
+  broadcast,
+  broadcastApiTokens,
+  notifyRecycleBin,
+  type TypedSocket,
+} from '../server'
 import CsvParser from '../utils/csv-parser'
 import AchievementManager from './achievement.manager'
 import AuthManager from './auth.manager'
@@ -85,6 +90,8 @@ export default class AdminManager {
       MatchManager.getAllMatches(),
     ])
     broadcast('all_users', users)
+    if (request.table === 'users' && request.action === 'restore')
+      broadcastApiTokens(request.id)
     broadcast('all_tracks', tracks)
     broadcast('all_sessions', sessions)
     broadcast('all_time_entries', timeEntries)
@@ -126,6 +133,7 @@ export default class AdminManager {
       request.table
     )
     const data = await CsvParser.toObjects(request.content)
+    for (const row of data) delete row.webhookCapture
     const results = AdminManager.importRows(request.table, data)
 
     console.info(
@@ -145,6 +153,7 @@ export default class AdminManager {
     ])
 
     broadcast('all_users', users)
+    if (request.table === 'users' && results.updated) broadcastApiTokens()
     broadcast('all_tracks', tracks)
     MinimapManager.refresh()
     broadcast('all_sessions', sessions)
@@ -165,8 +174,8 @@ export default class AdminManager {
     tableName: ExportCsvRequest['table'],
     records: object[]
   ): Record<string, unknown>[] {
-    const excludeColumns =
-      tableName === 'users' ? new Set(['passwordHash']) : new Set<string>()
+    const excludeColumns = new Set(['webhookCapture'])
+    if (tableName === 'users') excludeColumns.add('passwordHash')
 
     return records.map(record => {
       const filtered: Record<string, unknown> = {}

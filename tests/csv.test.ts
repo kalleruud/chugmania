@@ -1,8 +1,25 @@
+import type { CsvTable } from '@common/models/importCsv'
 import { expect, test } from 'bun:test'
+import assert from 'node:assert/strict'
 import MinimapSource from '../backend/database/sources/minimap.source'
 import AdminManager from '../backend/src/managers/admin.manager'
 import TrackManager from '../backend/src/managers/track.manager'
 import { assertResponse, createTracks, createUser, login } from './utils'
+
+test('CSV rejects private token and webhook tables even for admins', async () => {
+  const admin = await login(createUser('csv-private-admin', 'admin'))
+  for (const name of ['apiTokens', 'webhookCaptures', 'webhookEvents']) {
+    const table = name as CsvTable
+    await assert.rejects(
+      AdminManager.onExportCsv(admin, { table }),
+      /Unknown CSV table/
+    )
+    await assert.rejects(
+      AdminManager.onImportCsv(admin, { table, content: 'id,user\na,b' }),
+      /Unknown CSV table/
+    )
+  }
+})
 
 test('track CSV round trips preserve numeric text and numeric medal times', async () => {
   const socket = await login(createUser('csv-track-admin', 'admin'))

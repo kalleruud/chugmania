@@ -147,7 +147,7 @@ export default function SessionPage() {
       <SessionCard className='px-2' item={session} hideLink />
 
       <div className='flex flex-wrap items-center gap-1'>
-        <SubscribeButton className='flex-1' />
+        <SubscribeButton className='flex-1 basis-full sm:basis-0' />
         {canEdit && (
           <>
             <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>

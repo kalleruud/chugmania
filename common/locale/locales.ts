@@ -132,8 +132,6 @@ const no = {
       error: (err: Error) => `Kunne ikke importere tabellen: ${err.message}`,
     },
     tables: {
-      webhookCaptures: 'Webhook-opptak',
-      webhookEvents: 'Webhook-hendelser',
       tournaments: 'Turneringer',
       tournamentStages: 'Turneringsbaner',
       tournamentGroups: 'Grupper',
@@ -149,6 +147,65 @@ const no = {
       users: 'Spillere',
       matches: 'Matcher',
     } satisfies Record<ExportCsvRequest['table'], string>,
+  },
+  apiTokens: {
+    title: 'API-nøkler',
+    description:
+      'Nøkler lar plugins og kalendere handle på dine vegne. Del dem aldri med noen.',
+    link: 'API-nøkler',
+    create: 'Ny nøkkel',
+    createTitle: 'Ny API-nøkkel',
+    createDescription: 'Gi nøkkelen et navn du kjenner igjen senere.',
+    name: 'Navn',
+    namePlaceholder: 'Trackmania-plugin stue',
+    expiry: 'Utløper',
+    expiryDate: 'Dato',
+    expiryNever: 'Aldri',
+    submit: 'Opprett',
+    mine: 'Mine',
+    allUsers: 'Alle brukere',
+    activeCount: 'aktive',
+    copy: 'Kopier',
+    close: 'Lukk',
+    copied: 'Nøkkelen er kopiert',
+    copyFailed: 'Kunne ikke kopiere nøkkelen',
+    revoke: 'Trekk tilbake',
+    remove: 'Slett',
+    neverExpires: 'Utløper aldri',
+    expires: (date: string) => `Utløper ${date}`,
+    expired: 'Utløpt',
+    neverUsed: 'Aldri brukt',
+    lastUsed: (ago: string) => `Brukt ${ago}`,
+    valueTitle: 'Din API-nøkkel',
+    valueDescription: 'Kopier nøkkelen og lim den inn der den skal brukes.',
+    valueWarning:
+      'Ikke del nøkkelen. Den gir tilgang til kalenderen og lar andre sende inn resultater på dine vegne.',
+    limitTitle: (max: number) => `Maks ${max} aktive nøkler`,
+    limitDescription: (count: number) =>
+      count > 1
+        ? `Trekk tilbake ${count} nøkler for å lage en ny.`
+        : 'Trekk tilbake en nøkkel for å lage en ny.',
+    calendarCreated: 'Kalendernøkkel opprettet',
+    revokedByAdmin: (name: string) =>
+      `En administrator har trukket tilbake API-nøkkelen «${name}».`,
+    createRequest: {
+      loading: 'Oppretter nøkkel...',
+      success: 'Nøkkelen er opprettet',
+      error: (err: Error) => `Kunne ikke opprette nøkkelen: ${err.message}`,
+    },
+    revokeRequest: {
+      loading: 'Trekker tilbake nøkkel...',
+      success: 'Nøkkelen er trukket tilbake',
+      error: (err: Error) =>
+        `Kunne ikke trekke tilbake nøkkelen: ${err.message}`,
+    },
+    errors: {
+      invalidName: 'Navnet må være mellom 1 og 64 tegn.',
+      invalidExpiry: 'Utløpsdatoen må være frem i tid.',
+      duplicateName: 'Du har allerede en aktiv nøkkel med dette navnet.',
+      limitReached: (max: number) =>
+        `Du kan ha maks ${max} aktive nøkler. Trekk tilbake en nøkkel først.`,
+    },
   },
   user: {
     notLoggedIn: 'Du er ikke logget inn',
@@ -356,6 +413,13 @@ const no = {
     },
     calendar: {
       subscribe: 'Abonner på kalender',
+      copy: 'Kopier kalenderlenke',
+      copied: 'Kalenderlenken er kopiert',
+      copyFailed: 'Kunne ikke kopiere kalenderlenken',
+      valueTitle: 'Din kalenderlenke',
+      valueDescription: 'Kopier lenken og lim den inn i kalenderappen din.',
+      valueWarning:
+        'Ikke del lenken. Den inneholder en API-nøkkel som gir tilgang til kalenderen og lar andre sende inn resultater på dine vegne.',
     },
     errorMessages: {
       no_edit_historical: 'Du kan ikke endre svar på en session tilbake i tid.',

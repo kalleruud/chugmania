@@ -6,6 +6,15 @@ import type {
 } from '@common/models/importCsv'
 import type { AchievementSnapshot, UnlockedAchievement } from './achievement'
 import type { ActiveEntryOverrides, SetActiveEntryRequest } from './activeEntry'
+import type {
+  ApiToken,
+  ApiTokenRequest,
+  CalendarUrlRequest,
+  CalendarUrlResponse,
+  CreateApiTokenRequest,
+  CreateApiTokenResponse,
+  RevealApiTokenResponse,
+} from './apiToken'
 import type { LoginRequest, RegisterRequest } from './auth'
 import type { ChugTimes } from './chugTime'
 import type {
@@ -91,6 +100,7 @@ export interface ServerToClientEvents {
   achievement_unlocked: (r: UnlockedAchievement[]) => void
   all_chug_times: (r: ChugTimes) => void
   active_entry_overrides: (r: ActiveEntryOverrides) => void
+  api_tokens: (r: ApiToken[], revokedByAdmin?: string) => void
 }
 
 export interface ClientToServerEvents {
@@ -258,6 +268,22 @@ export interface ClientToServerEvents {
     callback: (
       r: { success: true; track: Track; created: boolean } | ErrorResponse
     ) => void
+  ) => void
+  create_api_token: (
+    r: CreateApiTokenRequest,
+    callback: (r: CreateApiTokenResponse | ErrorResponse) => void
+  ) => void
+  revoke_api_token: (
+    r: ApiTokenRequest,
+    callback: (r: SuccessResponse | ErrorResponse) => void
+  ) => void
+  reveal_api_token: (
+    r: ApiTokenRequest,
+    callback: (r: RevealApiTokenResponse | ErrorResponse) => void
+  ) => void
+  get_calendar_url: (
+    r: CalendarUrlRequest,
+    callback: (r: CalendarUrlResponse | ErrorResponse) => void
   ) => void
 }
 

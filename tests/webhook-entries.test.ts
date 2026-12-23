@@ -1,7 +1,7 @@
 import type { TournamentConfig } from '@common/models/tournament'
 import type { Track } from '@common/models/track'
 import { getTournamentStages } from '@common/utils/tournament'
-import { describe, expect, test } from 'bun:test'
+import { beforeAll, describe, expect, test } from 'bun:test'
 import express from 'express'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
@@ -11,6 +11,7 @@ import WebhookSource from '../backend/database/sources/webhook.source'
 import { createWebhookRouter } from '../backend/src/endpoints/webhook'
 import ActiveEntryManager from '../backend/src/managers/activeEntry.manager'
 import AdminManager from '../backend/src/managers/admin.manager'
+import ApiTokenManager from '../backend/src/managers/apiToken.manager'
 import MatchManager from '../backend/src/managers/match.manager'
 import RatingManager from '../backend/src/managers/rating.manager'
 import SessionManager from '../backend/src/managers/session.manager'
@@ -30,6 +31,11 @@ import nextEvents from './fixtures/webhook-next.json'
 import turboEvents from './fixtures/webhook-turbo.json'
 import { fetchNextMapId } from './setup'
 import { assertResponse, createSession, createUser, login } from './utils'
+
+let pluginOwner: string
+beforeAll(() => {
+  pluginOwner = createUser('webhook-events-owner').id
+})
 
 async function startedSession(socket: TypedSocket, date: Date) {
   const session = await createSession(socket, [])
@@ -59,7 +65,12 @@ function capture(now: Date, totalPlayers: number, game: Source['game']) {
     name: `Private ${playerIndex}`,
   })
   const send = (event: Event) => {
-    return WebhookManager.receive(event, JSON.stringify(event), now)
+    return WebhookManager.receive(
+      event,
+      JSON.stringify(event),
+      pluginOwner,
+      now
+    )
   }
   return {
     id: base.game.gameId,
@@ -755,16 +766,19 @@ test('webhook matches create tracks by uid and complete through normal match edi
   expect(
     (await TrackManager.getAllTracks()).filter(track => track.uid === map.uid)
   ).toHaveLength(1)
-  const exported = await AdminManager.onExportCsv(admin, {
-    table: 'webhookEvents',
-  })
+  const exported = await AdminManager.onExportCsv(admin, { table: 'matches' })
   assertResponse(exported)
-  expect(exported.csv).toContain('rawPayload')
-  const imported = await AdminManager.onImportCsv(admin, {
-    table: 'webhookEvents',
-    content: exported.csv,
-  })
-  assertResponse(imported)
+  expect(exported.csv).not.toContain('webhookCapture')
+  assertResponse(
+    await AdminManager.onImportCsv(admin, {
+      table: 'matches',
+      content: `id,webhookCapture\n${match.id},${repeated.id}`,
+    })
+  )
+  expect(
+    (await MatchManager.getAllMatches()).find(row => row.id === match.id)
+      ?.webhookCapture
+  ).toBe(game.id)
 })
 
 test('a player without a finish cannot win a webhook draft completed by hand', async () => {
@@ -817,22 +831,15 @@ test('webhook HTTP rejects unsupported counts and invalid rosters without persis
   const app = express()
   app.use(createWebhookRouter())
   const server = createServer(app)
-  const previousToken = process.env.WEBHOOK_TOKEN
-  process.env.WEBHOOK_TOKEN = 'webhook-validation-token'
+  const { value: token } = ApiTokenManager.create(
+    createUser('webhook-validation-plugin'),
+    { name: 'Plugin' }
+  )
   try {
     await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve))
     const address = server.address()
     assert(address && typeof address !== 'string')
     const endpoint = `http://127.0.0.1:${address.port}/api/webhook`
-    capture(new Date(), 1, 'turbo').start()
-    const beforeCaptures = await AdminManager.onExportCsv(admin, {
-      table: 'webhookCaptures',
-    })
-    const beforeEvents = await AdminManager.onExportCsv(admin, {
-      table: 'webhookEvents',
-    })
-    assertResponse(beforeCaptures)
-    assertResponse(beforeEvents)
     for (const scenario of [
       {
         totalPlayers: 3,
@@ -872,7 +879,7 @@ test('webhook HTTP rejects unsupported counts and invalid rosters without persis
       const response = await fetch(endpoint, {
         method: 'POST',
         headers: {
-          Authorization: 'Bearer webhook-validation-token',
+          Authorization: `Bearer ${token}`,
           'Content-Type': 'application/json',
           event_type: event.type,
           'event-id': event.eventId,
@@ -882,20 +889,10 @@ test('webhook HTTP rejects unsupported counts and invalid rosters without persis
       })
       expect(response.status).toBe(400)
       expect(await response.json()).toMatchObject({ code: scenario.code })
+      expect(WebhookSource.findCapture(event.game.gameId)).toBeUndefined()
+      expect(WebhookSource.findEvent(event.eventId)).toBeUndefined()
     }
-    const afterCaptures = await AdminManager.onExportCsv(admin, {
-      table: 'webhookCaptures',
-    })
-    const afterEvents = await AdminManager.onExportCsv(admin, {
-      table: 'webhookEvents',
-    })
-    assertResponse(afterCaptures)
-    assertResponse(afterEvents)
-    expect(afterCaptures.csv).toBe(beforeCaptures.csv)
-    expect(afterEvents.csv).toBe(beforeEvents.csv)
   } finally {
-    if (previousToken === undefined) delete process.env.WEBHOOK_TOKEN
-    else process.env.WEBHOOK_TOKEN = previousToken
     await new Promise<void>((resolve, reject) =>
       server.close(error => (error ? reject(error) : resolve()))
     )
@@ -1430,7 +1427,7 @@ for (const [sourceGame, fixture] of [
     const start = events.find(event => event.type === 'start')
     assert(start?.type === 'start')
     const send = (event: Event) =>
-      WebhookManager.receive(event, JSON.stringify(event), now)
+      WebhookManager.receive(event, JSON.stringify(event), pluginOwner, now)
     const entries = async () => {
       const laps = (await TimeEntryManager.getAllTimeEntries()).filter(
         row => row.session === session

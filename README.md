@@ -56,11 +56,11 @@ Key backend flows live under `backend/src/managers/`, while shared DTOs reside i
 
 ## CSV Import/Export
 
-Admins can visit `/admin` to upload and download CSV files for public application tables. Supported tables: `users`, `tracks`, `sessions`, `timeEntries`, and `sessionSignups`. Each upload reports created and updated row counts to confirm the data outcome. Ensure the column order matches the exported format. When adding new database tables, update `AdminManager` in `backend/src/managers/admin.manager.ts` to include them in the `TABLE_MAP` and `EXCLUDED_COL_EXPORT` configuration. Backend-private webhook captures, events, and result capture links are excluded; preserve them through SQLite database backups.
+Admins can visit `/admin` to upload and download CSV files for public application tables. Each upload reports created and updated row counts. Use SQLite backups to preserve API token records, webhook captures, raw events, and links between results and captures. CSV import and export exclude all four.
 
 ## Sessions Module
 
-The `/sessions` route shows upcoming and past events. Authorized users may create, edit, or delete sessions with optional locations and descriptions. Attendees can RSVP; ICS feeds are available via `/api/sessions/calendar.ics`, and individual invites can be downloaded per session. Session deletion is soft-delete (retained for audit), cascading to all signups, and only available to admin/moderator roles.
+The `/sessions` route shows upcoming and past events. Authorized users may create, edit, or delete sessions with optional locations and descriptions. Attendees can RSVP; the ICS feed at `/api/sessions/calendar.ics` requires a personal API token in `?token=`. The "Abonner på kalender" button creates or reuses the user's `calendar` token and opens the subscription URL. Individual invites can be downloaded per session. Session deletion is soft-delete (retained for audit), cascading to all signups, and only available to admin/moderator roles.
 
 ## Configuration
 
@@ -68,6 +68,7 @@ The `/sessions` route shows upcoming and past events. Authorized users may creat
 - `PORT` (optional): Server port. Defaults to `6996`; Codex worktrees generate a random `69xx` port.
 - `ORIGIN` (required in production): Allowed frontend origin for CORS.
 - `TOKEN_EXPIRY_H` (optional): Override default 1-hour auth token expiry.
+- API tokens: users manage personal tokens on `/tokens` (max 10 active for non-admins). Tokens are signed with `SECRET`, so changing it invalidates every API token as well as every session. API tokens work only on HTTP `/api/*` routes, never as a Socket.IO session.
 - `ALLOW_SIGNUPS` (optional): Set to `true` in the server's runtime environment to enable the public `Registrer` button on the login page. It defaults to disabled. Recreate the container with the new environment to apply a change.
 - `.env.example` also exposes `SECRET` for local defaults—never commit secrets.
 
@@ -84,8 +85,10 @@ Follow the coding conventions from `AGENTS.md`: Prettier formatting (2 spaces, s
 
 ## Trackmania webhook results
 
-Configure the plugin endpoint as `https://<your-host>/api/webhook` with the server's `WEBHOOK_TOKEN` as its bearer token; an empty token disables ingestion. Captures attach to the latest session that started today or yesterday (Europe/Oslo). Raw events and capture metadata stay private to the backend. Planned result assignments are stored separately and excluded from CSV import and export.
+When upgrading from the shared webhook secret, finish active games and let the plugin deliver pending events before deploying. Existing captures have no recorded owner, so the server rejects further events and retries for those games with `403`. After the upgrade, configure the plugin with a personal key before starting a new game. Calendar subscribers must subscribe again.
+
+Create a personal API token on `/tokens` and configure the plugin endpoint as `https://<your-host>/api/webhook` with that token as its bearer token (`Authorization: Bearer <token>`). Requests without a valid token are rejected with `401`, and each new capture records the token's owner. Captures attach to the latest session that started today or yesterday (Europe/Oslo). Raw events and capture metadata stay private to the backend. Planned result assignments are stored separately and excluded from CSV import and export.
 
 When a capture starts on a known map, it latches onto the session's active (**Nå**) entry if that entry is planned, has no capture yet, is on the same track, and fits the player count: a lap for one player, a match for two. Capture slot 0 is player 1 and slot 1 is player 2. The entry keeps its players and links, shows live timing, and completes automatically once no events are missing and either every player has finished or the end event arrives. Players without a finish are recorded as DNF, and the faster finisher wins a match (no winner on a tie). If completion is rejected, for example by tournament rules, the entry becomes a draft for manual resolution. Setting the entry back to planned releases the capture.
 
-Any other capture, such as one on a different track or one whose timing arrives before its start, uses the draft flow. Drafts are edited and deleted like any other entry, and timing from later events only replaces fields that have not been edited by hand. Back up the SQLite database to retain captures.
+Any other capture, such as one on a different track or one whose timing arrives before its start, uses the draft flow. Drafts are edited and deleted like any other entry, and timing from later events only replaces fields that have not been edited by hand. A capture keeps its owner reference, so the recycle bin prevents permanent deletion of that account while captures reference it. Merging accounts transfers capture ownership to the retained player.

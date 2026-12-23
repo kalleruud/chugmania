@@ -11,6 +11,7 @@ import {
   tournamentPlayers,
   tournaments,
   users,
+  webhookCaptures,
 } from '../schema'
 
 export type MergeConflict =
@@ -170,6 +171,10 @@ export default class UserSource {
           eq(tournamentMatchSlots.slotHolderId, target.id)
         )
       )
+      .run()
+    db.update(webhookCaptures)
+      .set({ user: source.id })
+      .where(eq(webhookCaptures.user, target.id))
       .run()
 
     db.update(users)
