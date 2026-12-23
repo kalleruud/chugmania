@@ -55,7 +55,7 @@ function RaceBar({
   return (
     <div className='raceBar'>
       <strong title={[racer.name, racer.surname].join(' ').trim()}>
-        {racer.short}
+        <span ref={trackTextWidth}>{racer.short}</span>
       </strong>
       <div className='startMark'>
         <b className={tone(racer.throttle, bestChug)}>{clock(racer.chug)}</b>
@@ -273,6 +273,8 @@ export default function BroadcastPage() {
         <Spinner />
       </main>
     )
+  const canEdit =
+    isLoggedIn && loggedInUser.role !== 'user' && !match?.tournament?.readOnly
   if (!match || !data)
     return (
       <main className='grid min-h-dvh place-items-center'>
@@ -284,6 +286,11 @@ export default function BroadcastPage() {
             {match && <EmptyDescription>{retrying}</EmptyDescription>}
           </EmptyHeader>
           <EmptyContent>
+            {match && canEdit && (
+              <Button variant='outline' onClick={() => openMatch(match)}>
+                {loc.no.match.edit}
+              </Button>
+            )}
             <Button variant='outline' asChild>
               <Link to={back} replace onClick={close}>
                 Lukk
@@ -293,8 +300,6 @@ export default function BroadcastPage() {
         </Empty>
       </main>
     )
-  const canEdit =
-    isLoggedIn && loggedInUser.role !== 'user' && !match.tournament?.readOnly
   const track = tracks.find(t => t.id === match.track)
   const {
     racers,
@@ -374,7 +379,7 @@ export default function BroadcastPage() {
             key={racer.side}
             racer={racer}
             leader={leader}
-            finished={finished && !awarded}
+            finished={finished}
             bestTime={bestTime}
           />
         ))}

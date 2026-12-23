@@ -30,20 +30,23 @@
     container-type: inline-size;
   }
   .driver,
-  .signature {
+  .signature,
+  .raceBar strong span {
     width: max-content;
     margin-inline: auto;
     white-space: nowrap;
     font-size: min(var(--name-max), 98cqi / var(--text-width, 10));
   }
   .raceBar strong {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    container-type: inline-size;
     width: 5.5vw;
-    text-align: right;
     font: 700 1.4vw var(--font-f1);
     text-transform: uppercase;
+  }
+  .raceBar strong span {
+    --name-max: 1.4vw;
+    display: block;
+    margin-right: 0;
   }
   .raceBars.dense {
     --space: min(0.16vw, 2px);
@@ -263,12 +266,12 @@
   &:is([data-status='in_progress'], [data-status='stopped'])
     .lane[data-rank='2']
     :is(.names, .instrument) {
-    filter: grayscale(0.75) brightness(1.15);
+    filter: grayscale(0.75) brightness(2);
     opacity: 0.66;
   }
   &[data-status='cancelled'] .lane :is(.names, .instrument),
   &[data-status='completed'] .lane[data-rank='2'] :is(.names, .instrument) {
-    filter: grayscale(1) brightness(1.35);
+    filter: grayscale(1) brightness(3);
     opacity: 0.4;
   }
   &[data-status='completed'] .lane[data-rank='1'] .standing {
