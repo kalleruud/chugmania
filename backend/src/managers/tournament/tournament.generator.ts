@@ -136,6 +136,32 @@ function createGroupFixtures(
   }
 }
 
+function bracketOrder(count: number): number[] {
+  let order = [0]
+  while (order.length < count) {
+    const lowest = order.length * 2 - 1
+    order = order.flatMap(seed => [seed, lowest - seed])
+  }
+  return order
+}
+
+/**
+ * Orders the opening matches, where match `i` pairs seed `i` with its mirrored
+ * seed. The bracket is split into one section per advancing rank, and each
+ * section gets one player from every group, so group rivals meet as late as
+ * possible while the top two seeds stay in opposite halves.
+ */
+function openingMatchOrder(groups: number, advancementCount: number): number[] {
+  if (groups === 1 || advancementCount === 1)
+    return bracketOrder((groups * advancementCount) / 2)
+  return bracketOrder(advancementCount).flatMap(section =>
+    bracketOrder(groups / 2).map(
+      position =>
+        Math.floor(section / 2) * groups + position * 2 + (section % 2)
+    )
+  )
+}
+
 function createUpperBracket(
   groups: TournamentGroup[],
   advancementCount: number,
@@ -146,16 +172,19 @@ function createUpperBracket(
     groups.forEach(group =>
       seeds.push({ kind: 'group_rank', groupId: group.id, rank })
     )
+  const openingOrder = openingMatchOrder(groups.length, advancementCount)
   const upperRounds: TournamentFixture[][] = []
   let previous: TournamentFixture[] = []
   let round = 1
   for (let size = seeds.length; size >= 2; size /= 2) {
     const next: TournamentFixture[] = []
     for (let i = 0; i < size / 2; i++) {
-      const slot1: Slot = previous.length ? winner(previous[i * 2]) : seeds[i]
+      const slot1: Slot = previous.length
+        ? winner(previous[i * 2])
+        : seeds[openingOrder[i]]
       const slot2: Slot = previous.length
         ? winner(previous[i * 2 + 1])
-        : seeds[size - i - 1]
+        : seeds[size - openingOrder[i] - 1]
       next.push(add(upperStage(size), 'upper', round, slot1, slot2))
     }
     upperRounds.push(next)

@@ -4,7 +4,7 @@ import type {
   TournamentConfig,
   TournamentDetails,
 } from '@common/models/tournament'
-import { getTournamentStages } from '@common/utils/tournament'
+import { getTournamentStages, upperStage } from '@common/utils/tournament'
 import { beforeAll, describe, expect, test } from 'bun:test'
 import { and, eq, sql } from 'drizzle-orm'
 import assert from 'node:assert/strict'
@@ -587,8 +587,8 @@ describe('Complete double elimination tournament with a manual tie-break', () =>
     ])
     expect(await tournament.getMatches('quarter')).toMatchObject([
       { user1: 'amy', user2: 'eve' },
-      { user1: null, user2: 'finn' },
       { user1: 'cora', user2: null },
+      { user1: null, user2: 'finn' },
       { user1: 'drew', user2: 'hal' },
     ])
   })
@@ -598,14 +598,14 @@ describe('Complete double elimination tournament with a manual tie-break', () =>
     const quarters = await tournament.getMatches('quarter')
 
     // Act
-    await quarters[1].setPlayers({ user1: 'ben' })
-    await quarters[2].setPlayers({ user2: 'gina' })
+    await quarters[1].setPlayers({ user2: 'gina' })
+    await quarters[2].setPlayers({ user1: 'ben' })
 
     // Assert
     expect(await tournament.getMatches('quarter')).toMatchObject([
       { user1: 'amy', user2: 'eve' },
-      { user1: 'ben', user2: 'finn' },
       { user1: 'cora', user2: 'gina' },
+      { user1: 'ben', user2: 'finn' },
       { user1: 'drew', user2: 'hal' },
     ])
   })
@@ -615,12 +615,12 @@ describe('Complete double elimination tournament with a manual tie-break', () =>
     const quarters = await tournament.getMatches('quarter')
 
     // Act
-    await setWinners(quarters, ['amy', 'ben', 'cora', 'drew'])
+    await setWinners(quarters, ['amy', 'cora', 'ben', 'drew'])
 
     // Assert
     expect(await tournament.getMatches('loser_quarter')).toMatchObject([
-      { user1: 'eve', user2: 'finn', status: 'planned' },
-      { user1: 'gina', user2: 'hal', status: 'planned' },
+      { user1: 'eve', user2: 'gina', status: 'planned' },
+      { user1: 'finn', user2: 'hal', status: 'planned' },
     ])
   })
 
@@ -629,12 +629,12 @@ describe('Complete double elimination tournament with a manual tie-break', () =>
     const lowerQuarters = await tournament.getMatches('loser_quarter')
 
     // Act
-    await setWinners(lowerQuarters, ['finn', 'gina'])
+    await setWinners(lowerQuarters, ['gina', 'finn'])
 
     // Assert
     expect(await tournament.getMatches('loser_semi')).toMatchObject([
-      { user1: 'finn', user2: null },
       { user1: 'gina', user2: null },
+      { user1: 'finn', user2: null },
       { user1: null, user2: null },
     ])
   })
@@ -644,12 +644,12 @@ describe('Complete double elimination tournament with a manual tie-break', () =>
     const semifinals = await tournament.getMatches('semi')
 
     // Act
-    await setWinners(semifinals, ['amy', 'cora'])
+    await setWinners(semifinals, ['amy', 'ben'])
 
     // Assert
     expect(await tournament.getMatches('loser_semi')).toMatchObject([
-      { user1: 'finn', user2: 'drew' },
-      { user1: 'gina', user2: 'ben' },
+      { user1: 'gina', user2: 'drew' },
+      { user1: 'finn', user2: 'cora' },
       { user1: null, user2: null },
     ])
   })
@@ -659,13 +659,13 @@ describe('Complete double elimination tournament with a manual tie-break', () =>
     const lowerSemifinals = await tournament.getMatches('loser_semi')
 
     // Act
-    await lowerSemifinals[0].setWinner('finn')
-    await lowerSemifinals[1].setWinner('ben')
-    await lowerSemifinals[2].setWinner('ben')
+    await lowerSemifinals[0].setWinner('drew')
+    await lowerSemifinals[1].setWinner('cora')
+    await lowerSemifinals[2].setWinner('cora')
 
     // Assert
     expect(await tournament.getMatch('loser_final')).toMatchObject({
-      user1: 'ben',
+      user1: 'cora',
       user2: null,
     })
   })
@@ -679,8 +679,8 @@ describe('Complete double elimination tournament with a manual tie-break', () =>
 
     // Assert
     expect(await tournament.getMatch('loser_final')).toMatchObject({
-      user1: 'ben',
-      user2: 'cora',
+      user1: 'cora',
+      user2: 'ben',
     })
     expect(await tournament.getMatch('grand_final')).toMatchObject({
       user1: 'amy',
@@ -763,8 +763,8 @@ describe('Complete double elimination tournament with a manual tie-break', () =>
       { user: 'ben', rank: 1 },
       { user: 'amy', rank: 2 },
       { user: 'cora', rank: 3 },
-      { user: 'finn', rank: 4 },
-      { user: 'drew', rank: 5 },
+      { user: 'drew', rank: 4 },
+      { user: 'finn', rank: 5 },
       { user: 'gina', rank: 5 },
       { user: 'eve', rank: 7 },
       { user: 'hal', rank: 7 },
@@ -1450,4 +1450,82 @@ test('Reconciles a started tournament after merging one of its players', async (
     'merge-cup-3',
     'merge-cup-kept',
   ])
+})
+
+test('Bracket keeps the top two seeds and group rivals apart', async () => {
+  // Arrange
+  const players = Array.from({ length: 16 }, (_, index) =>
+    createUser(`seed-${index}`, index === 0 ? 'admin' : 'user', `seed-${index}`)
+  )
+  const socket = await login(players[0])
+  const [track] = createTracks(1)
+  const session = await createSession(
+    socket,
+    await createRsvps({ yes: players.length, no: 0, maybe: 0 }, players)
+  )
+  const draft = await TournamentManager.onCreate(socket, {
+    session: session.id,
+  })
+  assertResponse(draft)
+  let configKey = draft.details?.configKey
+
+  for (const [groupsCount, advancementCount] of [
+    [2, 2],
+    [1, 8],
+    [2, 4],
+    [4, 2],
+    [8, 1],
+    [1, 16],
+    [2, 8],
+    [4, 4],
+    [8, 2],
+  ]) {
+    // Act
+    assert(configKey)
+    const saved = await TournamentManager.onUpdate(socket, {
+      config: {
+        session: session.id,
+        owner: players[0].id,
+        previewVisibility: 'visible',
+        groupsCount,
+        advancementCount,
+        eliminationType: 'single',
+        stageTracks: {},
+        tieBreakerTrack: track.id,
+      },
+      configKey,
+    })
+    assertResponse(saved)
+    assert(saved.details)
+    configKey = saved.details.configKey
+
+    // Assert
+    const { groups, matches } = saved.details
+    const size = groupsCount * advancementCount
+    const seats = matches
+      .filter(match => match.stage === upperStage(size))
+      .flatMap(match => [match.tournament?.slot1, match.tournament?.slot2])
+    const seatsByGroup = groups.map(group =>
+      Array.from({ length: advancementCount }, (_, index) =>
+        seats.indexOf(loc.no.tournament.groupSlot(index + 1, group.code))
+      )
+    )
+    const half = (seat: number) => Math.floor(seat / (size / 2))
+    const [first, second] =
+      groupsCount === 1
+        ? seatsByGroup[0]
+        : seatsByGroup.map(groupSeats => groupSeats[0])
+    const label = `${groupsCount} groups, ${advancementCount} advancing`
+    expect(
+      seatsByGroup.flat().toSorted((a, b) => a - b),
+      label
+    ).toEqual(Array.from({ length: size }, (_, index) => index))
+    expect(half(first), label).not.toBe(half(second))
+    for (const groupSeats of seatsByGroup) {
+      const sections = groupSeats.map(seat => Math.floor(seat / groupsCount))
+      expect(new Set(sections).size, label).toBe(advancementCount)
+      if (advancementCount > 1)
+        expect(half(groupSeats[0]), label).not.toBe(half(groupSeats[1]))
+    }
+  }
 })
