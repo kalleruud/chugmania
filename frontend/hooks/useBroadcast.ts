@@ -11,6 +11,7 @@ export function useBroadcast(match: Match | undefined) {
     connection: string | undefined
   }>()
   const [error, setError] = useState(false)
+  const [message, setMessage] = useState<string>()
   const [now, setNow] = useState(0)
   const [retry, setRetry] = useState(0)
   const requested = useRef(0)
@@ -22,9 +23,10 @@ export function useBroadcast(match: Match | undefined) {
     const { id } = match
     let timer: ReturnType<typeof setTimeout> | undefined
     let disposed = false
-    const fail = () => {
+    const fail = (reason?: string) => {
       if (request < applied.current) return
       setError(true)
+      setMessage(reason)
       if (disposed || request !== requested.current) return
       const delay = Math.min(30_000, 2000 * 2 ** failures.current++)
       timer = setTimeout(() => setRetry(count => count + 1), delay)
@@ -36,7 +38,7 @@ export function useBroadcast(match: Match | undefined) {
         if (request < applied.current) return
         applied.current = request
         if (!response.success) {
-          fail()
+          fail(response.message)
           return
         }
         setError(false)
@@ -62,7 +64,7 @@ export function useBroadcast(match: Match | undefined) {
           }
         })
       })
-      .catch(fail)
+      .catch(() => fail())
     return () => {
       disposed = true
       clearTimeout(timer)
@@ -89,5 +91,6 @@ export function useBroadcast(match: Match | undefined) {
     elapsed,
     error: error || stale || !isConnected,
     offline: !isConnected,
+    message,
   }
 }

@@ -242,7 +242,7 @@ export default function BroadcastPage() {
   const { isLoggedIn, loggedInUser } = useAuth()
   const { openMatch } = useTimeEntryInput()
   const found = matches?.find(item => item.id === id)
-  const { data, elapsed, error, offline } = useBroadcast(found)
+  const { data, elapsed, error, offline, message } = useBroadcast(found)
   const match = data?.match ?? found
   const [full, setFull] = useState(!!document.fullscreenElement)
   useEffect(() => {
@@ -283,7 +283,9 @@ export default function BroadcastPage() {
             <EmptyTitle>
               {match ? 'Kunne ikke hente tidene' : 'Fant ikke kampen'}
             </EmptyTitle>
-            {match && <EmptyDescription>{retrying}</EmptyDescription>}
+            {match && (
+              <EmptyDescription>{message ?? retrying}</EmptyDescription>
+            )}
           </EmptyHeader>
           <EmptyContent>
             {match && canEdit && (
@@ -303,6 +305,7 @@ export default function BroadcastPage() {
   const track = tracks.find(t => t.id === match.track)
   const {
     racers,
+    gap,
     best,
     bestLap,
     bestChug,
@@ -372,7 +375,7 @@ export default function BroadcastPage() {
           track={track}
           state={active ? undefined : state}
           time={(running || stopped) && !finished ? elapsed : null}
-          gap={Math.max(0, ...racers.map(racer => racer.gap))}
+          gap={gap}
         />
         {racers.map(racer => (
           <Lane
