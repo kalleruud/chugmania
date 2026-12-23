@@ -1795,7 +1795,7 @@ describe('Tournament schedule', () => {
     }
   })
 
-  test('Close starts count down, later ones show a rounded time', () => {
+  test('Close starts count down, later ones show the time', () => {
     const now = Date.UTC(2027, 0, 16, 19, 1)
     const format = (minutes: number) =>
       formatEstimatedStart(now + minutes * MINUTE, now)
@@ -1804,8 +1804,8 @@ describe('Tournament schedule', () => {
       'nå',
       'om 1 min',
       'om 15 min',
-      'ca. 20:15',
-      'ca. 20:20',
+      '20:17',
+      '20:19',
     ])
   })
 })

@@ -1,9 +1,9 @@
 import { useSchedule } from '@/hooks/useSchedule'
 import loc from '@common/locale/locales'
 import type { TournamentSchedule } from '@common/models/tournament'
-import { formatApproximateTime } from '@common/utils/date'
 import { Duration } from 'luxon'
 import { twMerge } from 'tailwind-merge'
+import TournamentFinish from './TournamentFinish'
 
 const SLOW_FACTOR = 1.1
 
@@ -24,7 +24,7 @@ export default function TournamentPace({
 }: Readonly<{ session: string }>) {
   const schedule = useSchedule(session)
   if (!schedule) return null
-  const { pace, endsAt } = schedule
+  const { pace } = schedule
 
   return (
     <dl className='grid grid-cols-2 gap-4 rounded-sm bg-background-secondary px-4 py-3 text-sm'>
@@ -43,15 +43,7 @@ export default function TournamentPace({
           </dd>
         </div>
       )}
-      <div>
-        <dt className='text-muted-foreground'>{loc.no.tournament.finish}</dt>
-        <dd className='font-kh-interface text-lg tabular-nums'>
-          {formatApproximateTime(endsAt)}
-        </dd>
-        <dd className='text-xs text-muted-foreground'>
-          {loc.no.tournament.withoutBreaks}
-        </dd>
-      </div>
+      <TournamentFinish session={session} />
     </dl>
   )
 }

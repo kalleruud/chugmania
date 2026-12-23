@@ -15,6 +15,7 @@ import { Empty } from '../ui/empty'
 import Podium from '../user/Podium'
 import UserRow from '../user/UserRow'
 import DeleteTournamentDialog from './DeleteTournamentDialog'
+import TournamentFinish from './TournamentFinish'
 import TournamentGroupPanel from './TournamentGroupPanel'
 import TournamentPace from './TournamentPace'
 import TournamentTieBreakerPanel from './TournamentTieBreakerPanel'
@@ -88,14 +89,6 @@ export default function TournamentPanel({
               </dd>
             </div>
             <div>
-              <dt className='text-muted-foreground'>
-                {loc.no.tournament.groups}
-              </dt>
-              <dd className='font-kh-interface text-lg tabular-nums'>
-                {workload.groups}
-              </dd>
-            </div>
-            <div>
               <dt className='text-muted-foreground'>{loc.no.match.title}</dt>
               <dd className='font-kh-interface text-lg tabular-nums'>
                 {workload.matches}
@@ -111,8 +104,8 @@ export default function TournamentPanel({
                   : '–'}
               </dd>
             </div>
+            <TournamentFinish session={details.config.session} />
           </dl>
-          <TournamentPace session={details.config.session} />
         </header>
       )}
 

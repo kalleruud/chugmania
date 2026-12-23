@@ -438,7 +438,6 @@ const no = {
     pace: 'Tid mellom matcher',
     usualPace: (gap: string) => `Vanlig ${gap}`,
     finish: 'Ferdig',
-    withoutBreaks: 'uten pauser',
     estimatedStart: 'Estimert start',
     groupNames: [
       'Furries',
@@ -829,7 +828,6 @@ const no = {
     } as Record<EntryStatus, string>,
     confirm: 'Sikker?',
     now: 'Nå',
-    approximately: (value: string) => `ca. ${value}`,
     relativeTime: {
       now: 'nå',
       tomorrow: 'i morgen',
