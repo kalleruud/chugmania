@@ -626,7 +626,6 @@ const no = {
       },
     },
     swapSeats: 'Bytt plass',
-    broadcast: 'Åpne kampsending',
     error: {
       invalid_layout: 'Banen har et ugyldig oppsett.',
       planned_winner:

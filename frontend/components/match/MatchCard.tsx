@@ -12,7 +12,6 @@ import NowButton from '../now/NowButton'
 import { NameCellPart } from '../timeentries/TimeEntryRow'
 import { TrackRow } from '../track/TrackRow'
 import { Badge } from '../ui/badge'
-import BroadcastLink from './BroadcastLink'
 import type { MatchProps } from './MatchProps'
 import SwapSeatsButton from './SwapSeatsButton'
 
@@ -63,7 +62,6 @@ export default function MatchCard({
           <Badge>{loc.no.tournament.conditional}</Badge>
         )}
         <span className='mr-auto' />
-        <BroadcastLink match={match} />
         {!isInactiveFinalReset(match) && (
           <NowButton
             kind='match'
