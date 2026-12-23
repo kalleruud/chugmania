@@ -43,7 +43,7 @@
     text-transform: uppercase;
   }
   .raceBars.dense {
-    --space: min(0.3vw, 3px);
+    --space: min(0.16vw, 2px);
     --line-space: 0.6vw;
   }
   .raceBars.dense b {
@@ -283,7 +283,7 @@
     padding: 3vw max(6vw, env(safe-area-inset-right)) 3vw
       max(6vw, env(safe-area-inset-left));
     --clock-space: 3.5vw;
-    --space: 0.55vw;
+    --space: 0.28vw;
     --line-space: 1.1vw;
   }
   .raceBar,
