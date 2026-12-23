@@ -42,7 +42,7 @@
     text-transform: uppercase;
   }
   .raceBars.dense {
-    --space: min(0.2vw, 2px);
+    --space: min(0.3vw, 3px);
     --line-space: 0.6vw;
   }
   .raceBars.dense b {
@@ -65,9 +65,11 @@
     border: none;
     pointer-events: none;
   }
-  & header img {
+  .logo {
     width: clamp(49px, 6vw, 128px);
-    filter: brightness(0) invert();
+    aspect-ratio: 1422 / 588;
+    background: var(--color-primary);
+    mask: url('/cm.svg') center / contain no-repeat;
   }
   & header span {
     text-align: right;
@@ -199,9 +201,9 @@
     text-transform: uppercase;
     font: 700 min(1.5vw, 2.8vh) / 1.15 var(--font-f1);
   }
-  .centre span {
-    color: var(--color-gray-300);
-    font: 400 min(1.2vw, 2.2vh) / 1.4 var(--font-f1);
+  .centre p {
+    font: 400 min(1.9vw, 3.4vh) / 1.3 var(--font-kh-interface);
+    letter-spacing: -0.025em;
   }
   .minimap {
     max-height: 21vh;
@@ -280,7 +282,7 @@
     padding: 3vw max(6vw, env(safe-area-inset-right)) 3vw
       max(6vw, env(safe-area-inset-left));
     --clock-space: 3.5vw;
-    --space: 0.4vw;
+    --space: 0.55vw;
     --line-space: 1.1vw;
   }
   .raceBar,
@@ -474,8 +476,8 @@
     .centre strong {
       font-size: 2.8vw;
     }
-    .centre span {
-      font-size: 2.6vw;
+    .centre p {
+      font-size: 4vw;
     }
     .state {
       font-size: 3.4vw;
@@ -495,7 +497,7 @@
     .raceBars {
       padding: 1vh 9vw 2vh 4vw;
       --clock-space: 10vw;
-      --space: 0.6vw;
+      --space: 0.8vw;
       --line-space: 1.5vw;
       gap: 3vh;
     }
