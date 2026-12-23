@@ -63,12 +63,7 @@ export default function MatchList({ matches }: Readonly<{ matches: Match[] }>) {
                     />
                   )
                 return (
-                  <MatchRow
-                    key={match.id}
-                    className='px-4 py-3'
-                    stageHeading
-                    {...props}
-                  />
+                  <MatchRow key={match.id} className='px-4 py-3' {...props} />
                 )
               })}
             </div>

@@ -93,4 +93,4 @@ When a capture starts on a known map, it latches onto the session's active (**NÃ
 
 Any other capture, such as one on a different track or one whose timing arrives before its start, uses the draft flow. Drafts are edited and deleted like any other entry, and timing from later events only replaces fields that have not been edited by hand. A capture keeps its owner reference, so the recycle bin prevents permanent deletion of that account while captures reference it. Merging accounts transfers capture ownership to the retained player.
 
-Open the full-screen Duell broadcast for a match by clicking its row or the TV button on it (`/broadcast/<match id>`). It follows the capture live, stops both clocks at the first finish, and leaves the official result to the settlement above.
+Open the full-screen Duell broadcast for a match by clicking the match (`/broadcast/<match id>`). It follows the capture live, stops both clocks at the first finish, and leaves the official result to the settlement above.
