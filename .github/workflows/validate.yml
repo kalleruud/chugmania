@@ -5,7 +5,6 @@ on:
 
 permissions:
   contents: read
-  pull-requests: write
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -37,19 +36,4 @@ jobs:
         run: bun run check
 
       - name: Run tests with coverage
-        shell: bash
-        run: bun run test --coverage --coverage-reporter=text 2>&1 | tee "$RUNNER_TEMP/test.log"
-
-      - name: Report coverage
-        if: github.event.pull_request.head.repo.full_name == github.repository
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          {
-            echo '## Coverage Report'
-            echo '```'
-            grep -E '^[^|]+\|[^|]+\|[^|]+\|' "$RUNNER_TEMP/test.log"
-            echo '```'
-          } > "$RUNNER_TEMP/coverage.md"
-          gh pr comment '${{ github.event.pull_request.number }}' --edit-last --create-if-none --body-file "$RUNNER_TEMP/coverage.md"
+        run: bun run test --coverage
