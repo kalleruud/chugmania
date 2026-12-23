@@ -31,12 +31,15 @@ export function createUser(
     .get()
 }
 
+export function createTestSocket(
+  id: string,
+  auth: Record<string, unknown> = {}
+): TypedSocket {
+  return { id, handshake: { auth } } as unknown as TypedSocket
+}
+
 export async function login(user: Pick<User, 'email'>): Promise<TypedSocket> {
-  const auth: Record<string, unknown> = { token: process.env.SECRET }
-  const socket = {
-    id: 'test-client',
-    handshake: { auth },
-  } as unknown as TypedSocket
+  const socket = createTestSocket('test-client', { token: process.env.SECRET })
   const response = await AuthManager.onLogin(socket, {
     type: 'LoginRequest',
     email: user.email,

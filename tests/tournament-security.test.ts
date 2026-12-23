@@ -24,6 +24,7 @@ import { broadcastTournaments, db, tournamentSockets } from './setup'
 import {
   assertResponse,
   createSession,
+  createTestSocket,
   createTracks,
   createUser,
   login,
@@ -513,10 +514,7 @@ describe('Tournament preview security', () => {
     'Public registration cannot grant access to private previews',
     async () => {
       const cup = await prepare()
-      const anonymous = {
-        id: 'anonymous-client',
-        handshake: { auth: {} },
-      } as unknown as TypedSocket
+      const anonymous = createTestSocket('anonymous-client')
       const request = {
         type: 'RegisterRequest',
         email: `security-signup-${Bun.randomUUIDv7()}@example.test`,

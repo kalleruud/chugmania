@@ -22,7 +22,13 @@ import SessionManager from '../backend/src/managers/session.manager'
 import UserManager from '../backend/src/managers/user.manager'
 import type { TypedSocket } from '../backend/src/server'
 import { apiTokenSockets, db, pendingApiTokenEmits } from './setup'
-import { assertResponse, createSession, createUser, login } from './utils'
+import {
+  assertResponse,
+  createSession,
+  createTestSocket,
+  createUser,
+  login,
+} from './utils'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
@@ -245,11 +251,8 @@ describe('authenticating API tokens', () => {
   })
 
   test.serial('rejects an API token as a socket session', async () => {
-    const apiSocket = {
-      id: 'api-token-socket',
-      handshake: { auth: { token: value } },
-      data: { token: value, userId: owner.id },
-    } as unknown as TypedSocket
+    const apiSocket = createTestSocket('api-token-socket', { token: value })
+    apiSocket.data = { token: value, userId: owner.id }
     await assert.rejects(AuthManager.checkAuth(apiSocket))
     expect((await AuthManager.refreshToken(apiSocket)).success).toBe(false)
     expect(apiSocket.data.userId).toBe('')
