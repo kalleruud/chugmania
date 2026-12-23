@@ -435,6 +435,11 @@ const no = {
     adminPanel: 'Adminpanel',
     groups: 'Grupper',
     roundsPerPlayer: 'Runder per spiller',
+    pace: 'Tid mellom matcher',
+    usualPace: (gap: string) => `Vanlig ${gap}`,
+    finish: 'Ferdig',
+    withoutBreaks: 'uten pauser',
+    estimatedStart: 'Estimert start',
     groupNames: [
       'Furries',
       'Degenerates',
@@ -532,6 +537,7 @@ const no = {
     live: 'LIVE',
     now: 'Nå',
     next: 'Neste',
+    ownNext: 'Din neste match',
     setNow: 'Fest som Nå',
     clearNow: 'Løsne fra Nå',
     pinned: 'Festet',
@@ -823,6 +829,7 @@ const no = {
     } as Record<EntryStatus, string>,
     confirm: 'Sikker?',
     now: 'Nå',
+    approximately: (value: string) => `ca. ${value}`,
     relativeTime: {
       now: 'nå',
       tomorrow: 'i morgen',
@@ -836,6 +843,7 @@ const no = {
       and: (first: string, second: string) => `${first} og ${second}`,
       minutes: (count: number) =>
         `${count} ${count === 1 ? 'minutt' : 'minutter'}`,
+      shortMinutes: (count: number) => `${count} min`,
       hours: (count: number) => `${count} ${count === 1 ? 'time' : 'timer'}`,
       days: (count: number) => `${count} ${count === 1 ? 'dag' : 'dager'}`,
       weeks: (count: number) => `${count} ${count === 1 ? 'uke' : 'uker'}`,

@@ -16,6 +16,7 @@ import Podium from '../user/Podium'
 import UserRow from '../user/UserRow'
 import DeleteTournamentDialog from './DeleteTournamentDialog'
 import TournamentGroupPanel from './TournamentGroupPanel'
+import TournamentPace from './TournamentPace'
 import TournamentTieBreakerPanel from './TournamentTieBreakerPanel'
 
 export default function TournamentPanel({
@@ -111,6 +112,7 @@ export default function TournamentPanel({
               </dd>
             </div>
           </dl>
+          <TournamentPace session={details.config.session} />
         </header>
       )}
 
@@ -180,6 +182,7 @@ export default function TournamentPanel({
             />
           </summary>
           <div className='flex flex-col gap-2'>
+            {!isPreview && <TournamentPace session={details.config.session} />}
             <SegmentedProgress
               className='px-2'
               segments={[

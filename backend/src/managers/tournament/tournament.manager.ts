@@ -15,6 +15,7 @@ import {
   type UpdateTournamentRequest,
 } from '@common/models/tournament'
 import { RATING_CONSTANTS } from '@common/utils/constants'
+import { isPast } from '@common/utils/date'
 import { getTournamentStages } from '@common/utils/tournament'
 import { createHash, randomUUID } from 'node:crypto'
 import type { SessionStatus } from '../../../database/schema'
@@ -22,6 +23,7 @@ import TournamentSource from '../../../database/sources/tournament.source'
 import type { TypedSocket } from '../../server'
 import { broadcast, broadcastTournaments } from '../../server'
 import AchievementManager from '../achievement.manager'
+import ActiveEntryManager from '../activeEntry.manager'
 import AuthManager from '../auth.manager'
 import ChugTimeManager from '../chugtime.manager'
 import MatchManager from '../match.manager'
@@ -36,6 +38,7 @@ import {
   tournamentDetails,
 } from './tournament'
 import { generateTournament } from './tournament.generator'
+import { tournamentSchedule } from './tournament.schedule'
 import TournamentSecurity from './tournament.security'
 
 type DraftInput = {
@@ -175,12 +178,27 @@ export default class TournamentManager {
     return structuredClone(details)
   }
 
+  private static withSchedule(details: TournamentDetails): TournamentDetails {
+    const id = details.config.session
+    const session = TournamentSource.findSession(id)
+    if (!session?.date || details.cancelled || isPast(session)) return details
+    const pinned = ActiveEntryManager.getOverrides()[id]
+    return {
+      ...details,
+      schedule: tournamentSchedule(details, session.date, pinned),
+    }
+  }
+
   private static response(
     session: string,
     userId: string,
     message?: string
   ): EventRes<'update_tournament'> {
-    const details = TournamentSecurity.view(this.getDetails(session), userId)
+    const tournament = this.getDetails(session)
+    const details = TournamentSecurity.view(
+      tournament && this.withSchedule(tournament),
+      userId
+    )
     if (message) return { success: false, message, details }
     return { success: true, details }
   }
@@ -301,6 +319,7 @@ export default class TournamentManager {
     return TournamentSource.getActiveSessionIds()
       .map(session => this.getDetails(session))
       .filter(details => details !== null)
+      .map(details => this.withSchedule(details))
   }
 
   static async onCreate(
@@ -412,7 +431,10 @@ export default class TournamentManager {
       return details
     })
     TournamentManager.publish(socket.id)
-    const view = TournamentSecurity.view(details, user.id)
+    const view = TournamentSecurity.view(
+      TournamentManager.withSchedule(details),
+      user.id
+    )
     if (!view) throw new Error(loc.no.error.messages.insufficient_permissions)
     return { success: true, details: view }
   }

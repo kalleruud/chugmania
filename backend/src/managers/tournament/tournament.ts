@@ -719,5 +719,6 @@ export function tournamentDetails(state: TournamentState): TournamentDetails {
       groupTotal: group.total,
     },
     workloadSummary: workloadSummary(state),
+    schedule: null,
   }
 }

@@ -147,6 +147,10 @@ export default class TournamentSecurity {
         minMatches: details.workloadSummary.minMatches,
         maxMatches: details.workloadSummary.maxMatches,
       },
+      schedule:
+        details.schedule && visibility !== 'visible'
+          ? { ...details.schedule, startsAt: {} }
+          : details.schedule,
     }
   }
 }

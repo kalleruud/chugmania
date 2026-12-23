@@ -12,6 +12,7 @@ import AuthManager from './auth.manager'
 import MatchManager from './match.manager'
 import SessionManager from './session.manager'
 import TimeEntryManager from './timeEntry.manager'
+import TournamentManager from './tournament/tournament.manager'
 
 export default class ActiveEntryManager {
   private static readonly overrides = new Map<string, EntryRef>()
@@ -64,6 +65,7 @@ export default class ActiveEntryManager {
     }
 
     broadcast('active_entry_overrides', ActiveEntryManager.getOverrides())
+    TournamentManager.publish()
     return { success: true }
   }
 }

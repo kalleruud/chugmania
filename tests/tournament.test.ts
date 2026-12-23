@@ -1,9 +1,12 @@
 import loc from '@common/locale/locales'
 import { isMatchStage, type Match } from '@common/models/match'
+import type { Session } from '@common/models/session'
 import type {
   TournamentConfig,
   TournamentDetails,
 } from '@common/models/tournament'
+import { getSessionQueue } from '@common/utils/activeEntry'
+import { formatEstimatedStart } from '@common/utils/date'
 import { getTournamentStages, upperStage } from '@common/utils/tournament'
 import { beforeAll, describe, expect, test } from 'bun:test'
 import { and, eq, sql } from 'drizzle-orm'
@@ -11,6 +14,7 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import {
   matches,
+  timeEntries,
   tournamentMatches,
   tournamentMatchSlots,
   tournamentPlayers,
@@ -19,13 +23,14 @@ import {
 } from '../backend/database/schema'
 import TournamentSource from '../backend/database/sources/tournament.source'
 import WebhookSource from '../backend/database/sources/webhook.source'
+import ActiveEntryManager from '../backend/src/managers/activeEntry.manager'
 import MatchManager from '../backend/src/managers/match.manager'
 import RatingManager from '../backend/src/managers/rating.manager'
 import SessionManager from '../backend/src/managers/session.manager'
 import TimeEntryManager from '../backend/src/managers/timeEntry.manager'
 import TournamentManager from '../backend/src/managers/tournament/tournament.manager'
 import UserManager from '../backend/src/managers/user.manager'
-import { db } from './setup'
+import { broadcastTournaments, db } from './setup'
 import {
   assertResponse,
   createRsvps,
@@ -1561,4 +1566,246 @@ test('Bracket keeps the top two seeds and group rivals apart', async () => {
         expect(half(groupSeats[0]), label).not.toBe(half(groupSeats[1]))
     }
   }
+})
+
+describe('Tournament schedule', () => {
+  const MINUTE = 60_000
+  const RACE = 70_000
+  const LONG_RACE = 170_000
+  const USUAL_GAP = 108_000
+
+  async function prepareSchedule(
+    prefix: string,
+    playerCount = 8,
+    format: Partial<TournamentConfig> = {}
+  ) {
+    const players = Array.from({ length: playerCount }, (_, index) =>
+      createUser(`${prefix}-${index}`, index === 0 ? 'admin' : 'user')
+    )
+    const socket = await login(players[0])
+    const [short, long] = createTracks(2)
+    db.insert(timeEntries)
+      .values([
+        { user: players[0].id, track: short.id, duration: 50_000 },
+        { user: players[1].id, track: short.id, duration: RACE - 10_000 },
+        { user: players[2].id, track: short.id, duration: RACE + 10_000 },
+        { user: players[3].id, track: short.id, duration: 300_000 },
+        { user: players[0].id, track: long.id, duration: LONG_RACE },
+      ])
+      .run()
+    const session = (
+      await createSession(
+        socket,
+        await createRsvps({ yes: players.length, no: 0, maybe: 0 }, players)
+      )
+    ).id
+    const draft = await TournamentManager.onCreate(socket, { session })
+    assertResponse(draft)
+    assert(draft.details?.configKey)
+    const config = { ...draft.details.config, ...format }
+    await TournamentManager.onUpdate(socket, {
+      config: {
+        ...config,
+        stageTracks: Object.fromEntries(
+          getTournamentStages(config, playerCount).map(stage => [
+            stage,
+            [stage === 'group' ? short.id : long.id],
+          ])
+        ),
+        tieBreakerTrack: long.id,
+      },
+      configKey: draft.details.configKey,
+    }).then(assertResponse)
+
+    async function setSession(
+      updates: Partial<Pick<Session, 'date' | 'status'>>
+    ) {
+      await SessionManager.onEditSession(socket, {
+        type: 'EditSessionRequest',
+        id: session,
+        ...updates,
+      }).then(assertResponse)
+    }
+    async function getDetails(): Promise<TournamentDetails> {
+      const response = await TournamentManager.onGet(socket, { session })
+      assertResponse(response)
+      assert(response.details)
+      return response.details
+    }
+    async function start() {
+      const { previewKey } = await getDetails()
+      assert(previewKey)
+      await TournamentManager.onStart(socket, { session, previewKey }).then(
+        assertResponse
+      )
+    }
+    async function complete(match: Match) {
+      await MatchManager.onEditMatch(socket, {
+        type: 'EditMatchRequest',
+        id: match.id,
+        status: 'completed',
+        winner: [match.user1, match.user2].toSorted()[0],
+      }).then(assertResponse)
+    }
+    async function getStarts() {
+      const { matches, schedule } = await getDetails()
+      assert(schedule)
+      return matches.map(match => schedule.startsAt[match.id] ?? 0)
+    }
+    return {
+      socket,
+      session,
+      setSession,
+      getDetails,
+      start,
+      complete,
+      getStarts,
+    }
+  }
+
+  test.serial(
+    'A draft chains lap times and usual gaps that grow after 35 matches',
+    async () => {
+      const { setSession, getDetails, getStarts } = await prepareSchedule(
+        'schedule-draft',
+        12
+      )
+      const date = Date.now() + 60 * MINUTE
+      await setSession({ date: new Date(date) })
+
+      const { schedule } = await getDetails()
+      const starts = await getStarts()
+      const gapBefore = (position: number) =>
+        starts[position - 1] - starts[position - 2] - RACE
+      expect(starts).toHaveLength(67)
+      expect(starts[0]).toBe(date)
+      expect([2, 35, 45, 55, 67].map(gapBefore)).toEqual([
+        USUAL_GAP,
+        USUAL_GAP,
+        156_000,
+        204_000,
+        204_000,
+      ])
+      expect(schedule).toMatchObject({
+        lateAfter: date,
+        endsAt: starts[starts.length - 1] + LONG_RACE,
+        pace: null,
+      })
+    }
+  )
+
+  test.serial(
+    'Results set the pace, breaks are left out, and a pinned match goes first',
+    async () => {
+      const {
+        socket,
+        session,
+        setSession,
+        getDetails,
+        start,
+        complete,
+        getStarts,
+      } = await prepareSchedule('schedule-live')
+      await setSession({ date: new Date() })
+      const draft = await getDetails()
+      await start()
+
+      let at = Date.now()
+      const play = async (match: Match, gap: number) => {
+        await complete(match)
+        at += gap + RACE
+        db.update(matches)
+          .set({ updatedAt: new Date(at) })
+          .where(eq(matches.id, match.id))
+          .run()
+      }
+      const gaps = [0, 2, 2, 25, 2, 2]
+      for (const [index, gap] of gaps.entries())
+        await play(draft.matches[index], gap * MINUTE)
+      expect((await getDetails()).schedule?.pace).toBeNull()
+
+      await play(draft.matches[gaps.length], 2 * MINUTE)
+      const played = gaps.length + 1
+      expect((await getDetails()).schedule?.pace).toEqual({
+        gap: 2 * MINUTE,
+        usual: USUAL_GAP,
+      })
+      const pacedGap = (USUAL_GAP + 2 * MINUTE) / 2
+      const starts = await getStarts()
+      expect(starts.slice(0, played)).toEqual(gaps.concat(0).map(() => 0))
+      expect(starts[played]).toBeCloseTo(at + pacedGap)
+      expect(starts[played + 1]).toBeCloseTo(at + 2 * pacedGap + RACE)
+      const gapBefore = (index: number) =>
+        starts[index] - starts[index - 1] - RACE
+      expect(gapBefore(played + 14)).toBeCloseTo(pacedGap)
+      expect(gapBefore(played + 15)).toBeCloseTo(USUAL_GAP)
+
+      broadcastTournaments.mockClear()
+      await ActiveEntryManager.onSetActiveEntry(socket, {
+        type: 'SetActiveEntryRequest',
+        session,
+        entry: { kind: 'match', id: draft.matches[played + 2].id },
+      }).then(assertResponse)
+      expect(broadcastTournaments).toHaveBeenCalledTimes(1)
+      const pinned = await getStarts()
+      expect(pinned[played + 2]).toBe(starts[played])
+      expect(pinned[played]).toBe(starts[played + 1])
+    }
+  )
+
+  test.serial(
+    'Matches with an undecided player are timed in the order they are played',
+    async () => {
+      const { session, setSession, getDetails, start, complete } =
+        await prepareSchedule('schedule-knockout', 8, {
+          groupsCount: 4,
+          advancementCount: 2,
+          eliminationType: 'double',
+        })
+      await setSession({ date: new Date() })
+      await start()
+
+      const played: string[] = []
+      const forecasts: string[][] = []
+      let details = await getDetails()
+      while (details.schedule) {
+        forecasts.push(Object.keys(details.schedule.startsAt))
+        const { now } = getSessionQueue(session, details.matches, [], details)
+        const match = details.matches.find(({ id }) => id === now?.entry.id)
+        assert(match)
+        await complete(match)
+        played.push(match.id)
+        details = await getDetails()
+      }
+      expect(played).toHaveLength(18)
+      expect(forecasts).toEqual(played.map((_, index) => played.slice(index)))
+    }
+  )
+
+  test.serial('Past, undated and cancelled sessions have none', async () => {
+    const { setSession, getDetails } = await prepareSchedule('schedule-none')
+    const states: Partial<Pick<Session, 'date' | 'status'>>[] = [
+      { date: new Date(0) },
+      { date: null, status: 'tentative' },
+      { date: new Date(Date.now() + 60 * MINUTE), status: 'cancelled' },
+    ]
+    for (const state of states) {
+      await setSession(state)
+      expect((await getDetails()).schedule).toBeNull()
+    }
+  })
+
+  test('Close starts count down, later ones show a rounded time', () => {
+    const now = Date.UTC(2027, 0, 16, 19, 1)
+    const format = (minutes: number) =>
+      formatEstimatedStart(now + minutes * MINUTE, now)
+    expect([-3, 0.4, 1, 15, 16, 18].map(format)).toEqual([
+      'nå',
+      'nå',
+      'om 1 min',
+      'om 15 min',
+      'ca. 20:15',
+      'ca. 20:20',
+    ])
+  })
 })

@@ -39,6 +39,26 @@ export function formatTimeOnly(input: Date | string): string {
   return localized.toFormat('HH:mm')
 }
 
+const SOON_MINUTES = 15
+const APPROXIMATE_MS = 5 * 60_000
+
+export function formatApproximateTime(timestamp: number): string {
+  const rounded = Math.round(timestamp / APPROXIMATE_MS) * APPROXIMATE_MS
+  return loc.no.common.approximately(formatTimeOnly(new Date(rounded)))
+}
+
+/**
+ * Format an estimated start for display
+ * @returns Minutes left when it is close (e.g., "om 7 min"), otherwise the time (e.g., "ca. 20:20")
+ */
+export function formatEstimatedStart(startsAt: number, now: number): string {
+  const text = loc.no.common.relativeTime
+  const minutes = Math.round((startsAt - now) / 60_000)
+  if (minutes < 1) return text.now
+  if (minutes <= SOON_MINUTES) return text.future(text.shortMinutes(minutes))
+  return formatApproximateTime(startsAt)
+}
+
 export function getEndOfDate(date: Date): Date {
   return DateTime.fromJSDate(date)
     .plus({ days: 1 })

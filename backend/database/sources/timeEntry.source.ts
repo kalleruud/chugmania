@@ -150,6 +150,20 @@ export default class TimeEntrySource {
     return { duration: record.duration, user: record.user }
   }
 
+  static findMedianDuration(trackId: string): number | null {
+    const durations = db
+      .select({ duration: timeEntries.duration })
+      .from(timeEntries)
+      .innerJoin(users, eq(timeEntries.user, users.id))
+      .where(TimeEntrySource.completedOnTrack(trackId))
+      .orderBy(asc(timeEntries.duration))
+      .all()
+      .flatMap(({ duration }) => duration ?? [])
+    if (!durations.length) return null
+    const middle = (durations.length - 1) / 2
+    return (durations[Math.floor(middle)] + durations[Math.ceil(middle)]) / 2
+  }
+
   static countTrackDrivers(trackId: string): number {
     return (
       db
