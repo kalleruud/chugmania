@@ -10,8 +10,9 @@ import UserManager from './user.manager'
 
 const SECRET: jwt.Secret = (() => {
   const secret = process.env.SECRET
-  if (!secret) throw new Error("Missing environment variable 'SECRET'")
-  return secret
+  if (secret) return secret
+  if (process.env.NODE_ENV !== 'production') return 'dev'
+  throw new Error("Missing environment variable 'SECRET'")
 })()
 
 type TokenData = Omit<SocketData, 'token'> & JwtPayload

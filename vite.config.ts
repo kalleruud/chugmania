@@ -5,8 +5,6 @@ import path from 'node:path'
 import { defineConfig } from 'vite'
 import { achievementIcons } from './scripts/achievement-icons.ts'
 
-const port = process.env.PORT ? Number.parseInt(process.env.PORT) : 6996
-
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [
@@ -38,12 +36,6 @@ export default defineConfig({
           ],
         },
       },
-    },
-  },
-  server: {
-    ws: {
-      clientPort: port + 1,
-      port: port + 1,
     },
   },
 })

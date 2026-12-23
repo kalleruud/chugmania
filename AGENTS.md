@@ -3,7 +3,7 @@
 ## Commands
 
 - `bun install --frozen-lockfile` – install dependencies with Bun 1.4.4
-- `bun run dev` – dev mode on `PORT` from `.env`, this is usually already running, avoid to run it yourself.
+- `bun run dev` – dev mode on `PORT` from `.env`, or the next free port (see `Hosted at` in its output), this is usually already running, avoid to run it yourself.
 - `bun run check` – Drizzle, ESLint, TypeScript, and Prettier checks (run before commits)
 - `bun run test` – run Bun tests with `tests/setup.ts` preloaded
 - `bun run test tests/tournament.test.ts` – run a specific test file
