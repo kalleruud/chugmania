@@ -19,7 +19,7 @@ Chugmania is a full-stack Trackmania Turbo companion for logging lap times, shar
 
 ## Getting Started
 
-1. Install Bun 1.4.4 and run `bun install --frozen-lockfile`.
+1. Install Bun 1.5.0 and run `bun install --frozen-lockfile`.
 2. Copy `.env.example` to `.env` and populate required secrets (see **Configuration**).
 3. Launch the dev server via `bun run dev`; visit the URL printed in the terminal for the app and API.
 4. The first boot creates `data/db.sqlite`. Commit no database files—Drizzle migrations handle schema.

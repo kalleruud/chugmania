@@ -516,7 +516,7 @@ describe('Tournament preview security', () => {
       const anonymous = {
         id: 'anonymous-client',
         handshake: { auth: {} },
-      } as TypedSocket
+      } as unknown as TypedSocket
       const request = {
         type: 'RegisterRequest',
         email: `security-signup-${Bun.randomUUIDv7()}@example.test`,

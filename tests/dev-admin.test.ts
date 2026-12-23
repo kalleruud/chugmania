@@ -19,7 +19,10 @@ describe('development admin', () => {
     expect(rows).toHaveLength(1)
     expect(rows[0].role).toBe('admin')
 
-    const socket = { id: 'dev-admin', handshake: { auth: {} } } as TypedSocket
+    const socket = {
+      id: 'dev-admin',
+      handshake: { auth: {} },
+    } as unknown as TypedSocket
     const response = await AuthManager.onLogin(socket, {
       type: 'LoginRequest',
       email: DEV_ADMIN.email,

@@ -46,7 +46,7 @@ test('exports attendee emails and responses without requesting replies', async (
   expect(attendees).toHaveLength(3)
   for (const { name, status, address } of expectedAttendees) {
     const attendee = attendees.find(line => line.endsWith(`:mailto:${address}`))
-    expect(attendee).toContain(`PARTSTAT="${status}";CN="${name}"`)
+    expect(attendee).toContain(`PARTSTAT=${status};CN="${name}"`)
     expect(attendee).toContain(';RSVP=FALSE;')
   }
 })

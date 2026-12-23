@@ -33,7 +33,10 @@ export function createUser(
 
 export async function login(user: Pick<User, 'email'>): Promise<TypedSocket> {
   const auth: Record<string, unknown> = { token: process.env.SECRET }
-  const socket = { id: 'test-client', handshake: { auth } } as TypedSocket
+  const socket = {
+    id: 'test-client',
+    handshake: { auth },
+  } as unknown as TypedSocket
   const response = await AuthManager.onLogin(socket, {
     type: 'LoginRequest',
     email: user.email,
