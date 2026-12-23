@@ -180,7 +180,10 @@ function Centre({
         {track ? (
           <>
             {track.nickname && <strong>{track.nickname}</strong>}
-            <span>#{track.name}</span>
+            <p>
+              <span className='text-primary'>#</span>
+              {track.name}
+            </p>
           </>
         ) : (
           <strong>Ukjent bane</strong>
@@ -310,7 +313,7 @@ export default function BroadcastPage() {
     <main className='broadcast' data-status={stopped ? 'stopped' : status}>
       <Backdrop track={track} />
       <header>
-        <img src='/cm.svg' alt='Chugmania' />
+        <div className='logo' role='img' aria-label='Chugmania' />
         <div className='corner'>
           {(active || error) && (
             <span className='flex items-center justify-end gap-2'>
