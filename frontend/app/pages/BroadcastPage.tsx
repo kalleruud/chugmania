@@ -11,6 +11,7 @@ import { Spinner } from '@/components/ui/spinner'
 import { useAuth } from '@/contexts/AuthContext'
 import { useData } from '@/contexts/DataContext'
 import { useTimeEntryInput } from '@/contexts/TimeEntryInputContext'
+import { useActiveEntries } from '@/hooks/useActiveEntries'
 import { useBroadcast } from '@/hooks/useBroadcast'
 import { useTrackImage } from '@/hooks/useTrackImage'
 import { clock, race, type Racer } from '@/lib/broadcast'
@@ -236,7 +237,8 @@ export default function BroadcastPage() {
   const { id } = useParams()
   const location = useLocation()
   const navigate = useNavigate()
-  const { matches, users, tracks, activeEntryQueues, isLoadingData } = useData()
+  const { matches, users, tracks, isLoadingData } = useData()
+  const { getNow } = useActiveEntries()
   const { isLoggedIn, loggedInUser } = useAuth()
   const { openMatch } = useTimeEntryInput()
   const found = matches?.find(item => item.id === id)
@@ -309,8 +311,7 @@ export default function BroadcastPage() {
   } = race(data, track, users, elapsed)
   const status = finished ? 'completed' : match.status
   const awarded = !!match.tournament?.awarded && !raced
-  const queue = match.session ? activeEntryQueues.get(match.session) : undefined
-  const isNow = queue?.now?.entry.id === match.id
+  const isNow = !!getNow('match', match.id)
   const label = statusLabel(match, status, awarded, isNow)
   const state = aborted && match.status !== 'draft' ? 'Avbrutt' : label
   const active = status === 'in_progress' && !aborted
