@@ -1,8 +1,10 @@
+import { useAuth } from '@/contexts/AuthContext'
 import { useData } from '@/contexts/DataContext'
 import { useTimeEntryInput } from '@/contexts/TimeEntryInputContext'
 import loc from '@common/locale/locales'
 import type { QueuedEntry } from '@common/models/activeEntry'
 import type { SessionWithSignups } from '@common/models/session'
+import { pendingMatches } from '@common/utils/tournament'
 import { Radio } from 'lucide-react'
 import type { ComponentProps } from 'react'
 import { twMerge } from 'tailwind-merge'
@@ -11,6 +13,7 @@ import MatchRow from '../match/MatchRow'
 import { PageHeader, PageSubheader } from '../PageHeader'
 import TimeEntryCard from '../timeentries/TimeEntryCard'
 import TimeEntryRow from '../timeentries/TimeEntryRow'
+import TournamentPace from '../tournament/TournamentPace'
 
 type ActiveEntryPanelProps = {
   session: SessionWithSignups
@@ -23,7 +26,8 @@ export default function ActiveEntryPanel({
   nextCount = 2,
   ...props
 }: Readonly<ActiveEntryPanelProps>) {
-  const { activeEntryQueues } = useData()
+  const { activeEntryQueues, tournaments } = useData()
+  const { loggedInUser } = useAuth()
   const { open, openMatch } = useTimeEntryInput()
   const queue = activeEntryQueues.get(session.id)
   if (!queue?.now) return null
@@ -33,7 +37,21 @@ export default function ActiveEntryPanel({
     else if (!queued.entry.tournament?.readOnly) openMatch(queued.entry)
   }
 
+  const nowTrack = queue.now.entry.track
   const next = queue.next.slice(0, nextCount)
+  const nowId = queue.now.entry.id
+  const tournament = tournaments?.find(
+    ({ config, status }) =>
+      config.session === session.id && status === 'started'
+  )
+  const ownNext =
+    loggedInUser &&
+    pendingMatches(tournament?.matches ?? []).find(
+      match =>
+        match.id !== nowId &&
+        [match.user1, match.user2].includes(loggedInUser.id)
+    )
+  const isListed = next.some(({ entry }) => entry.id === ownNext?.id)
 
   return (
     <section
@@ -50,6 +68,8 @@ export default function ActiveEntryPanel({
         iconClassName='motion-safe:animate-pulse'
       />
 
+      <TournamentPace session={session.id} />
+
       {queue.now.kind === 'match' ? (
         <MatchCard item={queue.now.entry} onClick={onOpen(queue.now)} />
       ) : (
@@ -64,6 +84,7 @@ export default function ActiveEntryPanel({
               <MatchRow
                 key={queued.entry.id}
                 item={queued.entry}
+                hideTrack={queued.entry.track === nowTrack}
                 className='bg-background-secondary px-4 py-3'
                 onClick={onOpen(queued)}
               />
@@ -77,6 +98,20 @@ export default function ActiveEntryPanel({
               />
             )
           )}
+        </div>
+      )}
+
+      {ownNext && !isListed && (
+        <div className='flex flex-col gap-2'>
+          <PageSubheader title={loc.no.activeEntry.ownNext} />
+          <MatchRow
+            item={ownNext}
+            hideTrack={ownNext.track === nowTrack}
+            className='bg-background-secondary px-4 py-3'
+            onClick={() => {
+              if (!ownNext.tournament?.readOnly) openMatch(ownNext)
+            }}
+          />
         </div>
       )}
     </section>

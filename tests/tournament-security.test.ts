@@ -133,6 +133,7 @@ function assertHidden(
     expect(details.config.tieBreakerTrack).toBeNull()
     for (const track of tracks)
       expect(JSON.stringify(details)).not.toContain(track.id)
+    expect(details.schedule?.startsAt ?? {}).toEqual({})
   }
   if (mode === 'hide_tracks') {
     expect(details.matches.length).toBeGreaterThan(0)
@@ -157,6 +158,12 @@ describe('Tournament preview security', () => {
       try {
         expect(cup.draft.config.owner).toBe(cup.owner.id)
         expect(cup.draft.config.previewVisibility).toBe('visible')
+        const date = new Date(Date.now() + 60 * 60_000)
+        await SessionManager.onEditSession(cup.sockets[0], {
+          type: 'EditSessionRequest',
+          id: cup.session.id,
+          date,
+        }).then(assertResponse)
         const modes: PreviewVisibility[] = [
           'visible',
           'hide_tracks',
@@ -176,6 +183,9 @@ describe('Tournament preview security', () => {
             const details = await cup.get(socket)
             assertHidden(details, mode, cup.tracks)
             expect(details.workloadSummary).toEqual(full.workloadSummary)
+            assert(details.schedule && full.schedule)
+            expect(details.schedule.endsAt).toBe(full.schedule.endsAt)
+            expect(details.schedule.lateAfter).toBe(date.getTime())
             expect(cup.last(socket)).toEqual(details)
             TournamentSecurity.emit(
               socket,

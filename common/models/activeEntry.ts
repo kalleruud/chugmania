@@ -6,7 +6,7 @@ export type EntryKind = 'match' | 'timeEntry'
 
 export type EntryRef = { kind: EntryKind; id: string }
 
-export type ActiveEntryOverrides = Record<string, EntryRef>
+export type ActiveEntryOverrides = Partial<Record<string, EntryRef>>
 
 export type ActiveSource = 'override' | 'webhook' | 'tournament' | 'session'
 

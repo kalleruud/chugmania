@@ -26,6 +26,7 @@ import {
 } from '../timeentries/TimeEntryRow'
 import { Badge } from '../ui/badge'
 import type { MatchProps } from './MatchProps'
+import MatchStartTime from './MatchStartTime'
 
 type MatchRowProps = MatchProps & {
   gap?: LeaderboardEntryGap
@@ -50,6 +51,7 @@ export default function MatchRow({
 
   const isCancelled = match.status === 'cancelled' && !match.tournament?.awarded
   const isPlanned = match.status === 'planned'
+  const isUpcoming = isPlanned && !!match.tournament
   const canToggleWinner = canSetResult && isPlanned
   const seats = [
     {
@@ -94,7 +96,7 @@ export default function MatchRow({
       )}
       title={match.comment ?? undefined}
       {...rest}>
-      {show.pos && (
+      {show.pos && (show.gap || !isUpcoming) && (
         <PositionBadgePart
           position={gap?.position}
           status={match.status}
@@ -121,7 +123,11 @@ export default function MatchRow({
       </div>
       <Marker className='-mx-2' show={!!match.comment} symbol='*' />
       {track && (
-        <span className='truncate font-kh-interface tabular-nums'>
+        <span
+          className={twMerge(
+            'truncate font-kh-interface tabular-nums',
+            isUpcoming && 'shrink-[9999]'
+          )}>
           <span className='mr-1 text-primary'>#</span>
           {getTrackName(track)}
         </span>
@@ -131,10 +137,11 @@ export default function MatchRow({
         <Badge>{loc.no.tournament.conditional}</Badge>
       )}
 
-      <div className='ml-auto flex flex-none items-center gap-4'>
+      <div className='ml-auto flex flex-none items-center gap-2 sm:gap-4'>
         {children}
 
         {winnerSeat && <BestChugIcon kind={chugBest(winnerSeat)} />}
+        {isUpcoming && <MatchStartTime match={match} />}
         {match.stage && (
           <Badge variant='outline' className='flex-none text-muted-foreground'>
             {match.tournament?.label ?? stageName(match.stage)}
@@ -142,9 +149,10 @@ export default function MatchRow({
         )}
 
         {show.gap && gap && <GapPart gap={gap} gapType={gapType} />}
-        {winnerDuration === null ? (
+        {winnerDuration === null && !isUpcoming && (
           <MinusIcon className='size-4 flex-none text-muted-foreground' />
-        ) : (
+        )}
+        {winnerDuration !== null && (
           <TimePart duration={winnerDuration} status={match.status} />
         )}
         {!isInactiveFinalReset(match) && (

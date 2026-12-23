@@ -81,6 +81,13 @@ export type Standing = {
   resolved: boolean
 }
 
+export type TournamentSchedule = {
+  startsAt: Partial<Record<string, number>>
+  lateAfter: number
+  endsAt: number
+  pace: { gap: number; usual: number } | null
+}
+
 export type TournamentDetails = {
   status: TournamentStatus
   canConfigure: boolean
@@ -113,6 +120,7 @@ export type TournamentDetails = {
     minMatches: number
     maxMatches: number
   }
+  schedule: TournamentSchedule | null
 }
 
 export type TournamentRequest = { session: string }

@@ -365,6 +365,30 @@ describe('tournament queue', () => {
       expectLaps(ids(order.slice(firstLap, -1)))
       expect(order.at(-1)?.entry.id).toBe(standalone.id)
 
+      await SessionManager.onEditSession(socket, {
+        type: 'EditSessionRequest',
+        id: session,
+        date: new Date(),
+      }).then(assertResponse)
+      const { schedule } = await details()
+      assert(schedule)
+      const unscheduled = [standalone, ...optional].map(entry => entry.id)
+      const scheduled = order
+        .flatMap(queued => queued?.entry.id ?? [])
+        .filter(id => !unscheduled.includes(id))
+      expect(Object.keys(schedule.startsAt).slice(0, scheduled.length)).toEqual(
+        scheduled
+      )
+
+      const pinned = optional[0].id
+      assertResponse(
+        await setActive(socket, session, { kind: 'timeEntry', id: pinned })
+      )
+      expect(
+        Object.keys((await details()).schedule?.startsAt ?? {}).slice(0, 2)
+      ).toEqual([pinned, scheduled[0]])
+      assertResponse(await setActive(socket, session, null))
+
       while (result.now?.source === 'tournament' && result.now.kind === 'match')
         await complete(
           result.now.entry,
