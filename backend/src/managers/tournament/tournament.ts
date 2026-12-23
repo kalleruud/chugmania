@@ -622,6 +622,19 @@ function slotLabel(state: TournamentState, slot: Slot): string {
   return `${slot.kind === 'match_winner' ? loc.no.tournament.winnerCode : loc.no.tournament.loserCode} ${feeder ? fixtureLabel(state, feeder) : '?'}`
 }
 
+function nextMatch(
+  state: TournamentState,
+  fixture: TournamentFixture,
+  outcome: 'match_winner' | 'match_loser'
+): string | null {
+  const next = state.fixtures.find(({ slot1, slot2 }) =>
+    [slot1, slot2].some(
+      slot => slot.kind === outcome && slot.matchId === fixture.id
+    )
+  )
+  return next?.id ?? null
+}
+
 function matchDetails(
   state: TournamentState,
   fixture: TournamentFixture
@@ -632,6 +645,10 @@ function matchDetails(
       id: state.id,
       groupId: fixture.groupId,
       label: fixtureLabel(state, fixture),
+      bracket: fixture.bracket,
+      round: fixture.round,
+      winnerTo: nextMatch(state, fixture, 'match_winner'),
+      loserTo: nextMatch(state, fixture, 'match_loser'),
       slot1: slotLabel(state, fixture.slot1),
       slot2: slotLabel(state, fixture.slot2),
       editableSlots: editableSlots(fixture),

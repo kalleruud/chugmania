@@ -9,6 +9,9 @@ const Home = lazy(() => import('./pages/HomePage'))
 const SessionPage = lazy(() => import('./pages/SessionPage'))
 const SessionsPage = lazy(() => import('./pages/SessionsPage'))
 const TokensPage = lazy(() => import('./pages/TokensPage'))
+const TournamentBracketPage = lazy(
+  () => import('./pages/TournamentBracketPage')
+)
 const TournamentGroupPage = lazy(() => import('./pages/TournamentGroupPage'))
 const TrackPage = lazy(() => import('./pages/TrackPage'))
 const TracksPage = lazy(() => import('./pages/TracksPage'))
@@ -32,6 +35,10 @@ export default function AppRoutes() {
           <Route path='users' element={<UsersPage />} />
           <Route path='users/:id' element={<UserPage />} />
           <Route path='sessions' element={<SessionsPage />} />
+          <Route
+            path='sessions/:id/tournament/bracket'
+            element={<TournamentBracketPage />}
+          />
           <Route
             path='sessions/:id/tournament/groups/:groupId'
             element={<TournamentGroupPage />}
