@@ -67,7 +67,7 @@ function RaceBar({
             const slower = value !== null && other !== null && value > other
             let color = improved ? 'var(--mint)' : 'var(--yellow)'
             if (value === best[i]) color = 'var(--violet)'
-            if (value === null) color = 'white'
+            if (value === null && fraction < 1) color = 'white'
             const driven = value !== null
             const label = `S${i + 1} · ${clock(value)}`
             return (
@@ -142,10 +142,10 @@ function Lane({
           <h1
             className='signature font-northwell text-primary normal-case'
             ref={trackTextWidth}>
-            {name || ' '}
+            {name || '\u00a0'}
           </h1>
           <h1 className='driver font-f1 uppercase' ref={trackTextWidth}>
-            {surname || ' '}
+            {surname || '\u00a0'}
           </h1>
         </div>
       </div>
