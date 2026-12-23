@@ -128,14 +128,14 @@ function Lane({
           <h1
             className='signature font-northwell text-primary normal-case'
             style={{
-              fontSize: `min(var(--signature-max),${65 / Math.max(1, name.length)}vw)`,
+              fontSize: `min(var(--signature-max),var(--fit) * ${65 / Math.max(1, name.length)}vw)`,
             }}>
             {name || ' '}
           </h1>
           <h1
             className='driver font-f1 uppercase'
             style={{
-              fontSize: `min(var(--driver-max),${40 / Math.max(1, surname.length)}vw)`,
+              fontSize: `min(var(--driver-max),var(--fit) * ${40 / Math.max(1, surname.length)}vw)`,
             }}>
             {surname || ' '}
           </h1>

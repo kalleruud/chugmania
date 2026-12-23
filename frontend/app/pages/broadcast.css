@@ -7,6 +7,7 @@
   --driver-max: 5.6vw;
   --spine: 20vw;
   --flag: 15vh;
+  --fit: 1;
   position: relative;
   isolation: isolate;
   overflow: clip;
@@ -457,8 +458,10 @@
 }
 @media (max-aspect-ratio: 1/1) {
   .broadcast {
-    --spine: 28vw;
-    --flag: 24vh;
+    --signature-max: 12vw;
+    --driver-max: 8.5vw;
+    --flag: 13vh;
+    --fit: 1.3;
     & header {
       align-items: flex-start;
       padding: max(2vh, env(safe-area-inset-top))
@@ -470,89 +473,61 @@
       align-items: flex-end;
       gap: 0.25rem;
     }
+    .stage {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: auto 1fr;
+    }
     .lane {
-      padding: 6vh 2vw 0;
+      justify-content: start;
+      gap: 1.5vh;
+      padding: max(13vh, 5.5rem) 3vw 0;
+    }
+    .spine {
+      grid-area: 2 / 1 / auto / span 2;
+      padding-top: 3vh;
+    }
+    .spine:before {
+      position: absolute;
+      top: 0;
+    }
+    .minimap {
+      width: 80vw;
+      max-height: 34vh;
+    }
+    .centre {
+      justify-content: start;
     }
     .centre strong {
-      font-size: 2.8vw;
-    }
-    .centre p {
-      font-size: 4vw;
-    }
-    .state {
-      font-size: 3.4vw;
-    }
-    .centre .timer {
-      font-size: 5.4vw;
-    }
-    .standing {
       font-size: 6vw;
     }
+    .centre p {
+      font-size: 6vw;
+    }
+    .state,
+    .centre .timer,
     .gap {
-      font-size: 3.4vw;
+      order: -1;
+    }
+    .state {
+      margin: 0 0 1vh;
+      font-size: 8vw;
     }
     .timer {
-      font-size: 5vw;
+      font-size: 6vw;
     }
-    .raceBars {
-      padding: 1vh 9vw 2vh 4vw;
-      --clock-space: 10vw;
-      --space: 0.8vw;
-      --line-space: 1.5vw;
-      gap: 3vh;
+    .centre .timer {
+      font-size: 15vw;
     }
-    .raceBar strong {
-      width: 8vw;
-      font-size: 2.8vw;
+    .standing {
+      font-size: 7.5vw;
     }
-    .startMark,
-    .raceBar .finishLine {
-      height: 5vw;
+    .gap {
+      margin-bottom: 1vh;
+      font-size: 7vw;
     }
-    .raceBar .finishLine {
-      width: 1.2vw;
-      background-size: 1.2vw 1.2vw;
-    }
-    .startMark {
-      width: 0.7vw;
-    }
-    .raceBar b {
-      bottom: calc(100% + 1.8vw);
-    }
-    .raceBar:last-child b {
-      top: calc(100% + 1.8vw);
-    }
-    .raceBar b {
-      font-size: 3.2vw;
-    }
-    .raceBars.dense b {
-      font-size: 2.6vw;
-    }
-    @container (width < calc(6 * 2.6vw)) {
-      .finishLine b:not(.current) {
-        display: none;
-      }
-      .startMark + .raceLap .finishLine b {
-        translate: 0.8em 0;
-      }
-    }
-    .split {
-      height: 5vw;
-    }
-    .split > div > div {
-      height: 1.8vw;
-    }
-    .split span {
-      font-size: 3vw;
-    }
-    .startMark + .raceLap .split:nth-child(-n + 3) span {
-      left: 0;
-      right: auto;
-      transform: none;
-    }
+    .raceBars,
     .legend {
-      gap: 1em;
-      padding-top: 3vh;
+      display: none;
     }
   }
 }
