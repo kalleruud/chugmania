@@ -537,6 +537,7 @@ const no = {
   activeEntry: {
     live: 'LIVE',
     now: 'Nå',
+    ready: 'Klar',
     next: 'Neste',
     ownNext: 'Din neste match',
     setNow: 'Fest som Nå',
@@ -592,6 +593,7 @@ const no = {
       session: 'Session',
       status: 'Status',
       winner: 'Vinner',
+      loser: 'Taper',
       stage: 'Nivå',
       comment: 'Kommentar',
     },
