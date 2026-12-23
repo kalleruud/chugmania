@@ -106,6 +106,10 @@ export function race(
       return { ms, sectors, live, improved }
     })
     const stored = side ? match.user2DurationMs : match.user1DurationMs
+    const storedChug = side
+      ? match.user2ChugDurationMs
+      : match.user1ChugDurationMs
+    const throttle = match.status === 'completed' ? (storedChug ?? chug) : chug
     let time: number | null = null
     if (winner === side) time = stored ?? finish ?? match.duration
     else if (winner < 0 && match.status === 'completed') time = stored
@@ -118,10 +122,10 @@ export function race(
       side,
       laps,
       time,
-      chug: chug ?? (!last && (clocked || recorded >= 0) ? elapsed : null),
+      chug: throttle ?? (!last && (clocked || recorded >= 0) ? elapsed : null),
       last,
       latest,
-      throttle: chug,
+      throttle,
       splits,
     }
   })
