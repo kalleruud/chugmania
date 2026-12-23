@@ -105,6 +105,19 @@ function RaceBar({
   )
 }
 
+function trackTextWidth(element: HTMLElement | null) {
+  if (!element) return
+  const measure = () => {
+    const fontSize = parseFloat(getComputedStyle(element).fontSize)
+    const width = element.getBoundingClientRect().width / fontSize
+    element.style.setProperty('--text-width', String(width))
+  }
+  measure()
+  const observer = new ResizeObserver(measure)
+  observer.observe(element)
+  return () => observer.disconnect()
+}
+
 function Lane({
   racer,
   leader,
@@ -127,16 +140,10 @@ function Lane({
         <div className='names'>
           <h1
             className='signature font-northwell text-primary normal-case'
-            style={{
-              fontSize: `min(var(--signature-max),var(--fit) * ${65 / Math.max(1, name.length)}vw)`,
-            }}>
+            ref={trackTextWidth}>
             {name || ' '}
           </h1>
-          <h1
-            className='driver font-f1 uppercase'
-            style={{
-              fontSize: `min(var(--driver-max),var(--fit) * ${40 / Math.max(1, surname.length)}vw)`,
-            }}>
+          <h1 className='driver font-f1 uppercase' ref={trackTextWidth}>
             {surname || ' '}
           </h1>
         </div>
