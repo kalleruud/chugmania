@@ -13,7 +13,7 @@ export function clock(ms: number | null) {
 }
 
 const fallbackSectorMs = 8000
-const maxEstimatedFill = 0.96
+const maxEstimatedFill = 0.97
 
 export function race(
   data: MatchBroadcast,
@@ -55,7 +55,7 @@ export function race(
   const checkpoints = data.seats.map(s =>
     Number(Object.keys(s.splits).at(-1) ?? 0)
   )
-  const racers = data.seats.map(({ chug, splits, finish }, side) => {
+  const racers = data.seats.map(({ chug, splits, finish, respawn }, side) => {
     const id = players[side]
     const user = users.find(u => u.id === id)
     const slot = side ? match.tournament?.slot2 : match.tournament?.slot1
@@ -63,9 +63,12 @@ export function race(
     const surname = user
       ? (user.lastName ?? '')
       : slot || loc.no.match.unknownUser
+    const short = user?.shortName ?? (surname || name)
     const personal = lengths.map(() => Infinity)
+    let personalLap = Infinity
     const last = checkpoints[side]
     const latest = splits[last] ?? chug ?? 0
+    const since = Math.max(latest, respawn ?? 0)
     const moving = last > 0 || chug !== null
     const active = Math.floor(last / data.sectors)
     const laps = Array.from({ length: data.laps }, (_, lap) => {
@@ -84,10 +87,9 @@ export function race(
         let fraction = index < last ? 1 : 0
         if (index === last && moving && (clocked || recorded >= 0)) {
           const estimate = (lapTime * length) / total
-          fraction = Math.min(
-            maxEstimatedFill,
-            Math.max(0, (elapsed - latest) / estimate)
-          )
+          const progress = Math.max(0, elapsed - since) / estimate
+          fraction =
+            maxEstimatedFill * (1 - Math.exp(-progress / maxEstimatedFill))
         }
         const improved =
           value !== null && personal[i] !== Infinity && value < personal[i]
@@ -97,7 +99,11 @@ export function race(
         }
         return { value, improved, fraction, length }
       })
-      return { ms, sectors, live: end == null }
+      const live = end == null
+      const improved =
+        !live && ms !== null && personalLap !== Infinity && ms < personalLap
+      if (!live && ms !== null) personalLap = Math.min(personalLap, ms)
+      return { ms, sectors, live, improved }
     })
     const stored = side ? match.user2DurationMs : match.user1DurationMs
     let time: number | null = clocked ? elapsed : null
@@ -105,10 +111,10 @@ export function race(
     else if (winner < 0 && match.status === 'completed') time = stored
     else if (winner < 0 && finish !== null) time = finish
     else if (winner < 0 && !cancelled && !match.webhookCapture) time = stored
-    if (match.status === 'planned') time = 0
     return {
       name,
       surname,
+      short,
       side,
       laps,
       time,
@@ -127,9 +133,23 @@ export function race(
     racers[leader].gap = -behind
     racers[1 - leader].gap = behind
   }
+  const bestLap = Math.min(
+    ...racers.flatMap(racer =>
+      racer.laps.flatMap(({ ms, live }) => (ms !== null && !live ? [ms] : []))
+    )
+  )
+  const bestChug = Math.min(
+    ...racers.flatMap(({ throttle }) => (throttle === null ? [] : [throttle]))
+  )
+  const bestTime = Math.min(
+    ...racers.flatMap(({ time }) => (time && !clocked ? [time] : []))
+  )
   return {
     racers,
     best,
+    bestLap,
+    bestChug,
+    bestTime,
     leader,
     finished,
     running,

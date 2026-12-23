@@ -15,10 +15,12 @@
   flex-direction: column;
   font-variant-numeric: tabular-nums;
   .controls {
-    position: absolute;
-    bottom: calc(1vh + env(safe-area-inset-bottom));
-    right: calc(1vw + env(safe-area-inset-right));
-    gap: 0.5vw;
+    gap: 0.25rem;
+  }
+  .corner {
+    position: relative;
+    gap: 1rem;
+    pointer-events: auto;
   }
   .identity {
     width: 100%;
@@ -31,17 +33,20 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    width: 9vw;
+    width: 5.5vw;
+    text-align: right;
     font: 700 1.4vw var(--font-f1);
     text-transform: uppercase;
   }
   .raceBars.dense {
-    --space: min(0.25vw, 3px);
+    --space: min(0.2vw, 2px);
+    --line-space: 0.6vw;
   }
   .raceBars.dense b {
     font-size: min(1.4vw, 1.9vh);
   }
   & header,
+  .corner,
   .controls,
   .legend {
     display: flex;
@@ -52,8 +57,8 @@
     position: absolute;
     inset: 0 0 auto;
     z-index: 1;
-    padding: max(3vh, env(safe-area-inset-top))
-      max(6vw, env(safe-area-inset-right)) 0 max(6vw, env(safe-area-inset-left));
+    padding: max(2.5vh, env(safe-area-inset-top))
+      max(2vw, env(safe-area-inset-right)) 0 max(2vw, env(safe-area-inset-left));
     border: none;
     pointer-events: none;
   }
@@ -98,19 +103,13 @@
     justify-content: space-evenly;
     align-items: center;
     text-align: center;
-    padding: 7vh 4.5vw 0 6vw;
+    padding: 7vh 5.25vw 0;
     border: none;
     position: relative;
   }
-  .seat svg {
-    width: 1.6em;
-    height: 1.6em;
-    stroke-width: 3;
-    transform: rotate(180deg);
-    color: white;
-  }
   .timer {
     font: italic 4.3vw/1.25 var(--font-f1);
+    font-variant-numeric: tabular-nums;
     letter-spacing: -0.035em;
   }
   .legend {
@@ -162,10 +161,20 @@
     inset: 0 auto 0 50%;
     transform: translateX(-50%);
     width: 3.5vw;
+    display: grid;
+    grid-template-rows: 50% auto 1fr;
+    grid-template-columns: 100%;
+    justify-items: center;
+    padding-bottom: 1vh;
+    z-index: 1;
+  }
+  .centre {
+    grid-row: 3;
+    align-self: end;
     display: flex;
-    align-items: flex-end;
-    padding-bottom: 6vh;
-    justify-content: center;
+    align-items: center;
+    gap: 1vw;
+    white-space: nowrap;
   }
   .spine:before {
     content: '';
@@ -180,7 +189,9 @@
     clip-path: polygon(0 0, 100% 0, 100% 100%, 0 calc(100% - 3.5vw));
   }
   .spine span {
-    max-height: 42%;
+    grid-row: 2;
+    max-height: 22vh;
+    margin-top: 2vh;
     overflow: hidden;
     text-overflow: ellipsis;
     color: var(--color-yellow-200);
@@ -191,81 +202,45 @@
     letter-spacing: 0.18em;
     white-space: nowrap;
   }
-  .right {
-    padding-inline: 4.5vw 6vw;
-  }
-  .seat {
-    position: absolute;
-    inset: 0 auto 0 env(safe-area-inset-left);
-    width: 3.75vw;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 1.1em;
-    background: #090a10ba;
-    color: white;
-    font: 700 1.5vw var(--font-f1);
-    writing-mode: vertical-rl;
-    transform: rotate(180deg);
-    text-transform: uppercase;
-    letter-spacing: 0.18em;
-    white-space: nowrap;
-  }
-  .right .seat {
-    inset: 0 env(safe-area-inset-right) 0 auto;
-  }
   .signature {
-    line-height: 0.7;
+    line-height: 1;
     position: relative;
     z-index: 1;
-    margin-bottom: -0.18em;
-    padding-top: calc((0.7 - 0.18) * (var(--signature-max) - 1em));
+    margin-bottom: -0.4em;
+    padding-top: calc(0.6 * (var(--signature-max) - 1em));
   }
   .driver {
     font-weight: 900;
-    line-height: 1.1;
-    padding-bottom: calc(1.1 * (var(--driver-max) - 1em));
+    line-height: 1;
+    padding-bottom: calc(var(--driver-max) - 1em);
     letter-spacing: 0;
   }
-  .signature,
-  .driver,
+  .names,
   .instrument {
     transition:
       translate 0.45s ease,
       filter 0.45s,
       opacity 0.45s;
   }
-  &[data-status='in_progress']
-    .lane[data-rank='1']
-    :is(.signature, .driver, .instrument) {
+  &[data-status='in_progress'] .lane[data-rank='1'] :is(.names, .instrument) {
     translate: 0 -2.2vh;
   }
-  &[data-status='in_progress']
-    .lane[data-rank='2']
-    :is(.signature, .driver, .instrument) {
+  &[data-status='in_progress'] .lane[data-rank='2'] :is(.names, .instrument) {
     translate: 0 2.2vh;
   }
   &:is([data-status='in_progress'], [data-status='stopped'])
     .lane[data-rank='2']
-    :is(.signature, .driver, .instrument) {
+    :is(.names, .instrument) {
     filter: grayscale(0.75) brightness(1.15);
     opacity: 0.66;
   }
-  &[data-status='completed']
-    .lane[data-rank='2']
-    :is(.signature, .driver, .instrument) {
+  &[data-status='cancelled'] .lane :is(.names, .instrument),
+  &[data-status='completed'] .lane[data-rank='2'] :is(.names, .instrument) {
     filter: grayscale(1) brightness(1.35);
     opacity: 0.4;
   }
   &[data-status='completed'] .lane[data-rank='1'] .standing {
     color: var(--yellow);
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .signature,
-    .driver,
-    .instrument {
-      transition: none;
-    }
   }
   .instrument {
     display: grid;
@@ -296,22 +271,25 @@
     font-size: 6vw;
   }
   .gap {
-    font: 400 1.35vw var(--font-f1);
-    min-height: 1.2em;
+    font: italic 400 1.6vw var(--font-f1);
+    font-variant-numeric: tabular-nums;
   }
   .raceBars {
     display: grid;
     gap: 1.8vh;
     padding: 3vw max(6vw, env(safe-area-inset-right)) 3vw
       max(6vw, env(safe-area-inset-left));
-    --clock-space: 3vw;
-    --space: 0.6vw;
+    --clock-space: 3.5vw;
+    --space: 0.4vw;
+    --line-space: 1.1vw;
   }
   .raceBar,
   .raceLap {
     display: flex;
     align-items: center;
-    gap: var(--space);
+  }
+  .raceBar {
+    gap: var(--line-space);
   }
   .raceBar:first-child {
     padding-top: var(--clock-space);
@@ -320,7 +298,7 @@
     padding-bottom: var(--clock-space);
   }
   .raceBar:last-child b {
-    top: calc(100% + 0.4vw);
+    top: calc(100% + 0.9vw);
     bottom: auto;
   }
   .raceBar:last-child .split span {
@@ -331,23 +309,9 @@
     .raceBars {
       padding-right: max(9.5vw, env(safe-area-inset-right));
     }
-    .startMark {
-      margin-left: 3.5vw;
-    }
-    .raceBar:first-child strong {
-      translate: 0 -3.1vw;
-    }
-    .raceBar:last-child strong {
-      translate: 0 3.1vw;
-    }
-    .raceBars.dense .raceBar:first-child strong {
-      translate: 0 calc(-1.9vw - 0.6 * min(1.4vw, 1.9vh));
-    }
-    .raceBars.dense .raceBar:last-child strong {
-      translate: 0 calc(1.9vw + 0.6 * min(1.4vw, 1.9vh));
-    }
   }
   .raceLap {
+    gap: var(--space);
     flex: 1;
     min-width: 0;
     container-type: inline-size;
@@ -366,11 +330,24 @@
   .raceBar .finishLine b:not(.empty, .live) {
     color: var(--yellow);
   }
+  .raceBar .finishLine b.personal {
+    color: var(--mint);
+  }
+  .raceBar .finishLine b.fastest,
+  .startMark b.fastest,
+  .timer.fastest {
+    color: var(--violet);
+  }
+  .startMark b.regular,
+  .timer.regular {
+    color: var(--yellow);
+  }
   .raceBar b {
     position: absolute;
-    bottom: calc(100% + 0.4vw);
+    bottom: calc(100% + 0.9vw);
     white-space: nowrap;
     font: italic 1.85vw var(--font-f1);
+    font-variant-numeric: tabular-nums;
     left: 50%;
     translate: -50% 0;
   }
@@ -380,6 +357,7 @@
     height: 3vw;
   }
   .raceBar .finishLine {
+    margin-left: calc(var(--line-space) - var(--space));
     width: 0.7vw;
     background-size: 0.7vw 0.7vw;
   }
@@ -403,7 +381,26 @@
   }
   .split > div > div {
     height: 1.05vw;
-    border-radius: inherit;
+  }
+  .split .done {
+    transition:
+      width 0.4s ease-out,
+      background-color 0.4s ease-out;
+  }
+  .split .slower {
+    --stripe: max(0.07vw, 0.75px);
+    background-image: repeating-linear-gradient(
+      -45deg,
+      var(--color-gray-700) 0 var(--stripe),
+      transparent var(--stripe) calc(4 * var(--stripe))
+    );
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .names,
+    .instrument,
+    .split .done {
+      transition: none;
+    }
   }
   .split span {
     display: none;
@@ -458,50 +455,22 @@
 }
 @media (max-aspect-ratio: 1/1) {
   .broadcast {
-    .controls {
-      position: static;
-      justify-content: center;
-      order: 1;
-    }
-    .raceBar strong {
-      max-width: 60vw;
-    }
     & header {
+      align-items: flex-start;
       padding: max(2vh, env(safe-area-inset-top))
         max(4vw, env(safe-area-inset-right)) 0
         max(4vw, env(safe-area-inset-left));
     }
+    .corner {
+      flex-direction: column-reverse;
+      align-items: flex-end;
+      gap: 0.25rem;
+    }
     .lane {
       padding: 6vh 3.5vw 0;
     }
-    .spine {
-      display: grid;
-      grid-template-rows: 1fr 1fr;
-      padding-bottom: 0;
-    }
     .spine span {
-      grid-row: 2;
-      align-self: start;
-      margin-top: 3vh;
       font-size: 2vw;
-    }
-    .seat,
-    .right .seat {
-      position: static;
-      writing-mode: horizontal-tb;
-      transform: none;
-      width: auto;
-      font-size: 3vw;
-      letter-spacing: 0.08em;
-      gap: 1.5vw;
-      background: none;
-      margin-bottom: 6vh;
-    }
-    .right .seat {
-      flex-direction: row-reverse;
-    }
-    .seat svg {
-      transform: none;
     }
     .instrument {
       display: flex;
@@ -516,30 +485,20 @@
       font-size: 7vw;
     }
     .gap {
-      font-size: 2.8vw;
+      font-size: 3.4vw;
     }
     .timer {
       font-size: 6.5vw;
     }
     .raceBars {
-      padding: 1vh 9vw 2vh;
+      padding: 1vh 9vw 2vh 4vw;
       --clock-space: 10vw;
-      --space: 0.85vw;
+      --space: 0.6vw;
+      --line-space: 1.5vw;
       gap: 3vh;
     }
-    .raceBar {
-      position: relative;
-    }
-    .raceBar:last-child strong {
-      top: auto;
-      bottom: 0;
-    }
     .raceBar strong {
-      left: 50%;
-      translate: -50% 0;
-      position: absolute;
-      top: 0;
-      width: auto;
+      width: 8vw;
       font-size: 2.8vw;
     }
     .startMark,
@@ -552,6 +511,12 @@
     }
     .startMark {
       width: 0.7vw;
+    }
+    .raceBar b {
+      bottom: calc(100% + 1.8vw);
+    }
+    .raceBar:last-child b {
+      top: calc(100% + 1.8vw);
     }
     .raceBar b {
       font-size: 3.2vw;
@@ -587,11 +552,10 @@
     }
   }
 }
-:fullscreen .broadcast .controls {
-  position: absolute;
-}
 @media (hover: hover) {
-  :fullscreen .broadcast .controls:not(:hover, :has(:focus-visible)) {
+  :fullscreen .broadcast .corner:not(:hover, :has(:focus-visible)) .controls {
+    position: absolute;
+    right: 0;
     opacity: 0;
   }
 }

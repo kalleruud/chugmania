@@ -94,6 +94,7 @@ export type BroadcastSeat = {
   chug: number | null
   finish: number | null
   splits: Partial<Record<number, number>>
+  respawn: number | null
 }
 
 export type MatchBroadcast = {

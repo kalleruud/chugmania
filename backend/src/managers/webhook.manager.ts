@@ -262,14 +262,13 @@ export default class WebhookManager {
     for (const event of events) {
       if (event.durationMs > cutoff) continue
       elapsed = Math.max(elapsed, event.durationMs)
-      if (
-        event.type === 'end' ||
-        event.type === 'start' ||
-        event.type === 'respawn'
-      )
-        continue
+      if (event.type === 'end' || event.type === 'start') continue
       const seat = seats.at(event.player.playerIndex)
       if (!seat) continue
+      if (event.type === 'respawn') {
+        seat.respawn = event.durationMs
+        continue
+      }
       if (event.type === 'first_throttle') {
         seat.chug ??= Math.max(0, event.durationMs)
         continue
@@ -337,6 +336,7 @@ export default class WebhookManager {
       chug: events.length ? null : chug,
       finish: null,
       splits: {},
+      respawn: null,
     }))
     const replayed =
       match.status === 'cancelled'
@@ -344,11 +344,6 @@ export default class WebhookManager {
         : events
     let elapsed = WebhookManager.replay(replayed, seats, laps, sectors)
     let running = false
-    if (end && !seats.some(s => s.finish))
-      elapsed = events.reduce(
-        (latest, event) => Math.max(latest, event.durationMs),
-        elapsed
-      )
     if (live && events.length && !seats.some(s => s.finish)) {
       running = true
       const raceStart = received.reduce(
