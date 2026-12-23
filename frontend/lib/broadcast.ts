@@ -107,7 +107,7 @@ export function race(
     })
     const stored = side ? match.user2DurationMs : match.user1DurationMs
     let time: number | null = null
-    if (winner === side) time = finish ?? stored ?? match.duration
+    if (winner === side) time = stored ?? finish ?? match.duration
     else if (winner < 0 && match.status === 'completed') time = stored
     else if (winner < 0 && finish !== null) time = finish
     else if (winner < 0 && !cancelled && !match.webhookCapture) time = stored
@@ -118,7 +118,6 @@ export function race(
       side,
       laps,
       time,
-      gap: 0,
       chug: chug ?? (!last && (clocked || recorded >= 0) ? elapsed : null),
       last,
       latest,
@@ -128,11 +127,10 @@ export function race(
   })
   let leader = winner
   if (clocked) leader = leading(racers[0], racers[1]) ?? winner
-  if (clocked && leader >= 0) {
-    const behind = interval(racers[leader], racers[1 - leader], elapsed)
-    racers[leader].gap = -behind
-    racers[1 - leader].gap = behind
-  }
+  const gap =
+    clocked && leader >= 0
+      ? interval(racers[leader], racers[1 - leader], elapsed)
+      : 0
   const bestLap = Math.min(
     ...racers.flatMap(racer =>
       racer.laps.flatMap(({ ms, live }) => (ms !== null && !live ? [ms] : []))
@@ -146,6 +144,7 @@ export function race(
   )
   return {
     racers,
+    gap,
     best,
     bestLap,
     bestChug,

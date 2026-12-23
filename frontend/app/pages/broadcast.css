@@ -464,6 +464,27 @@
     }
   }
 }
+@media (min-aspect-ratio: 19/10) {
+  .broadcast {
+    --flag: 11vh;
+    .minimap {
+      max-height: 18vh;
+    }
+    .raceBars {
+      padding-block: 0;
+      gap: 1vh;
+    }
+    .centre .timer {
+      font-size: min(3.8vw, 8vh);
+    }
+    .gap {
+      font-size: min(1.6vw, 3.6vh);
+    }
+    .legend {
+      padding-block: 0.5vh;
+    }
+  }
+}
 @media (max-aspect-ratio: 1/1) {
   .broadcast {
     --signature-max: 12vw;
