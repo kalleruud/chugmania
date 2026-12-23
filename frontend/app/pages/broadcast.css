@@ -7,7 +7,6 @@
   --driver-max: 5.6vw;
   --spine: 20vw;
   --flag: 15vh;
-  --fit: 1;
   position: relative;
   isolation: isolate;
   overflow: clip;
@@ -28,10 +27,14 @@
   }
   .identity {
     width: 100%;
+    container-type: inline-size;
   }
   .driver,
   .signature {
-    overflow-wrap: anywhere;
+    width: max-content;
+    margin-inline: auto;
+    white-space: nowrap;
+    font-size: min(var(--name-max), 98cqi / var(--text-width, 10));
   }
   .raceBar strong {
     white-space: nowrap;
@@ -230,6 +233,7 @@
     font-size: 3.8vw;
   }
   .signature {
+    --name-max: var(--signature-max);
     line-height: 1;
     position: relative;
     z-index: 1;
@@ -237,6 +241,7 @@
     padding-top: calc(0.6 * (var(--signature-max) - 1em));
   }
   .driver {
+    --name-max: var(--driver-max);
     font-weight: 900;
     line-height: 1;
     padding-bottom: calc(var(--driver-max) - 1em);
@@ -461,7 +466,6 @@
     --signature-max: 12vw;
     --driver-max: 8.5vw;
     --flag: 13vh;
-    --fit: 1.3;
     & header {
       align-items: flex-start;
       padding: max(2vh, env(safe-area-inset-top))
