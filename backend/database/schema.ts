@@ -327,13 +327,22 @@ export const tournamentPlayers = sqliteTable(
     user: text()
       .notNull()
       .references(() => users.id),
-    groupId: text('group_id').notNull(),
+    groupId: text('group_id'),
+    publishedRank: integer('published_rank'),
     admission: integer().notNull(),
     rating: integer().notNull(),
     globalRank: integer('global_rank'),
   },
   table => [
     uniqueIndex('tournament_participant').on(table.tournament, table.user),
+    check(
+      'tournament_player_group',
+      sql`${table.groupId} IS NOT NULL OR ${table.publishedRank} IS NOT NULL`
+    ),
+    check(
+      'tournament_published_rank',
+      sql`${table.publishedRank} IS NULL OR (typeof(${table.publishedRank}) = 'integer' AND ${table.publishedRank} > 0)`
+    ),
     foreignKey({
       columns: [table.tournament, table.groupId],
       foreignColumns: [tournamentGroups.tournament, tournamentGroups.id],

@@ -13,6 +13,7 @@ import {
   matches,
   tournamentMatches,
   tournamentMatchSlots,
+  tournamentPlayers,
   tournamentStages,
   type MatchStage,
 } from '../backend/database/schema'
@@ -254,6 +255,38 @@ async function setResults(
     }
   }
 }
+
+test('published places require a full list and decided matches', async () => {
+  const cup = await CreateTournament({
+    config: { groupsCount: 2, advancementCount: 1, eliminationType: 'single' },
+    tracks: 1,
+    users: ['published-a', 'published-b', 'published-c', 'published-d'],
+  })
+  for (const match of await cup.getMatches('group')) {
+    assert(match.user1)
+    await match.setWinner(match.user1)
+  }
+  const final = await cup.getMatch('final')
+  assert(final.user1 && final.user2)
+  await final.setWinner(final.user1)
+  const calculated = await cup.getState()
+  const others = cup.players
+    .map(player => player.id)
+    .filter(id => id !== final.user1 && id !== final.user2)
+  const order = [final.user1, final.user2, ...others.reverse()]
+  for (const [index, user] of order.entries()) {
+    expect((await cup.getState()).standings).toEqual(calculated.standings)
+    db.update(tournamentPlayers)
+      .set({ publishedRank: index + 1 })
+      .where(eq(tournamentPlayers.user, user))
+      .run()
+  }
+  const published = order.map((user, index) => ({ user, rank: index + 1 }))
+  expect(published).not.toEqual(calculated.standings)
+  expect((await cup.getState()).standings).toEqual(published)
+  await final.reopen()
+  expect((await cup.getState()).completed).toBe(false)
+})
 
 describe('Complete simple tournament', () => {
   let tournament: Awaited<ReturnType<typeof CreateTournament>>
