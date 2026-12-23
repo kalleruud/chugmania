@@ -69,19 +69,14 @@ export default class TrackSource {
   }
 
   static getActiveById(id: string): TrackRow | undefined {
-    return TrackSource.findById(id)
-  }
-  static findById(id: string, includeDeleted = false): TrackRow | undefined {
     return db
       .select()
       .from(tracks)
-      .where(
-        and(
-          eq(tracks.id, id),
-          includeDeleted ? undefined : isNull(tracks.deletedAt)
-        )
-      )
+      .where(and(eq(tracks.id, id), isNull(tracks.deletedAt)))
       .get()
+  }
+  static findById(id: string): TrackRow | undefined {
+    return db.select().from(tracks).where(eq(tracks.id, id)).get()
   }
   static findByUid(game: Game, uid: string, includeDeleted = false) {
     return db

@@ -317,9 +317,7 @@ export default class WebhookManager {
       !all.some(isTimedFinish)
     const live = match.status === 'in_progress' && !end
     const events = live || pending ? unbroken : all
-    const track = match.track
-      ? TrackSource.findById(match.track, true)
-      : undefined
+    const track = match.track ? TrackSource.findById(match.track) : undefined
     const { laps, sectors } = WebhookManager.layout(events, track)
     if (
       !Number.isSafeInteger(laps) ||
