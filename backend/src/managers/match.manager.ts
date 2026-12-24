@@ -85,8 +85,6 @@ export default class MatchManager {
     )
   }
 
-  public static getAllBySession = MatchSource.getAllBySession
-
   static async onCreateMatch(
     socket: TypedSocket,
     request: EventReq<'create_match'>
