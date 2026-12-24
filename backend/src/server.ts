@@ -19,6 +19,7 @@ import path from 'node:path'
 import { Server, Socket } from 'socket.io'
 import { createCalendarRouter } from './endpoints/calendar'
 import { createPreviewRouter } from './endpoints/preview'
+import { createStaticRouter } from './endpoints/static'
 import { createWebhookRouter } from './endpoints/webhook'
 import AchievementManager from './managers/achievement.manager'
 import ActiveEntryManager from './managers/activeEntry.manager'
@@ -163,7 +164,7 @@ if (!isProduction) {
   server.on('close', () => void vite.close())
 } else {
   const template = await readFile(path.resolve('dist/index.html'), 'utf8')
-  app.use(express.static('dist', { index: false }))
+  app.use(createStaticRouter('dist'))
   app.use(createPreviewRouter(ORIGIN, () => Promise.resolve(template)))
 }
 

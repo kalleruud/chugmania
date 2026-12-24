@@ -4,6 +4,7 @@ import react from '@vitejs/plugin-react'
 import path from 'node:path'
 import { defineConfig } from 'vite'
 import { achievementIcons } from './scripts/achievement-icons.ts'
+import { brotliAssets } from './scripts/brotli-assets.ts'
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -12,6 +13,7 @@ export default defineConfig({
     achievementIcons(),
     babel({ plugins: ['babel-plugin-react-compiler'] }),
     tailwindcss(),
+    brotliAssets(),
   ],
   optimizeDeps: {
     include: ['react/compiler-runtime'],

@@ -1,7 +1,13 @@
 import loc from '@common/locale/locales'
 import type { ApiToken } from '@common/models/apiToken'
-import { expect, setSystemTime, test } from 'bun:test'
+import { afterAll, expect, setSystemTime, test } from 'bun:test'
+import express from 'express'
 import assert from 'node:assert/strict'
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import { brotliCompressSync } from 'node:zlib'
+import { createStaticRouter } from '../backend/src/endpoints/static'
 import ApiTokenManager from '../backend/src/managers/apiToken.manager'
 import turbo from './fixtures/webhook-turbo.json'
 import { setupHttp, webhook } from './http'
@@ -9,6 +15,12 @@ import { apiTokenSockets, flushApiTokens } from './setup'
 import * as api from './utils'
 
 const request = setupHttp()
+
+const root = await mkdtemp(path.join(tmpdir(), 'chugmania-'))
+await Bun.write(root + '/assets/app.js', 'original')
+await Bun.write(root + '/assets/app.js.br', brotliCompressSync('compressed'))
+const requestFile = setupHttp(express().use(createStaticRouter(root)))
+afterAll(() => rm(root, { recursive: true }))
 
 test('calendar links reuse a private token until revoked and encode attendee responses', async () => {
   const owner = await api.createUser('calendar-owner')
@@ -192,4 +204,20 @@ test('preview routes escape text, omit deleted and cancelled laps, size PNGs and
   const png = new DataView(await image.arrayBuffer())
   expect(png.getUint32(0)).toBe(0x89504e47)
   expect([png.getUint32(16), png.getUint32(20)]).toEqual([1200, 630])
+})
+
+test('only browsers that accept brotli get the compressed assets', async () => {
+  for (const [accepted, body] of [
+    ['gzip, br', 'compressed'],
+    ['gzip', 'original'],
+    ['gzip, br;q=0', 'original'],
+  ]) {
+    const response = await requestFile('/assets/app.js', {
+      headers: { 'Accept-Encoding': accepted },
+    })
+    expect(await response.text(), accepted).toBe(body)
+    expect(response.headers.get('content-type')).toContain('text/javascript')
+    expect(response.headers.get('vary')).toBe('Accept-Encoding')
+  }
+  expect((await requestFile('/assets/missing.js')).status).toBe(404)
 })
