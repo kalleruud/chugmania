@@ -1,13 +1,7 @@
 import { useAuth } from '@/contexts/AuthContext'
 import { useData } from '@/contexts/DataContext'
 import loc from '@common/locale/locales'
-import type { Match } from '@common/models/match'
 import type { TournamentDetails } from '@common/models/tournament'
-import {
-  firstPendingMatch,
-  isInactiveFinalReset,
-  stageName,
-} from '@common/utils/tournament'
 import { ChevronDown } from 'lucide-react'
 import MatchList from '../match/MatchList'
 import SegmentedProgress from '../SegmentedProgress'
@@ -15,6 +9,7 @@ import { Empty } from '../ui/empty'
 import Podium from '../user/Podium'
 import UserRow from '../user/UserRow'
 import DeleteTournamentDialog from './DeleteTournamentDialog'
+import TournamentBracketPanel from './TournamentBracketPanel'
 import TournamentFinish from './TournamentFinish'
 import TournamentGroupPanel from './TournamentGroupPanel'
 import TournamentPace from './TournamentPace'
@@ -26,32 +21,21 @@ export default function TournamentPanel({
   details: TournamentDetails
 }) {
   const isPreview = details.status === 'draft'
-  const { users, activeEntryQueues } = useData()
+  const { users } = useData()
   const { isLoggedIn, loggedInUser } = useAuth()
   const canEdit = isLoggedIn && loggedInUser.role !== 'user'
   const awaitingSignups =
     details.notReadyReason === loc.no.tournament.awaitingSignups
   const workload = details.workloadSummary
-  const matchesByStage = new Map<Match['stage'], Match[]>()
-  const now = activeEntryQueues.get(details.config.session)?.now
-  const featuredMatch =
-    now?.kind === 'match'
-      ? details.matches.find(match => match.id === now.entry.id)
-      : undefined
-  const allMatchesPlayed =
-    details.progress.total > 0 &&
-    details.progress.decided === details.progress.total
+  const groupMatches = details.matches.filter(
+    match => match.tournament?.bracket === 'group'
+  )
   const standings = details.standings.flatMap(row => {
     const user = users?.find(u => u.id === row.user)
     return user ? [{ user, rank: row.rank }] : []
   })
   const podium = standings.slice(0, 3)
   const rest = standings.slice(3)
-  for (const match of details.matches) {
-    const stageMatches = matchesByStage.get(match.stage) ?? []
-    stageMatches.push(match)
-    matchesByStage.set(match.stage, stageMatches)
-  }
 
   return (
     <div className='flex min-w-0 flex-col gap-6'>
@@ -163,19 +147,20 @@ export default function TournamentPanel({
 
       {!isPreview && <TournamentTieBreakerPanel details={details} />}
 
-      {details.matches.length > 0 && (
+      {!isPreview && <TournamentPace session={details.config.session} />}
+
+      {groupMatches.length > 0 && (
         <details
-          open={!allMatchesPlayed}
+          open={details.progress.groupDecided < details.progress.groupTotal}
           className='group/matches rounded-sm border bg-background p-2'>
           <summary className='flex cursor-pointer list-none items-center justify-between gap-2 p-4 [&::-webkit-details-marker]:hidden'>
-            <h3>{loc.no.match.title}</h3>
+            <h3>{loc.no.tournament.groupMatches}</h3>
             <ChevronDown
               aria-hidden
               className='size-4 shrink-0 transition-transform group-open/matches:rotate-180'
             />
           </summary>
           <div className='flex flex-col gap-2'>
-            {!isPreview && <TournamentPace session={details.config.session} />}
             <SegmentedProgress
               className='px-2'
               segments={[
@@ -184,51 +169,14 @@ export default function TournamentPanel({
                   value: details.progress.groupDecided,
                   total: details.progress.groupTotal,
                 },
-                {
-                  label: loc.no.tournament.bracketMatches,
-                  value:
-                    details.progress.decided - details.progress.groupDecided,
-                  total: details.progress.total - details.progress.groupTotal,
-                },
               ]}
             />
-            {Array.from(matchesByStage, ([stage, matches]) => {
-              const activeMatches = matches.filter(
-                match => !isInactiveFinalReset(match)
-              )
-              const played = activeMatches.filter(
-                match =>
-                  match.status === 'completed' || match.tournament?.awarded
-              ).length
-              const isActive = featuredMatch && matches.includes(featuredMatch)
-              return (
-                <details
-                  key={stage ?? 'none'}
-                  open={!!firstPendingMatch(matches) || isActive}
-                  className='group/stage'>
-                  <summary className='flex cursor-pointer list-none items-center gap-2 p-2 text-sm text-muted-foreground [&::-webkit-details-marker]:hidden'>
-                    <h4 className='mr-auto flex flex-wrap items-center gap-2'>
-                      {stageName(stage) || loc.no.match.title}
-                    </h4>
-                    {isActive && (
-                      <div className='size-2 animate-pulse rounded-full bg-primary' />
-                    )}
-                    <span className='text-xs tabular-nums'>
-                      {played}/{activeMatches.length}{' '}
-                      {loc.no.match.title.toLowerCase()}
-                    </span>
-                    <ChevronDown
-                      aria-hidden
-                      className='size-4 shrink-0 transition-transform group-open/stage:rotate-180'
-                    />
-                  </summary>
-                  <MatchList matches={matches} managed trackSeparators />
-                </details>
-              )
-            })}
+            <MatchList matches={groupMatches} managed trackSeparators />
           </div>
         </details>
       )}
+
+      <TournamentBracketPanel details={details} />
     </div>
   )
 }

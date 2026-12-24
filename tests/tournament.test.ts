@@ -235,6 +235,21 @@ function attachCapture(matchId: string, session: string): void {
     .run()
 }
 
+function getAdvancement(
+  details: TournamentDetails
+): Record<string, (string | null)[]> {
+  const label = (id: string | null | undefined) =>
+    details.matches.find(match => match.id === id)?.tournament?.label ?? null
+  return Object.fromEntries(
+    details.matches
+      .filter(match => match.stage !== 'group')
+      .map(({ tournament }) => [
+        tournament?.label ?? '',
+        [label(tournament?.winnerTo), label(tournament?.loserTo)],
+      ])
+  )
+}
+
 async function setWinners(
   matches: TestMatch[],
   names: string[]
@@ -339,6 +354,30 @@ describe('Complete simple tournament', () => {
       unresolved,
     ])
     expect(await tournament.getMatch('final')).toMatchObject(unresolved)
+  })
+
+  test.serial('Bracket matches name the next match', async () => {
+    const details = await tournament.getState()
+
+    expect(getAdvancement(details)).toEqual({
+      SF01: ['F01', null],
+      SF02: ['F01', null],
+      F01: [null, null],
+    })
+    expect(
+      details.matches.map(({ tournament }) => [
+        tournament?.bracket,
+        tournament?.round,
+      ])
+    ).toEqual([
+      ['group', 0],
+      ['group', 0],
+      ['group', 0],
+      ['group', 0],
+      ['upper', 1],
+      ['upper', 1],
+      ['upper', 2],
+    ])
   })
 
   test.serial('Complete group stage', async () => {
@@ -588,6 +627,26 @@ describe('Complete double elimination tournament with a manual tie-break', () =>
         'liam',
         'mia',
       ],
+    })
+  })
+
+  test.serial('Bracket matches send losers to the lower bracket', async () => {
+    expect(getAdvancement(await tournament.getState())).toEqual({
+      QF01: ['SF01', 'LQF01'],
+      QF02: ['SF01', 'LQF01'],
+      QF03: ['SF02', 'LQF02'],
+      QF04: ['SF02', 'LQF02'],
+      SF01: ['F01', 'LSF02'],
+      SF02: ['F01', 'LSF01'],
+      F01: ['GF01', 'LF01'],
+      LQF01: ['LSF01', null],
+      LQF02: ['LSF02', null],
+      LSF01: ['LSF03', null],
+      LSF02: ['LSF03', null],
+      LSF03: ['LF01', null],
+      LF01: ['GF01', null],
+      GF01: ['GFR01', 'GFR01'],
+      GFR01: [null, null],
     })
   })
 

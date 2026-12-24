@@ -150,6 +150,12 @@ function assertHidden(
   } else expect(details.groups).toHaveLength(1)
 }
 
+function getBracketPlace({ tournament }: TournamentDetails['matches'][number]) {
+  assert(tournament)
+  const { bracket, round, winnerTo, loserTo } = tournament
+  return { bracket, round, winnerTo, loserTo }
+}
+
 describe('Tournament preview security', () => {
   test.serial(
     'Fetches, initial emissions and live updates enforce all modes without altering the cache',
@@ -186,6 +192,10 @@ describe('Tournament preview security', () => {
             assert(details.schedule && full.schedule)
             expect(details.schedule.endsAt).toBe(full.schedule.endsAt)
             expect(details.schedule.lateAfter).toBe(date.getTime())
+            if (mode === 'hide_tracks')
+              expect(details.matches.map(getBracketPlace)).toEqual(
+                full.matches.map(getBracketPlace)
+              )
             expect(cup.last(socket)).toEqual(details)
             TournamentSecurity.emit(
               socket,

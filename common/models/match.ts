@@ -36,6 +36,10 @@ export type Match = typeof matches.$inferSelect & {
     id: string
     groupId: string | null
     label: string
+    bracket: 'group' | 'upper' | 'lower' | 'final'
+    round: number
+    winnerTo: string | null
+    loserTo: string | null
     slot1: string
     slot2: string
     editableSlots: ('user1' | 'user2')[]

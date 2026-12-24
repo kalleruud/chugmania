@@ -32,6 +32,10 @@ export default defineConfig({
               name: 'react',
               test: /node_modules\/(react|react-dom|scheduler)\//,
             },
+            {
+              name: 'react-flow',
+              test: /node_modules\/(@xyflow|d3-[a-z]+|zustand|classcat)\//,
+            },
             { name: 'vendor', test: /node_modules/ },
           ],
         },
