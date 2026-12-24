@@ -57,6 +57,15 @@ export default class SessionSource {
       .get()
   }
 
+  static getAll() {
+    return db
+      .select()
+      .from(sessions)
+      .where(isNull(sessions.deletedAt))
+      .orderBy(desc(sessions.date), asc(sessions.createdAt))
+      .all()
+  }
+
   static getActive() {
     return db
       .select({ id: sessions.id, name: sessions.name, date: sessions.date })
@@ -104,6 +113,32 @@ export default class SessionSource {
       .run()
   }
 
+  static getSignups(sessionId?: string) {
+    return db
+      .select({
+        id: sessionSignups.id,
+        createdAt: sessionSignups.createdAt,
+        updatedAt: sessionSignups.updatedAt,
+        deletedAt: sessionSignups.deletedAt,
+        response: sessionSignups.response,
+        session: sessionSignups.session,
+        user: users,
+      })
+      .from(sessionSignups)
+      .innerJoin(users, eq(sessionSignups.user, users.id))
+      .where(
+        and(
+          sessionId === undefined
+            ? undefined
+            : eq(sessionSignups.session, sessionId),
+          isNull(users.deletedAt),
+          isNull(sessionSignups.deletedAt)
+        )
+      )
+      .orderBy(asc(sessionSignups.createdAt))
+      .all()
+  }
+
   static getActiveSignup(id: string) {
     return db
       .select()
@@ -131,13 +166,22 @@ export default class SessionSource {
       .run()
   }
 
-  static getDateVotes(sessionId: string) {
+  static getDateVotes(sessionId?: string) {
     return db
-      .select({ dates: sessionDateVotes.dates, user: users })
+      .select({
+        session: sessionDateVotes.session,
+        dates: sessionDateVotes.dates,
+        user: users,
+      })
       .from(sessionDateVotes)
       .innerJoin(users, eq(sessionDateVotes.user, users.id))
       .where(
-        and(eq(sessionDateVotes.session, sessionId), isNull(users.deletedAt))
+        and(
+          sessionId === undefined
+            ? undefined
+            : eq(sessionDateVotes.session, sessionId),
+          isNull(users.deletedAt)
+        )
       )
       .orderBy(asc(sessionDateVotes.createdAt))
       .all()
