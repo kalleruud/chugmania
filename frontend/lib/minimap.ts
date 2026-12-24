@@ -133,31 +133,55 @@ function rotate(points: Point[], degrees: number): Point[] {
   }))
 }
 
-function bounds(points: Point[]) {
-  const xs = points.map(p => p.x)
-  const ys = points.map(p => p.y)
-  const minX = Math.min(...xs)
-  const minY = Math.min(...ys)
-  return {
-    minX,
-    minY,
-    width: Math.max(...xs) - minX,
-    height: Math.max(...ys) - minY,
+function bounds(points: Point[], degrees = 0) {
+  const radians = (degrees * Math.PI) / 180
+  const cos = Math.cos(radians)
+  const sin = Math.sin(radians)
+  let minX = Infinity
+  let maxX = -Infinity
+  let minY = Infinity
+  let maxY = -Infinity
+  for (const p of points) {
+    const x = p.x * cos - p.y * sin
+    const y = p.x * sin + p.y * cos
+    minX = Math.min(minX, x)
+    maxX = Math.max(maxX, x)
+    minY = Math.min(minY, y)
+    maxY = Math.max(maxY, y)
   }
+  return { minX, minY, width: maxX - minX, height: maxY - minY }
+}
+
+function hullSide(sorted: Point[]): Point[] {
+  const side: Point[] = []
+  for (const p of sorted) {
+    while (side.length > 1) {
+      const [a, b] = side.slice(-2)
+      if (cross(b.x - a.x, b.y - a.y, p.x - a.x, p.y - a.y) > 0) break
+      side.pop()
+    }
+    side.push(p)
+  }
+  return side
+}
+
+function convexHull(points: Point[]): Point[] {
+  const sorted = points.toSorted((a, b) => a.x - b.x || a.y - b.y)
+  return [...hullSide(sorted), ...hullSide(sorted.toReversed())]
 }
 
 function landscape(points: Point[]): Point[] {
-  let best = points
+  const hull = convexHull(points)
+  let best: number | undefined
   let bestHeight = Infinity
   for (let step = 0; step < 360; step++) {
-    const rotated = rotate(points, step / 2)
-    const { width, height } = bounds(rotated)
+    const { width, height } = bounds(hull, step / 2)
     if (width >= height && height < bestHeight - 0.5) {
-      best = rotated
+      best = step / 2
       bestHeight = height
     }
   }
-  return best
+  return best === undefined ? points : rotate(points, best)
 }
 
 function fit(points: Point[], size: number, padding: number) {
@@ -377,7 +401,14 @@ export function drawMap(route: RoutePoint[]): MapDrawing | undefined {
   }
 }
 
+const icons = new WeakMap<RoutePoint[], IconDrawing | undefined>()
+
 export function drawIcon(route: RoutePoint[]): IconDrawing | undefined {
+  if (!icons.has(route)) icons.set(route, createIcon(route))
+  return icons.get(route)
+}
+
+function createIcon(route: RoutePoint[]): IconDrawing | undefined {
   if (route.length < 2) return undefined
   const points = landscape(flatten(route))
   if (points.length < 2) return undefined
