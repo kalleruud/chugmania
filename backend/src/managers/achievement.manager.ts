@@ -18,9 +18,7 @@ import SessionSource from '../../database/sources/session.source'
 import TrackSource from '../../database/sources/track.source'
 import UserSource from '../../database/sources/user.source'
 import { broadcast } from '../server'
-import MatchManager from './match.manager'
-import TimeEntryManager from './timeEntry.manager'
-import TournamentManager from './tournament/tournament.manager'
+import ResultManager, { type Results } from './result.manager'
 
 const CMWC_NAME = /^Chugmania World Championship \d{4}$/i
 const NOOB_MATCHES = 5
@@ -106,11 +104,10 @@ function tournamentWinners(details: TournamentDetails, active: Set<string>) {
 function awardTournaments(
   held: Held,
   stats: Map<string, AchievementStats>,
-  active: Set<string>
+  active: Set<string>,
+  details: TournamentDetails[]
 ) {
-  const tournaments = TournamentManager.getAllTournaments().filter(
-    t => t.completed && !t.cancelled
-  )
+  const tournaments = details.filter(t => t.completed && !t.cancelled)
   const sessions = new Map(SessionSource.getActive().map(s => [s.id, s]))
   const championships = tournaments
     .map(tournament => ({
@@ -201,12 +198,14 @@ export default class AchievementManager {
     return AchievementManager.snapshot
   }
 
-  static async initialize(): Promise<void> {
-    AchievementManager.snapshot = await AchievementManager.evaluate()
+  static initialize(): void {
+    AchievementManager.snapshot = AchievementManager.evaluate(
+      ResultManager.load()
+    )
   }
 
-  static async publish(): Promise<void> {
-    const next = await AchievementManager.evaluate()
+  static publish(results = ResultManager.load()): void {
+    const next = AchievementManager.evaluate(results)
     const previous = new Set(AchievementManager.snapshot.earned.map(key))
     const granted = next.earned.filter(a => !previous.has(key(a)))
     AchievementManager.snapshot = next
@@ -221,17 +220,13 @@ export default class AchievementManager {
       )
   }
 
-  private static async evaluate(): Promise<AchievementSnapshot> {
+  private static evaluate(results: Results): AchievementSnapshot {
     const users = UserSource.getActiveIds()
     const active = new Set(users)
-    const [allEntries, allMatches] = await Promise.all([
-      TimeEntryManager.getAllTimeEntries(),
-      MatchManager.getAllMatches(),
-    ])
-    const entries = allEntries.filter(
+    const entries = results.timeEntries.filter(
       e => e.status === 'completed' && !!e.user && active.has(e.user)
     )
-    const matches = allMatches.filter(
+    const matches = results.matches.filter(
       m => m.status === 'completed' && !isInactiveFinalReset(m)
     )
     const held: Held = new Map(users.map(user => [user, new Set()]))
@@ -239,7 +234,7 @@ export default class AchievementManager {
     countResults(stats, entries, matches, active)
     const eligibleTracks = countPodiums(stats, entries, matches, active)
     awardMatchRecord(held, matches, active)
-    awardTournaments(held, stats, active)
+    awardTournaments(held, stats, active, results.tournaments)
     for (const user of users)
       for (const type of ACHIEVEMENT_TYPES) {
         const progress = getAchievementProgress(

@@ -141,6 +141,19 @@ test('each draft visibility mode filters matches, tracks and participants on fet
     expect(draft.schedule?.lateAfter).toBe(cup.date.getTime())
     await checkViews(cup, draft, mode, actor.id)
   }
+
+  const { socket, user } = cup.clients.owner
+  for (const mode of ['visible', 'stats_only'] satisfies PreviewVisibility[]) {
+    const { configKey, config } = await api.getCup(socket, cup.session)
+    assert(configKey)
+    const lap = api.postLap(socket, { user: user.id, duration: 60000 })
+    const saved = TournamentManager.onUpdate(socket, {
+      configKey,
+      config: { ...config, previewVisibility: mode },
+    })
+    await Promise.all([lap, saved])
+    await checkViews(cup, await api.getCup(socket, cup.session), mode)
+  }
 })
 
 test('stale edits and unauthorized draft changes are rejected before starting', async () => {

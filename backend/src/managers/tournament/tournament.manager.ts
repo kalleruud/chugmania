@@ -26,9 +26,8 @@ import AchievementManager from '../achievement.manager'
 import ActiveEntryManager from '../activeEntry.manager'
 import AuthManager from '../auth.manager'
 import ChugTimeManager from '../chugtime.manager'
-import MatchManager from '../match.manager'
 import RatingManager from '../rating.manager'
-import TimeEntryManager from '../timeEntry.manager'
+import ResultManager from '../result.manager'
 import {
   editTournamentMatch,
   protectResults,
@@ -310,8 +309,10 @@ export default class TournamentManager {
     this.previews.delete(session)
   }
 
-  static publish(actor: string | null = null): void {
-    const details = TournamentManager.getAllTournaments()
+  static publish(
+    actor: string | null = null,
+    details = TournamentManager.getAllTournaments()
+  ): void {
     broadcastTournaments(details, actor)
   }
 
@@ -390,9 +391,10 @@ export default class TournamentManager {
       }
     )
     if (response.success) {
-      broadcast('all_matches', await MatchManager.getAllMatches())
-      broadcast('all_time_entries', await TimeEntryManager.getAllTimeEntries())
-      TournamentManager.publish(socket.id)
+      const results = ResultManager.load()
+      broadcast('all_matches', results.matches)
+      broadcast('all_time_entries', results.timeEntries)
+      TournamentManager.publish(socket.id, results.tournaments)
     }
     return response
   }
@@ -462,18 +464,19 @@ export default class TournamentManager {
       })
     )
     RatingManager.recalculate()
+    const results = ResultManager.load()
     broadcast('all_rankings', RatingManager.onGetRatings())
-    await AchievementManager.publish()
-    await ChugTimeManager.publish()
-    broadcast('all_matches', await MatchManager.getAllMatches())
-    broadcast('all_time_entries', await TimeEntryManager.getAllTimeEntries())
-    TournamentManager.publish(socket.id)
+    AchievementManager.publish(results)
+    ChugTimeManager.publish(results)
+    broadcast('all_matches', results.matches)
+    broadcast('all_time_entries', results.timeEntries)
+    TournamentManager.publish(socket.id, results.tournaments)
     return { success: true, details: null }
   }
 
-  static enrich(rows: Match[]): Match[] {
+  static enrich(rows: Match[], tournaments: TournamentDetails[]): Match[] {
     const details = new Map(
-      this.getAllTournaments()
+      tournaments
         .filter(t => t.status === 'started')
         .flatMap(t => t.matches.map(m => [m.id, m]))
     )

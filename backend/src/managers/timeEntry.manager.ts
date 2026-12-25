@@ -17,8 +17,8 @@ import { broadcast, type TypedSocket } from '../server'
 import AchievementManager from './achievement.manager'
 import AuthManager from './auth.manager'
 import ChugTimeManager from './chugtime.manager'
-import MatchManager from './match.manager'
 import RatingManager from './rating.manager'
+import ResultManager from './result.manager'
 import SessionManager from './session.manager'
 import TournamentManager from './tournament/tournament.manager'
 
@@ -74,11 +74,12 @@ export default class TimeEntryManager {
     if (signupChanged) {
       broadcast('all_sessions', await SessionManager.getAllSessions())
     }
+    const results = ResultManager.load()
     broadcast('all_rankings', RatingManager.onGetRatings())
-    await AchievementManager.publish()
-    await ChugTimeManager.publish()
-    TournamentManager.publish(socket.id)
-    broadcast('all_time_entries', await TimeEntryManager.getAllTimeEntries())
+    AchievementManager.publish(results)
+    ChugTimeManager.publish(results)
+    TournamentManager.publish(socket.id, results.tournaments)
+    broadcast('all_time_entries', results.timeEntries)
 
     return {
       success: true,
@@ -218,17 +219,22 @@ export default class TimeEntryManager {
     RatingManager.recalculate()
     if (signupChanged)
       broadcast('all_sessions', await SessionManager.getAllSessions())
+    const results = ResultManager.load()
     broadcast('all_rankings', RatingManager.onGetRatings())
-    await AchievementManager.publish()
-    await ChugTimeManager.publish()
-    broadcast('all_time_entries', await TimeEntryManager.getAllTimeEntries())
-    if (tieBreaker) broadcast('all_matches', await MatchManager.getAllMatches())
-    TournamentManager.publish(actor)
+    AchievementManager.publish(results)
+    ChugTimeManager.publish(results)
+    broadcast('all_time_entries', results.timeEntries)
+    if (tieBreaker) broadcast('all_matches', results.matches)
+    TournamentManager.publish(actor, results.tournaments)
   }
 
   static deleteTimeEntriesForUser = TimeEntrySource.deleteTimeEntriesForUser
 
+  static loadTimeEntries(): TimeEntry[] {
+    return TournamentSource.visibleTimeEntries(TimeEntrySource.getAll())
+  }
+
   static async getAllTimeEntries(): Promise<TimeEntry[]> {
-    return TournamentSource.visibleTimeEntries(await TimeEntrySource.getAll())
+    return Promise.resolve(TimeEntryManager.loadTimeEntries())
   }
 }

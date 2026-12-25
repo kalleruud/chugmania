@@ -4,8 +4,7 @@ import { isNull } from 'drizzle-orm'
 import db from '../../database/database'
 import { sessions } from '../../database/schema'
 import { broadcast } from '../server'
-import MatchManager from './match.manager'
-import TimeEntryManager from './timeEntry.manager'
+import type { Results } from './result.manager'
 
 type Chug = ChugTime & {
   session: string | null
@@ -21,9 +20,9 @@ type ChugCandidate = {
 const AVERAGE_SESSION_COUNT = 3
 
 export default class ChugTimeManager {
-  static async getChugTimes(): Promise<ChugTimes> {
+  static getChugTimes(results: Results): ChugTimes {
     const chugsByUser = new Map<string, Chug[]>()
-    for (const chug of await ChugTimeManager.getChugs()) {
+    for (const chug of ChugTimeManager.getChugs(results)) {
       const chugs = chugsByUser.get(chug.user) ?? []
       chugs.push(chug)
       chugsByUser.set(chug.user, chugs)
@@ -40,15 +39,11 @@ export default class ChugTimeManager {
     }
   }
 
-  static async publish(): Promise<void> {
-    broadcast('all_chug_times', await ChugTimeManager.getChugTimes())
+  static publish(results: Results): void {
+    broadcast('all_chug_times', ChugTimeManager.getChugTimes(results))
   }
 
-  private static async getChugs(): Promise<Chug[]> {
-    const [timeEntries, matches] = await Promise.all([
-      TimeEntryManager.getAllTimeEntries(),
-      MatchManager.getAllMatches(),
-    ])
+  private static getChugs({ timeEntries, matches }: Results): Chug[] {
     const candidates: ChugCandidate[] = [
       ...timeEntries.map(entry => ({
         user: entry.user,

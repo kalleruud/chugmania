@@ -371,7 +371,7 @@ export default class TrackImportManager {
       request.url
     )
 
-    if (created) await AchievementManager.publish()
+    if (created) AchievementManager.publish()
     broadcast('all_tracks', await TrackManager.getAllTracks())
     MinimapManager.refresh()
     const [enriched] = TrackManager.withMetadata([track])

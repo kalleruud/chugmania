@@ -12,13 +12,14 @@ import db from '../database'
 import { matches, sessions, tournamentMatches } from '../schema'
 
 export default class MatchSource {
-  static async getAll(): Promise<Match[]> {
-    return await db
+  static getAll(): Match[] {
+    return db
       .select({ ...getTableColumns(matches) })
       .from(matches)
       .leftJoin(sessions, eq(matches.session, sessions.id))
       .where(isNull(matches.deletedAt))
       .orderBy(desc(sql`COALESCE(${sessions.date}, ${matches.createdAt})`))
+      .all()
   }
   static getAllBySession(sessionId: string): Match[] {
     return db

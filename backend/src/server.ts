@@ -29,6 +29,7 @@ import ChugTimeManager from './managers/chugtime.manager'
 import MatchManager from './managers/match.manager'
 import MinimapManager from './managers/minimap/minimap.manager'
 import RatingManager from './managers/rating.manager'
+import ResultManager from './managers/result.manager'
 import SessionManager from './managers/session.manager'
 import SessionScheduler from './managers/session.scheduler'
 import TimeEntryManager from './managers/timeEntry.manager'
@@ -71,23 +72,22 @@ type ProtectedServerEvent = Exclude<
 >
 
 async function emitData(socket: TypedSocket) {
-  const [users, tracks, sessions, timeEntries, matches] = await Promise.all([
+  const [users, tracks, sessions] = await Promise.all([
     UserManager.getAllUsers(),
     TrackManager.getAllTracks(),
     SessionManager.getAllSessions(),
-    TimeEntryManager.getAllTimeEntries(),
-    MatchManager.getAllMatches(),
   ])
+  const results = ResultManager.load()
   socket.emit('all_users', users)
   socket.emit('all_tracks', tracks)
   socket.emit('all_sessions', sessions)
-  socket.emit('all_time_entries', timeEntries)
-  socket.emit('all_matches', matches)
+  socket.emit('all_time_entries', results.timeEntries)
+  socket.emit('all_matches', results.matches)
   socket.emit('all_rankings', RatingManager.onGetRatings())
   socket.emit('all_achievements', AchievementManager.getAchievements())
-  socket.emit('all_chug_times', await ChugTimeManager.getChugTimes())
+  socket.emit('all_chug_times', ChugTimeManager.getChugTimes(results))
   socket.emit('active_entry_overrides', ActiveEntryManager.getOverrides())
-  TournamentSecurity.emit(socket, TournamentManager.getAllTournaments())
+  TournamentSecurity.emit(socket, results.tournaments)
   await ApiTokenManager.emit(socket)
 }
 
@@ -177,7 +177,7 @@ await SessionScheduler.start()
 // Calculate ratings
 TournamentManager.reconcileAll()
 RatingManager.recalculate()
-await AchievementManager.initialize()
+AchievementManager.initialize()
 
 MinimapManager.start()
 
