@@ -67,8 +67,12 @@ test('Oslo expiry and token visibility follow demotion, deletion, restoration an
   expect(await access(value)).toBe(200)
   for (const bad of ['bad', value + 'x', String(socket.handshake.auth.token)])
     expect(await access(bad)).toBe(401)
-  const plugin = api.createTestSocket('plugin', { token: value })
+  const plugin = await api.login(owner)
+  api.assertResponse(await AuthManager.refreshToken(plugin))
+  expect(plugin.data.userId).toBe(owner.id)
+  plugin.handshake.auth.token = value
   expect((await AuthManager.refreshToken(plugin)).success).toBe(false)
+  expect(plugin.data.userId).toBe('')
   const peer = await api.loginAs('token-foreign')
   const foreign = await api.createToken(peer, 'Private')
   await flushApiTokens()

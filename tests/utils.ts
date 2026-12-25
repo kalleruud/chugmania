@@ -85,14 +85,11 @@ export async function createUsers(names: string[]) {
   return users
 }
 
-export function createTestSocket(
-  id: string,
-  auth: Record<string, unknown> = {}
-) {
+export function createTestSocket(id: string) {
   const emit = mock<(...args: unknown[]) => void>()
   return {
     id,
-    handshake: { auth },
+    handshake: { auth: {} },
     data: {},
     emit,
   } as unknown as TypedSocket & {

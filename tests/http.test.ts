@@ -157,9 +157,13 @@ test('preview routes escape text, omit deleted and cancelled laps, size PNGs and
     [
       '/sessions/' + id + '/tournament',
       'description',
-      'Fredag 7. juni 2030 kl. 19:00',
+      'Fredag 7. juni 2030 kl. 19:00 · 1 påmeldt. Race',
     ],
-    ['/tracks/' + track, 'description', 'Rekord 42.123 av preview-player'],
+    [
+      '/tracks/' + track,
+      'description',
+      'Rekord 42.123 av preview-player · 1 spiller · Trackmania Turbo · Stadium',
+    ],
     ['/users/' + player.id, 'title', 'preview-player'],
     ['/tracks', 'title', 'Baner'],
     ['/sessions/missing', 'title', 'Chugmania'],
@@ -169,7 +173,7 @@ test('preview routes escape text, omit deleted and cancelled laps, size PNGs and
     expect(page.status, path).toBe(200)
     expect(page.headers.get('content-type'), path).toContain('text/html')
     const html = await page.text()
-    expect(html, path).toContain(`property="og:${field}" content="${text}`)
+    expect(html, path).toContain(`property="og:${field}" content="${text}"`)
     const card = path === '/' ? '/index' : path
     expect(html, path).toContain(
       `property="og:image" content="https://chugmania.test/api/preview${card}.png?v=`

@@ -35,6 +35,12 @@ test('draft visibility and permissions follow roles on fetch and broadcast', asy
   const date = new Date(Date.now() + 3600000)
   const session = await api.createSession(socket, users, date)
   const editors = new Set([owner.id, admin.id])
+  const visibility = {
+    visible: { tracks: true, groups: true, matches: true },
+    hide_tracks: { tracks: false, groups: true, matches: true },
+    groups_only: { tracks: false, groups: true, matches: false },
+    stats_only: { tracks: false, groups: false, matches: false },
+  }
   async function checkViews(
     full: TournamentDetails,
     mode: PreviewVisibility,
@@ -79,8 +85,8 @@ test('draft visibility and permissions follow roles on fetch and broadcast', asy
       check(view.groups).toEqual(groups ? full.groups : [])
       check(view.participants).toEqual(groups ? full.participants : [])
       if (!groups)
-        for (const participant of users)
-          check(JSON.stringify(view)).not.toContain(participant.id)
+        for (const { id } of [...users, ...full.groups])
+          check(JSON.stringify(view)).not.toContain(id)
       if (!matches) check(view.matches).toEqual([])
       else if (tracks) check(view.matches).toEqual(full.matches)
       else
@@ -92,12 +98,6 @@ test('draft visibility and permissions follow roles on fetch and broadcast', asy
   let draft = await api.draftCup(socket, session)
   const stale = draft.configKey
   assert(stale)
-  const visibility = {
-    visible: { tracks: true, groups: true, matches: true },
-    hide_tracks: { tracks: false, groups: true, matches: true },
-    groups_only: { tracks: false, groups: true, matches: false },
-    stats_only: { tracks: false, groups: false, matches: false },
-  }
   for (const mode of Object.keys(visibility) as PreviewVisibility[]) {
     const { configKey, config } = draft
     assert(configKey)

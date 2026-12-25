@@ -88,7 +88,7 @@ async function replayAndCheckExport(run: typeof turbo, omit?: Event) {
   api.assertResponse(exported)
   expect(exported.csv).not.toContain('webhookCapture')
 
-  return { ...client, start }
+  return client
 }
 
 test('out-of-order Turbo retries and late events preserve a manual lap correction', async () => {
@@ -131,7 +131,7 @@ test('out-of-order Turbo retries and late events preserve a manual lap correctio
 test('Next retries preserve capture and sector records, and a DNF counts toward Lance Stroll', async () => {
   const endpoint = 'https://trackmania.io/api/map/'
   const download = serve({ [endpoint]: json({ mapId: 'next-id' }) })
-  const { matches, socket, user, start, session, send } =
+  const { matches, socket, user, session, send } =
     await replayAndCheckExport(next)
   expect(matches()).toMatchObject([
     {
@@ -141,7 +141,7 @@ test('Next retries preserve capture and sector records, and a DNF counts toward 
       status: 'draft',
     },
   ])
-  expect(download).toHaveBeenCalledWith(endpoint + start.map.uid)
+  expect(download).toHaveBeenCalledWith(endpoint + next.start.map.uid)
   const { id } = matches()[0]
   const other = await api.createUser('webhook-dnf')
   const seats = { user1: user, user2: other.id }
@@ -174,7 +174,7 @@ test('Next retries preserve capture and sector records, and a DNF counts toward 
   await second.post(next.start)
   broadcast.mockClear()
   await api.importRows('matches', [{ id, webhookCapture: second.id }])
-  expect(matches()[0].webhookCapture).toBe(start.game.gameId)
+  expect(matches()[0].webhookCapture).toBe(next.start.game.gameId)
   await api.editMatch(socket, { id, user2DurationMs: null })
   const win = { session, track, ...seats, winner: user, status: 'completed' }
   await api.importRows(
@@ -319,11 +319,17 @@ test('planned laps handle skips, finishes and DNFs while sector records exclude 
   const competing = capture(send)
   await competing.post(begin)
   await competing.post({ ...finish, sequence: 1, durationMs: 900 })
-  expect(laps().find(l => l.user === rival)).toMatchObject({
+  expect(
+    laps().find(l => l.user === rival),
+    'rival stays queued'
+  ).toMatchObject({
     status: 'planned',
     webhookCapture: null,
   })
-  expect(laps().find(l => l.webhookCapture === competing.id)).toMatchObject({
+  expect(
+    laps().find(l => l.webhookCapture === competing.id),
+    'competing capture'
+  ).toMatchObject({
     status: 'draft',
     user: null,
   })
@@ -365,7 +371,10 @@ test('planned laps handle skips, finishes and DNFs while sector records exclude 
   await dnf.post({ ...throttle, durationMs: 50 })
   await dnf.post({ ...checkpoint, durationMs: 4000 })
   await dnf.post({ ...end, sequence: 3 })
-  expect(laps().find(l => l.webhookCapture === dnf.id)).toMatchObject({
+  expect(
+    laps().find(l => l.webhookCapture === dnf.id),
+    'rival DNF'
+  ).toMatchObject({
     status: 'completed',
     duration: null,
     chugDurationMs: null,
