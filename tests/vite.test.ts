@@ -1,36 +1,20 @@
-import { test } from 'bun:test'
-import assert from 'node:assert/strict'
-import { execFile } from 'node:child_process'
+import { afterAll, expect, test } from 'bun:test'
+import { createServer } from 'vite'
+import { setupHttp } from './http'
 
-test('dev middleware transforms the app under Bun', async () => {
-  const stdout = await new Promise<string>((resolve, reject) => {
-    execFile(
-      process.execPath,
-      [
-        '-e',
-        `
-      import assert from 'node:assert/strict'
-      import { createServer } from 'vite'
+const vite = await createServer({ server: { middlewareMode: true, ws: false } })
+const request = setupHttp(vite)
+afterAll(() => vite.close())
 
-      const server = await createServer({
-        server: { middlewareMode: true, ws: false },
-      })
-      try {
-        const app = await server.transformRequest('/frontend/App.tsx')
-        assert.ok(app?.code.includes('createRoot'))
-        const layout = await server.transformRequest('/frontend/app/Layout.tsx')
-        assert.ok(layout?.code.includes('compiler-runtime'))
-        console.log('Dev transforms passed')
-      } finally {
-        await server.close()
-      }
-    `,
-      ],
-      (error, stdout) => {
-        if (error) reject(new Error(error.message, { cause: error }))
-        else resolve(stdout)
-      }
-    )
-  })
-  assert.ok(stdout.includes('Dev transforms passed'), JSON.stringify(stdout))
-}, 30_000)
+test('development previews and transformed modules share the HTTP server', async () => {
+  for (const [path, ...markers] of [
+    ['/', '/@vite/client', 'property="og:title" content="Chugmania"'],
+    ['/frontend/App.tsx', 'createRoot'],
+    ['/frontend/app/Layout.tsx', 'compiler-runtime'],
+  ]) {
+    const response = await request(path)
+    expect(response.status, path).toBe(200)
+    const body = await response.text()
+    for (const marker of markers) expect(body, path).toContain(marker)
+  }
+}, 60_000)

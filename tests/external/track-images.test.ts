@@ -1,6 +1,7 @@
 import { trackImageUrl, type Track } from '@common/models/track'
 import { describe, expect, test } from 'bun:test'
 import assert from 'node:assert/strict'
+import { createTracks } from '../utils'
 import { EXTERNAL_TIMEOUT_MS } from './utils'
 
 const JPEG_SIGNATURE = [0xff, 0xd8, 0xff]
@@ -42,7 +43,8 @@ describe('track images', () => {
     test(
       name,
       async () => {
-        const url = trackImageUrl(track)
+        const [stored] = await createTracks(1, track)
+        const url = trackImageUrl(stored)
         assert(url)
 
         const response = await fetch(url, {

@@ -1,1524 +1,555 @@
-import type { TournamentConfig } from '@common/models/tournament'
-import type { Track } from '@common/models/track'
-import { getTournamentStages } from '@common/utils/tournament'
-import { beforeAll, describe, expect, test } from 'bun:test'
-import express from 'express'
+import loc from '@common/locale/locales'
+import type { UserInfo } from '@common/models/user'
+import { getSessionQueue } from '@common/utils/activeEntry'
+import { expect, setSystemTime, test } from 'bun:test'
 import assert from 'node:assert/strict'
-import { randomUUID } from 'node:crypto'
-import { createServer } from 'node:http'
-import TrackSource from '../backend/database/sources/track.source'
-import WebhookSource from '../backend/database/sources/webhook.source'
-import { createWebhookRouter } from '../backend/src/endpoints/webhook'
-import ActiveEntryManager from '../backend/src/managers/activeEntry.manager'
 import AdminManager from '../backend/src/managers/admin.manager'
-import ApiTokenManager from '../backend/src/managers/apiToken.manager'
-import MatchManager from '../backend/src/managers/match.manager'
-import RatingManager from '../backend/src/managers/rating.manager'
-import SessionManager from '../backend/src/managers/session.manager'
-import TimeEntryManager from '../backend/src/managers/timeEntry.manager'
-import TournamentManager from '../backend/src/managers/tournament/tournament.manager'
-import TrackManager from '../backend/src/managers/track.manager'
-import UserManager from '../backend/src/managers/user.manager'
 import WebhookManager from '../backend/src/managers/webhook.manager'
 import { isWebhookEvent } from '../backend/src/models/webhook'
-import type {
-  Event,
-  Map,
-  Source,
-} from '../backend/src/models/webhook.generated'
-import { broadcast, type TypedSocket } from '../backend/src/server'
-import nextEvents from './fixtures/webhook-next.json'
-import turboEvents from './fixtures/webhook-turbo.json'
-import { fetchNextMapId } from './setup'
-import { assertResponse, createSession, createUser, login } from './utils'
+import type { Event } from '../backend/src/models/webhook.generated'
+import { json, serve } from './downloads'
+import nextFixture from './fixtures/webhook-next.json'
+import turboFixture from './fixtures/webhook-turbo.json'
+import { setupHttp, webhook } from './http'
+import { latest } from './setup'
+import * as api from './utils'
 
-let pluginOwner: string
-beforeAll(() => {
-  pluginOwner = createUser('webhook-events-owner').id
+const request = setupHttp()
+const findTrack = (id: string) => latest('all_tracks').find(t => t.id === id)
+
+let sessionDay = 0
+async function startSessionToday(players: UserInfo[] = []) {
+  const now = new Date(Date.UTC(2035, 1, ++sessionDay, 12))
+  setSystemTime(now)
+  const owner = await api.createUser(`webhook-${sessionDay}`, 'admin')
+  const socket = await api.login(owner)
+  const session = await api.createSession(socket, players, now)
+  const { value } = await api.createToken(socket)
+  const send = async (event: Event, conflict?: string) => {
+    const response = await webhook(request, value, event)
+    expect(response.status).toBe(conflict ? 409 : 204)
+    if (conflict)
+      expect(await response.json()).toMatchObject({ code: conflict })
+  }
+  const laps = () =>
+    latest('all_time_entries').filter(l => l.session === session)
+  const matches = () => latest('all_matches').filter(m => m.session === session)
+  return { session, send, laps, matches, socket, user: owner.id }
+}
+
+function recording(fixture: unknown[]) {
+  assert(fixture.every(isWebhookEvent))
+  const rows = fixture.toSorted((a, b) => a.sequence - b.sequence)
+  const start = rows.find(row => row.type === 'start')
+  const throttle = rows.find(row => row.type === 'first_throttle')
+  const checkpoint = rows.find(row => row.type === 'checkpoint')
+  const finish = rows.find(row => row.type === 'finish')
+  const end = rows.find(row => row.type === 'end')
+  assert(start?.map && throttle && checkpoint && finish && end)
+  return {
+    rows,
+    start: { ...start, map: start.map },
+    throttle,
+    checkpoint,
+    finish,
+    end,
+  }
+}
+
+const turbo = recording(turboFixture)
+const next = recording(nextFixture)
+
+function capture(
+  send: (event: Event) => Promise<void>,
+  game: Event['source']['game'] = 'turbo'
+) {
+  const id = Bun.randomUUIDv7()
+  async function post(row: Event) {
+    const event: Event = {
+      ...row,
+      game: { ...row.game, gameId: id },
+      source: { ...row.source, game },
+      eventId: Bun.randomUUIDv7(),
+    }
+    await send(event)
+    return event
+  }
+  return { id, post }
+}
+
+async function replayAndCheckExport(run: typeof turbo, omit?: Event) {
+  const client = await startSessionToday()
+  const { send, socket } = client
+  const { start, rows } = run
+  for (const row of rows.toReversed()) if (row !== omit) await send(row)
+  await send(start)
+  const table = start.game.totalPlayers === 1 ? 'timeEntries' : 'matches'
+  const exported = await AdminManager.onExportCsv(socket, { table })
+  api.assertResponse(exported)
+  expect(exported.csv).not.toContain('webhookCapture')
+
+  return { ...client, start }
+}
+
+test('out-of-order Turbo retries and late events preserve a manual lap correction', async () => {
+  const download = serve({})
+  const { send, laps } = await replayAndCheckExport(turbo, turbo.throttle)
+  expect(download).not.toHaveBeenCalled()
+  await send({ ...turbo.checkpoint, durationMs: 1 }, 'EVENT_CONFLICT')
+  await send(
+    { ...turbo.checkpoint, eventId: Bun.randomUUIDv7() },
+    'SEQUENCE_CONFLICT'
+  )
+  const player = await api.createUser('turbo-driver')
+  const socket = await api.login(player)
+  const entries = laps()
+  expect(entries).toMatchObject([
+    { duration: 28000, chugDurationMs: null, status: 'draft' },
+  ])
+  const id = entries[0].id
+  await api.editLap(socket, { id, duration: 28010 })
+  await send(turbo.throttle)
+  expect(laps()).toMatchObject([
+    { duration: 28010, chugDurationMs: 125, status: 'draft', user: null },
+  ])
+  await api.editLap(socket, { id, user: player.id, status: 'completed' })
+  const peer = await api.createUser('turbo-peer')
+  await assert.rejects(
+    api.editLap(await api.login(peer), { id, duration: 1 }),
+    api.denied
+  )
+  await assert.rejects(api.editLap(socket, { id, user: peer.id }), api.denied)
+  expect(laps()).toMatchObject([
+    { user: player.id, status: 'completed', duration: 28010 },
+  ])
+  await api.editLap(socket, { id, deletedAt: new Date() })
+  await assert.rejects(api.editLap(socket, { id, duration: 42000 }), {
+    message: loc.no.error.messages.not_in_db(id),
+  })
+}, 15000)
+
+test('Next retries preserve capture and sector records, and a DNF counts toward Lance Stroll', async () => {
+  const endpoint = 'https://trackmania.io/api/map/'
+  const download = serve({ [endpoint]: json({ mapId: 'next-id' }) })
+  const { matches, socket, user, start, session, send } =
+    await replayAndCheckExport(next)
+  expect(matches()).toMatchObject([
+    {
+      user1DurationMs: 41000,
+      user2DurationMs: 12000,
+      user1ChugDurationMs: 150,
+      status: 'draft',
+    },
+  ])
+  expect(download).toHaveBeenCalledWith(endpoint + start.map.uid)
+  const { id } = matches()[0]
+  const other = await api.createUser('webhook-dnf')
+  const seats = { user1: user, user2: other.id }
+  const complete = (actor = socket) =>
+    api.editMatch(actor, {
+      id,
+      ...seats,
+      status: 'completed',
+      winner: null,
+    })
+  await assert.rejects(complete(await api.login(other)), api.denied)
+  await complete()
+  expect(matches()).toMatchObject([
+    { winner: user, duration: 41000, status: 'completed' },
+  ])
+  const { track } = matches()[0]
+  assert(track)
+  expect(findTrack(track)).toMatchObject({ mapId: 'next-id', platform: 'pc' })
+  expect(
+    await WebhookManager.onGetTrackSectors(socket, {
+      type: 'TrackSectorsRequest',
+      track,
+    })
+  ).toEqual({
+    success: true,
+    sectors: [{ sector: 0, durationMs: 12000, user: other.id }],
+    bestLap: null,
+  })
+  const second = capture(send, 'next')
+  await second.post(next.start)
+  await api.importRows('matches', [{ id, webhookCapture: second.id }])
+  expect(matches()[0].webhookCapture).toBe(start.game.gameId)
+  await api.editMatch(socket, { id, user2DurationMs: null })
+  const win = { session, track, ...seats, winner: user, status: 'completed' }
+  await api.importRows(
+    'matches',
+    Array.from({ length: 4 }, () => win)
+  )
+  const { stats, earned } = latest('all_achievements')
+  expect(stats[user]?.results).toBe(5)
+  expect(stats[other.id]?.results).toBe(4)
+  expect(earned).toContainEqual({ user: other.id, type: 'lance_stroll' })
+  expect(earned).not.toContainEqual({ user, type: 'lance_stroll' })
+  expect(earned).not.toContainEqual({ user: other.id, type: 'noob' })
+}, 15000)
+
+test('a failed Next lookup leaves the captured track without a map ID', async () => {
+  const download = serve({})
+  const { send } = await startSessionToday()
+  const { post } = capture(send, 'next')
+  const uid = 'next-missing'
+  await post({ ...next.start, map: { ...next.start.map, uid } })
+  await post(next.throttle)
+  expect(download).toHaveBeenCalledWith('https://trackmania.io/api/map/' + uid)
+  expect(latest('all_tracks').find(t => t.uid === uid)).toMatchObject({
+    platform: 'pc',
+    mapId: null,
+  })
 })
 
-async function startedSession(socket: TypedSocket, date: Date) {
-  const session = await createSession(socket, [])
-  assertResponse(
-    await SessionManager.onEditSession(socket, {
-      type: 'EditSessionRequest',
-      id: session.id,
-      date,
-    })
-  )
-  return session.id
-}
-
-function capture(now: Date, totalPlayers: number, game: Source['game']) {
-  const base = {
-    schemaVersion: '1.0.0',
-    occurredAt: now.toISOString(),
-    game: { gameId: randomUUID(), totalPlayers },
-    source: {
-      pluginName: 'TM Webhooks',
-      pluginVersion: '1.0.0',
-      game,
-    } satisfies Source,
-  }
-  const player = (playerIndex: number) => ({
-    playerIndex,
-    name: `Private ${playerIndex}`,
+test('mismatches and late starts preserve the planned lap while a returning track gets its new author', async () => {
+  const { socket, session, send, laps, matches, user } =
+    await startSessionToday()
+  const uid = 'planned-solo'
+  const [{ id: track }] = await api.createTracks(1, { uid, name: 'Solo' })
+  const [other] = await api.createTracks(1, {
+    name: '164',
+    level: 'black',
+    author: 'Old',
+    authorId: 'old',
   })
-  const send = (event: Event) => {
-    return WebhookManager.receive(
-      event,
-      JSON.stringify(event),
-      pluginOwner,
-      now
-    )
+  await api.deleteTrack(socket, other.id)
+  await api.postLap(socket, { session, track, user, status: 'planned' })
+  const afterPlannedLap = Date.now() + 1000
+  setSystemTime(afterPlannedLap)
+  const late = [turbo.throttle, ...turbo.rows.filter(r => r !== turbo.throttle)]
+  const wrong = {
+    uid: 'wrong-track',
+    name: '164',
+    author: 'Nadeo',
+    level: undefined,
   }
-  return {
-    id: base.game.gameId,
-    retryFinish: (sequence: number, durationMs: number) => {
-      const event: Event = {
-        ...base,
-        eventId: randomUUID(),
-        type: 'finish',
-        sequence,
-        durationMs,
-        player: player(0),
-        checkpoint: { checkpointIndex: 2, checkpointLapIndex: 2, lapNumber: 1 },
-      }
-      expect(send(event)).toBe('Stored')
-      expect(send(event)).toBe('Duplicate ignored')
+  for (const { label, rows, map, results } of [
+    { label: 'wrong track', rows: turbo.rows, map: wrong, results: laps },
+    {
+      label: 'community track',
+      rows: turbo.rows,
+      map: { ...wrong, uid: 'community', name: '095', author: 'Builder' },
+      results: laps,
     },
-    start: (map: Map | null = null) =>
-      send({
-        ...base,
-        eventId: randomUUID(),
-        type: 'start',
-        sequence: 0,
-        durationMs: 0,
-        players: Array.from({ length: totalPlayers }, (_, i) => player(i)),
-        map,
-        mode: null,
-      }),
-    finish: (
-      sequence: number,
-      playerIndex: number,
-      durationMs: number,
-      type: 'checkpoint' | 'lap' | 'respawn' | 'finish' = 'finish'
-    ) =>
-      send({
-        ...base,
-        eventId: randomUUID(),
-        type,
-        sequence,
-        durationMs,
-        player: player(playerIndex),
-        checkpoint: { checkpointIndex: 2, checkpointLapIndex: 2, lapNumber: 1 },
-      }),
-    throttle: (sequence: number, playerIndex: number, durationMs: number) =>
-      send({
-        ...base,
-        eventId: randomUUID(),
-        type: 'first_throttle',
-        sequence,
-        durationMs,
-        player: player(playerIndex),
-      }),
-    end: (sequence: number, endReason: 'completed' | 'aborted' = 'completed') =>
-      send({
-        ...base,
-        eventId: randomUUID(),
-        type: 'end',
-        sequence,
-        durationMs: 20000,
-        endReason,
-      }),
-  }
-}
-
-function knownMap(uid: string) {
-  const map: Map = {
-    uid,
-    name: uid,
-    author: 'Mapper',
-    environment: 'Stadium',
-    type: 'Race',
-    isLaps: false,
-    checkpointsPerLap: 2,
-    medalTimesMs: { author: 10000, gold: 12000, silver: 14000, bronze: 16000 },
-  }
-  const track = TrackSource.create({ uid, name: map.name, game: 'turbo' })
-  return { map, track }
-}
-
-async function planLap(
-  socket: TypedSocket,
-  id: string,
-  user: string,
-  session: string,
-  track: string,
-  createdAt: Date
-) {
-  assertResponse(
-    await TimeEntryManager.onPostTimeEntry(socket, {
-      type: 'CreateTimeEntryRequest',
-      id,
-      createdAt,
-      user,
-      session,
+    {
+      label: 'two players',
+      rows: next.rows,
+      map: { uid },
+      results: matches,
+    },
+    { label: 'late start', rows: late, map: { uid }, results: laps },
+  ]) {
+    const { id: gameId, post } = capture(send)
+    const check = <T>(value: T) => expect(value, label)
+    for (const row of rows) {
+      if (row.type === 'start' && row.map)
+        await post({ ...row, map: { ...row.map, ...map } })
+      else await post(row)
+      if (row.type === 'first_throttle')
+        check(
+          getSessionQueue(session, matches(), laps(), undefined)
+        ).toMatchObject({
+          now: { source: 'webhook', entry: { webhookCapture: gameId } },
+          next: [{ source: 'session', entry: { user, status: 'planned' } }],
+        })
+    }
+    check(laps().find(l => l.user === user)).toMatchObject({
       track,
       status: 'planned',
-    })
-  )
-}
-
-describe('webhook captures latch onto the active entry', () => {
-  test('the active planned lap takes the capture and completes once', async () => {
-    const driver = createUser('active-webhook-driver', 'admin')
-    const other = createUser('active-webhook-other')
-    const socket = await login(driver)
-    const now = new Date('2035-02-01T12:00:00Z')
-    const session = await startedSession(socket, now)
-    const { map, track } = knownMap('active-webhook-laps')
-    await planLap(
-      socket,
-      'active-lap',
-      driver.id,
-      session,
-      track.id,
-      new Date(1)
-    )
-    await planLap(socket, 'next-lap', other.id, session, track.id, new Date(2))
-    const rows = async () =>
-      (await TimeEntryManager.getAllTimeEntries()).filter(
-        row => row.session === session
-      )
-    const row = async (id: string) => (await rows()).find(row => row.id === id)
-
-    const first = capture(now, 1, 'turbo')
-    first.start(map)
-    expect(await row('active-lap')).toMatchObject({
-      status: 'in_progress',
-      webhookCapture: first.id,
-      user: driver.id,
-    })
-
-    const competing = capture(now, 1, 'turbo')
-    competing.start(map)
-    competing.finish(1, 0, 900)
-    expect(await row('next-lap')).toMatchObject({
-      status: 'planned',
       webhookCapture: null,
     })
-    expect(
-      (await rows()).find(row => row.webhookCapture === competing.id)
-    ).toMatchObject({ status: 'draft', user: null })
-
-    first.end(3)
-    first.retryFinish(2, 1100)
-    expect(await row('active-lap')).toMatchObject({ status: 'draft' })
-    first.throttle(1, 0, 200)
-    expect(await rows()).toHaveLength(3)
-    expect(await row('active-lap')).toMatchObject({
-      status: 'completed',
-      user: driver.id,
-      track: track.id,
-      duration: 1100,
-      chugDurationMs: 200,
-    })
-    expect(broadcast).toHaveBeenCalledWith('all_rankings', expect.any(Array))
-    expect(broadcast).toHaveBeenCalledWith(
-      'all_time_entries',
-      expect.arrayContaining([
-        expect.objectContaining({ id: 'active-lap', status: 'completed' }),
-      ])
-    )
-
-    const second = capture(now, 1, 'turbo')
-    second.start(map)
-    expect(await row('next-lap')).toMatchObject({
-      status: 'in_progress',
-      webhookCapture: second.id,
-      user: other.id,
-    })
-    second.throttle(1, 0, 99)
-    second.finish(2, 0, 400, 'respawn')
-    second.end(3, 'aborted')
-    expect(await row('next-lap')).toMatchObject({
-      status: 'planned',
-      webhookCapture: null,
-      duration: null,
-      chugDurationMs: null,
-    })
-    expect(await rows()).toHaveLength(3)
-
-    const rerun = capture(now, 1, 'turbo')
-    rerun.start(map)
-    expect(await row('next-lap')).toMatchObject({
-      status: 'in_progress',
-      webhookCapture: rerun.id,
-    })
-    rerun.throttle(1, 0, 50)
-    rerun.finish(2, 0, 700, 'checkpoint')
-    rerun.end(3, 'aborted')
-    expect(await row('next-lap')).toMatchObject({
-      status: 'completed',
-      webhookCapture: rerun.id,
-      duration: null,
-      chugDurationMs: null,
-    })
-  })
-
-  test('other tracks, player counts and late starts fall back to drafts', async () => {
-    const driver = createUser('fallback-webhook-driver', 'admin')
-    const socket = await login(driver)
-    const now = new Date('2035-02-05T12:00:00Z')
-    const session = await startedSession(socket, now)
-    const { map, track } = knownMap('fallback-webhook-planned')
-    const { map: otherMap } = knownMap('fallback-webhook-other')
-    await planLap(
-      socket,
-      'fallback-lap',
-      driver.id,
-      session,
-      track.id,
-      new Date(1)
-    )
-
-    const wrongTrack = capture(now, 1, 'turbo')
-    wrongTrack.start(otherMap)
-    wrongTrack.finish(1, 0, 1000)
-    wrongTrack.end(2)
-
-    const twoPlayers = capture(now, 2, 'turbo')
-    twoPlayers.start(map)
-    twoPlayers.finish(1, 0, 1000)
-
-    const lateStart = capture(now, 1, 'turbo')
-    lateStart.finish(1, 0, 1000)
-    lateStart.start(map)
-
-    const rows = (await TimeEntryManager.getAllTimeEntries()).filter(
-      row => row.session === session
-    )
-    expect(rows.find(row => row.id === 'fallback-lap')).toMatchObject({
-      status: 'planned',
-      webhookCapture: null,
-    })
-    expect(
-      rows.filter(row => row.status === 'draft' && row.user === null)
-    ).toHaveLength(2)
-    const [draft] = MatchManager.getAllBySession(session)
-    expect(draft).toMatchObject({ status: 'draft', user1: null, user2: null })
-    const opponent = createUser('fallback-webhook-opponent')
-    assertResponse(
-      await MatchManager.onEditMatch(socket, {
-        type: 'EditMatchRequest',
-        id: draft.id,
-        user1: driver.id,
-        user2: opponent.id,
-      })
-    )
-    twoPlayers.throttle(2, 1, 250)
-    expect(MatchManager.getAllBySession(session)[0]).toMatchObject({
-      status: 'draft',
-      user2ChugDurationMs: 250,
-    })
-    twoPlayers.finish(3, 1, 1200)
-    expect(MatchManager.getAllBySession(session)[0]).toMatchObject({
-      status: 'completed',
-      winner: driver.id,
-    })
-  })
-
-  test('a pinned match takes the capture with slot 0 as player 1', async () => {
-    const first = createUser('pinned-match-first', 'admin')
-    const second = createUser('pinned-match-second')
-    const socket = await login(first)
-    const now = new Date('2035-02-03T12:00:00Z')
-    const session = await startedSession(socket, now)
-    const { map, track } = knownMap('pinned-webhook-match')
-    await planLap(
-      socket,
-      'unpinned-lap',
-      first.id,
-      session,
-      track.id,
-      new Date(1)
-    )
-    assertResponse(
-      await MatchManager.onCreateMatch(socket, {
-        type: 'CreateMatchRequest',
-        user1: first.id,
-        user2: second.id,
-        session,
-        track: track.id,
-        status: 'planned',
-      })
-    )
-    const [planned] = MatchManager.getAllBySession(session)
-    assertResponse(
-      await ActiveEntryManager.onSetActiveEntry(socket, {
-        type: 'SetActiveEntryRequest',
-        session,
-        entry: { kind: 'match', id: planned.id },
-      })
-    )
-    const skip = capture(now, 2, 'turbo')
-    skip.start(map)
-    skip.throttle(1, 0, 30)
-    skip.end(2)
-    expect(MatchManager.getAllBySession(session)).toHaveLength(1)
-    expect(MatchManager.getAllBySession(session)[0]).toMatchObject({
-      id: planned.id,
-      status: 'planned',
-      webhookCapture: null,
-      duration: null,
-      user1ChugDurationMs: null,
-    })
-    const game = capture(now, 2, 'turbo')
-    game.start(map)
-    game.throttle(1, 1, 300)
-    game.finish(2, 1, 1000)
-    expect(MatchManager.getAllBySession(session)[0]).toMatchObject({
-      status: 'in_progress',
-      user2DurationMs: 1000,
-    })
-    game.finish(3, 0, 1200)
-    expect(MatchManager.getAllBySession(session)).toHaveLength(1)
-    expect(MatchManager.getAllBySession(session)[0]).toMatchObject({
-      id: planned.id,
-      status: 'completed',
-      webhookCapture: game.id,
-      user1: first.id,
-      user2: second.id,
-      user1DurationMs: 1200,
-      user2DurationMs: 1000,
-      user2ChugDurationMs: 300,
-      winner: second.id,
-      duration: 1000,
-    })
-  })
-
-  test('captures complete the original tournament fixture and publish progression', async () => {
-    const players = ['a', 'b', 'c', 'd'].map((suffix, index) =>
-      createUser(`webhook-tournament-${suffix}`, index === 0 ? 'admin' : 'user')
-    )
-    const socket = await login(players[0])
-    const now = new Date('2035-02-07T12:00:00Z')
-    const session = await createSession(
-      socket,
-      players.map(({ id }) => ({ user: id, response: 'yes' }))
-    )
-    assertResponse(
-      await SessionManager.onEditSession(socket, {
-        type: 'EditSessionRequest',
-        id: session.id,
-        date: now,
-      })
-    )
-    const { map, track } = knownMap('webhook-tournament')
-    const config: TournamentConfig = {
-      session: session.id,
-      owner: players[0].id,
-      previewVisibility: 'visible',
-      groupsCount: 1,
-      advancementCount: 2,
-      eliminationType: 'single',
-      stageTracks: {},
-      tieBreakerTrack: track.id,
-    }
-    for (const stage of getTournamentStages(config, players.length))
-      config.stageTracks[stage] = [track.id]
-    const draft = await TournamentManager.onCreate(socket, {
-      session: session.id,
-    })
-    assertResponse(draft)
-    assert(draft.details?.configKey)
-    const saved = await TournamentManager.onUpdate(socket, {
-      config,
-      configKey: draft.details.configKey,
-    })
-    assertResponse(saved)
-    assert(saved.details?.previewKey)
-    const started = await TournamentManager.onStart(socket, {
-      session: session.id,
-      previewKey: saved.details.previewKey,
-    })
-    assertResponse(started)
-    const planned = started.details?.matches.find(
-      match => match.stage === 'group'
-    )
-    const final = started.details?.matches.find(
-      match => match.stage === 'final'
-    )
-    assert(planned?.user1 && planned.user2 && final)
-    const match = (id: string) =>
-      TournamentManager.getDetails(session.id)?.matches.find(
-        match => match.id === id
-      )
-
-    const game = capture(now, 2, 'turbo')
-    game.start(map)
-    expect(match(planned.id)).toMatchObject({
-      status: 'in_progress',
-      webhookCapture: game.id,
-      tournament: planned.tournament,
-    })
-    game.retryFinish(1, 1000)
-    game.finish(2, 1, 1200)
-    game.end(3)
-    const details = TournamentManager.getDetails(session.id)
-    expect(details?.progress.groupDecided).toBe(1)
-    expect(match(planned.id)).toMatchObject({
-      status: 'completed',
-      winner: planned.user1,
-      tournament: planned.tournament,
-      user1DurationMs: 1000,
-      user2DurationMs: 1200,
-    })
-    expect(match(final.id)).toMatchObject({
-      status: 'planned',
-      webhookCapture: null,
-    })
-    expect(MatchManager.getAllBySession(session.id)).toHaveLength(
-      details?.matches.length ?? 0
-    )
-
-    const tied = players.find(
-      player => ![planned.user1, planned.user2].includes(player.id)
-    )
-    assert(tied)
-    const winsAgainst = new Map([
-      [planned.user1, planned.user2],
-      [planned.user2, tied.id],
-      [tied.id, planned.user1],
-    ])
-    for (const row of details?.matches ?? []) {
-      if (row.stage !== 'group' || row.id === planned.id) continue
-      assert(row.user1 && row.user2)
-      const winner =
-        winsAgainst.get(row.user1) === row.user2 ||
-        (winsAgainst.has(row.user1) && !winsAgainst.has(row.user2))
-          ? row.user1
-          : row.user2
-      assertResponse(
-        await MatchManager.onEditMatch(socket, {
-          type: 'EditMatchRequest',
-          id: row.id,
-          status: 'completed',
-          winner,
-        })
-      )
-    }
-    const tieBreakers = TournamentManager.getDetails(session.id)?.tieBreakers
-    assert(tieBreakers)
-    assert(tieBreakers.some(lap => lap.required))
-    for (const [index] of tieBreakers.entries()) {
-      const lap = capture(now, 1, 'turbo')
-      lap.start(map)
-      lap.finish(1, 0, 1450 + index)
-      lap.end(2)
-      expect(
-        TournamentManager.getDetails(session.id)?.tieBreakers.find(
-          row => row.webhookCapture === lap.id
-        )
-      ).toMatchObject({
-        status: 'completed',
-        tieBreaker: true,
-        duration: 1450 + index,
-      })
-    }
-
-    const readyFinal = match(final.id)
-    assert(readyFinal?.user1 && readyFinal.user2)
-    const finalGame = capture(now, 2, 'turbo')
-    finalGame.start(map)
-    finalGame.throttle(1, 0, 320)
-    await assert.rejects(
-      MatchManager.onEditMatch(socket, {
-        type: 'EditMatchRequest',
-        id: planned.id,
-        status: 'planned',
-        winner: null,
-      })
-    )
-    expect(match(final.id)).toMatchObject({
-      status: 'in_progress',
-      webhookCapture: finalGame.id,
-      user1: readyFinal.user1,
-      user2: readyFinal.user2,
-      user1ChugDurationMs: 320,
-    })
-    finalGame.finish(2, 0, 1500)
-    finalGame.finish(3, 1, 1500)
-    expect(match(final.id)).toMatchObject({
-      status: 'draft',
-      winner: null,
-      user1DurationMs: 1500,
-      user2DurationMs: 1500,
-    })
-  })
-})
-
-test('webhook entries use normal feeds, status updates and millisecond times', async () => {
-  const participant = createUser('entry-lifecycle')
-  const socket = await login(participant)
-  const now = new Date('2030-01-14T12:00:00.000Z')
-  const admin = await login(createUser('entry-lifecycle-admin', 'admin'))
-  const session = await startedSession(admin, now)
-  const game = capture(now, 1, 'turbo')
-  game.start()
-  game.throttle(1, 0, 1023)
-  const entry = (await TimeEntryManager.getAllTimeEntries()).find(
-    row => row.session === session
-  )
-  assert(entry)
-  expect(entry).toMatchObject({
-    status: 'in_progress',
-    user: null,
-    track: null,
-  })
-  game.finish(2, 0, 12347)
-  expect(
-    (await TimeEntryManager.getAllTimeEntries()).find(
-      row => row.id === entry.id
-    )
-  ).toMatchObject({
-    status: 'draft',
-    duration: 12347,
-  })
-  assertResponse(
-    await TimeEntryManager.onEditTimeEntry(socket, {
-      type: 'EditTimeEntryRequest',
-      id: entry.id,
-      user: participant.id,
-      status: 'draft',
-      duration: 12349,
-    })
-  )
-  game.throttle(3, 0, 1023)
-  game.finish(4, 0, 11001)
-  game.end(5)
-  expect(
-    (await TimeEntryManager.getAllTimeEntries()).find(
-      row => row.id === entry.id
-    )
-  ).toMatchObject({
-    duration: 12349,
-    chugDurationMs: 1023,
-    status: 'draft',
-  })
-  assertResponse(
-    await TimeEntryManager.onEditTimeEntry(socket, {
-      type: 'EditTimeEntryRequest',
-      id: entry.id,
-      status: 'completed',
-    })
-  )
-  expect(
-    (await TimeEntryManager.getAllTimeEntries()).find(
-      row => row.id === entry.id
-    )
-  ).toMatchObject({
-    user: participant.id,
-    track: null,
-    status: 'completed',
-  })
-  expect(broadcast).toHaveBeenCalledWith(
-    'all_time_entries',
-    await TimeEntryManager.getAllTimeEntries()
-  )
-})
-
-test('normal updates support DNF and reject edits to deleted webhook entries', async () => {
-  const admin = await login(createUser('dnf-admin', 'admin'))
-  const participant = createUser('dnf-user')
-  const socket = await login(participant)
-  const now = new Date('2030-01-15T12:00:00.000Z')
-  const session = await startedSession(admin, now)
-  const game = capture(now, 1, 'turbo')
-  game.start()
-  game.finish(1, 0, 20000, 'checkpoint')
-  game.end(2)
-  const entry = (await TimeEntryManager.getAllTimeEntries()).find(
-    row => row.session === session
-  )
-  assert(entry)
-  assertResponse(
-    await TimeEntryManager.onEditTimeEntry(socket, {
-      type: 'EditTimeEntryRequest',
-      id: entry.id,
-      user: participant.id,
-      status: 'completed',
-      duration: null,
-    })
-  )
-  expect(
-    (await TimeEntryManager.getAllTimeEntries()).find(
-      row => row.id === entry.id
-    )
-  ).toMatchObject({ status: 'completed', duration: null })
-  assertResponse(
-    await TimeEntryManager.onEditTimeEntry(socket, {
-      type: 'EditTimeEntryRequest',
-      id: entry.id,
-      status: 'draft',
-    })
-  )
-  assertResponse(
-    await UserManager.onDeleteUser(admin, {
-      type: 'DeleteUserRequest',
-      id: participant.id,
-    })
-  )
-  await assert.rejects(
-    TimeEntryManager.onEditTimeEntry(admin, {
-      type: 'EditTimeEntryRequest',
-      id: entry.id,
-      status: 'completed',
-    })
-  )
-})
-
-test('webhook matches create tracks by uid and complete through normal match edits', async () => {
-  const admin = await login(createUser('match-entry-admin', 'admin'))
-  const first = createUser('match-entry-first')
-  const second = createUser('match-entry-second')
-  const outsider = await login(createUser('match-entry-outsider'))
-  const moderator = await login(
-    createUser('match-entry-moderator', 'moderator')
-  )
-  const participant = await login(first)
-  const { onEditMatch } = MatchManager
-  const now = new Date('2030-01-16T12:00:00.000Z')
-  const session = await startedSession(admin, now)
-  const map: Map = {
-    uid: 'normal-feed-map',
-    level: 'green',
-    name: 'New map',
-    author: 'Mapper',
-    environment: 'Stadium',
-    type: 'Race',
-    isLaps: false,
-    checkpointsPerLap: 2,
-    medalTimesMs: { author: 10000, gold: 12000, silver: 14000, bronze: 16000 },
+    const draft = results().find(r => r.webhookCapture === gameId)
+    check(draft?.status).toBe('draft')
   }
-  const game = capture(now, 2, 'next')
-  game.start(map)
-  game.throttle(1, 0, 1000)
-  const match = (await MatchManager.getAllMatches()).find(
-    row => row.session === session
+  expect(latest('all_tracks').find(t => t.uid === 'community')?.level).toBe(
+    'custom'
   )
-  assert(match)
-  const track = (await TrackManager.getAllTracks()).find(
-    track => track.uid === map.uid
-  )
-  assert(track)
-  expect(track.level).toBe('green')
-  expect(match).toMatchObject({ status: 'in_progress', track: track.id })
-  game.finish(2, 0, 10001)
-  game.finish(3, 1, 12003)
-  game.end(4)
-  await assert.rejects(
-    onEditMatch(outsider, {
-      type: 'EditMatchRequest',
-      id: match.id,
-      status: 'completed',
-    })
-  )
-  assertResponse(
-    await onEditMatch(admin, {
-      type: 'EditMatchRequest',
-      id: match.id,
-      user1: first.id,
-      user2: second.id,
-      status: 'draft',
-    })
-  )
-  expect(RatingManager.getUserRatings(first.id)).toBeUndefined()
-  expect(RatingManager.getUserRatings(second.id)).toBeUndefined()
-  await assert.rejects(
-    onEditMatch(participant, {
-      type: 'EditMatchRequest',
-      id: match.id,
-      status: 'completed',
-    })
-  )
-  assertResponse(
-    await onEditMatch(moderator, {
-      type: 'EditMatchRequest',
-      id: match.id,
-      user1: first.id,
-      user2: second.id,
-      status: 'completed',
-    })
-  )
-  expect(
-    (await MatchManager.getAllMatches()).find(row => row.id === match.id)
-  ).toMatchObject({
-    winner: first.id,
-    duration: 10001,
-    status: 'completed',
+  expect(findTrack(other.id)).toMatchObject({
+    uid: wrong.uid,
+    author: wrong.author,
+    authorId: null,
+    level: 'black',
+    deletedAt: null,
   })
-  expect(RatingManager.getUserRatings(first.id)).toBeDefined()
-  expect(RatingManager.getUserRatings(second.id)).toBeDefined()
-  const repeated = capture(now, 1, 'next')
-  repeated.start(map)
-  expect(
-    (await TrackManager.getAllTracks()).filter(track => track.uid === map.uid)
-  ).toHaveLength(1)
-  const exported = await AdminManager.onExportCsv(admin, { table: 'matches' })
-  assertResponse(exported)
-  expect(exported.csv).not.toContain('webhookCapture')
-  assertResponse(
-    await AdminManager.onImportCsv(admin, {
-      table: 'matches',
-      content: `id,webhookCapture\n${match.id},${repeated.id}`,
-    })
-  )
-  expect(
-    (await MatchManager.getAllMatches()).find(row => row.id === match.id)
-      ?.webhookCapture
-  ).toBe(game.id)
-})
+}, 15000)
 
-test('a player without a finish cannot win a webhook draft completed by hand', async () => {
-  const admin = await login(createUser('dnf-draft-admin', 'admin'))
-  const finisher = createUser('dnf-draft-finisher')
-  const dnf = createUser('dnf-draft-dnf')
-  const now = new Date('2030-01-17T12:00:00.000Z')
-  const session = await startedSession(admin, now)
-  const { map } = knownMap('dnf-draft-map')
-  const game = capture(now, 2, 'turbo')
-  game.start(map)
-  game.throttle(1, 0, 7014)
-  game.throttle(2, 1, 11772)
-  game.finish(3, 1, 128811, 'checkpoint')
-  game.finish(4, 0, 134294)
-  game.end(5)
-  const live = (await MatchManager.getAllMatches()).find(
-    row => row.session === session
-  )
-  assert(live)
-  expect(live).toMatchObject({
-    status: 'draft',
-    user1: null,
-    user2: null,
-    user1DurationMs: 134294,
-    user2DurationMs: 128811,
-  })
-  assertResponse(
-    await MatchManager.onEditMatch(admin, {
-      type: 'EditMatchRequest',
-      id: live.id,
-      user1: finisher.id,
-      user2: dnf.id,
-      status: 'completed',
-      winner: null,
-    })
-  )
-  expect(
-    (await MatchManager.getAllMatches()).find(row => row.id === live.id)
-  ).toMatchObject({
-    status: 'completed',
-    winner: finisher.id,
-    duration: 134294,
-  })
-})
-
-test('webhook HTTP rejects unsupported counts and invalid rosters without persistence', async () => {
-  const admin = await login(createUser('webhook-validation-admin', 'admin'))
-  await startedSession(admin, new Date())
-  const app = express()
-  app.use(createWebhookRouter())
-  const server = createServer(app)
-  const { value: token } = ApiTokenManager.create(
-    createUser('webhook-validation-plugin'),
-    { name: 'Plugin' }
-  )
-  try {
-    await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve))
-    const address = server.address()
-    assert(address && typeof address !== 'string')
-    const endpoint = `http://127.0.0.1:${address.port}/api/webhook`
-    for (const scenario of [
-      {
-        totalPlayers: 3,
-        players: [{ playerIndex: 0 }, { playerIndex: 1 }, { playerIndex: 2 }],
-        code: 'UNSUPPORTED_PLAYER_COUNT',
-      },
-      { totalPlayers: 1, players: [], code: 'INVALID_ROSTER' },
-      ...[-1, 0.5].map(sequence => ({
-        totalPlayers: 1,
-        players: [{ playerIndex: 0 }],
-        sequence,
-        code: 'INVALID_EVENT',
-      })),
-      {
-        totalPlayers: 2,
-        players: [{ playerIndex: 0 }, { playerIndex: 0 }],
-        code: 'INVALID_ROSTER',
-      },
-    ]) {
-      const event = {
-        schemaVersion: '1.0.0',
-        type: 'start',
-        eventId: randomUUID(),
-        sequence: 'sequence' in scenario ? scenario.sequence : 0,
-        occurredAt: new Date().toISOString(),
-        durationMs: 0,
-        game: { gameId: randomUUID(), totalPlayers: scenario.totalPlayers },
-        source: {
-          pluginName: 'TM Webhooks',
-          pluginVersion: '1.0.0',
-          game: 'turbo',
-        },
-        players: scenario.players,
-        map: null,
-        mode: null,
-      }
-      const response = await fetch(endpoint, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${token}`,
-          'Content-Type': 'application/json',
-          event_type: event.type,
-          'event-id': event.eventId,
-          'event-sequence': String(event.sequence),
-        },
-        body: JSON.stringify(event),
-      })
-      expect(response.status).toBe(400)
-      expect(await response.json()).toMatchObject({ code: scenario.code })
-      expect(WebhookSource.findCapture(event.game.gameId)).toBeUndefined()
-      expect(WebhookSource.findEvent(event.eventId)).toBeUndefined()
-    }
-  } finally {
-    await new Promise<void>((resolve, reject) =>
-      server.close(error => (error ? reject(error) : resolve()))
-    )
-  }
-})
-
-function trackMap(uid: string): Map {
-  return {
+test('planned laps handle skips, finishes and DNFs while sector records exclude incomplete best laps', async () => {
+  const { session, socket, user, send, laps } = await startSessionToday()
+  const { start, throttle, checkpoint, finish, end } = turbo
+  const lap = turbo.rows.find(row => row.type === 'lap')
+  const respawn = turbo.rows.find(row => row.type === 'respawn')
+  assert(lap && respawn)
+  const uid = 'planned-map'
+  const [{ id: track }] = await api.createTracks(1, {
     uid,
-    name: uid,
-    author: 'Mapper',
-    environment: 'Stadium',
-    type: 'Race',
-    isLaps: false,
-    checkpointsPerLap: 2,
-    medalTimesMs: { author: 10000, gold: 12000, silver: 14000, bronze: 16000 },
+    name: 'Linked',
+    game: 'turbo',
+    author: 'Original',
+  })
+  await api.importRows('timeEntries', [
+    { id: 'planned-lap', user, session, track, status: 'planned' },
+  ])
+  const signups = () =>
+    latest('all_sessions').find(s => s.id === session)?.signups
+  const ranked = () => latest('all_rankings').some(row => row.user === user)
+  expect(signups()).toEqual([])
+  expect(ranked()).toBe(false)
+  const medalTimesMs = { ...start.map.medalTimesMs, gold: 0 }
+  const begin = {
+    ...start,
+    map: { ...start.map, uid, checkpointsPerLap: 1, medalTimesMs },
   }
-}
-
-async function findTrack(uid: string, ready: (track: Track) => boolean) {
-  for (let attempt = 0; attempt < 20; attempt++) {
-    const track = (await TrackManager.getAllTracks()).find(t => t.uid === uid)
-    if (track && ready(track)) return track
-    await Bun.sleep(5)
-  }
-  return (await TrackManager.getAllTracks()).find(t => t.uid === uid)
-}
-
-describe('webhook-created track images', () => {
-  test.serial(
-    'turbo tracks get the pc platform without a map ID lookup',
-    async () => {
-      const admin = await login(createUser('track-image-turbo-admin', 'admin'))
-      const now = new Date('2033-01-01T12:00:00.000Z')
-      await startedSession(admin, now)
-      fetchNextMapId.mockClear()
-      const game = capture(now, 1, 'turbo')
-      game.start(trackMap('track-image-turbo'))
-      game.throttle(1, 0, 1000)
-
-      const track = await findTrack('track-image-turbo', () => true)
-      assert(track)
-      expect(track).toMatchObject({
-        game: 'turbo',
-        platform: 'pc',
-        mapId: null,
-      })
-      expect(fetchNextMapId).not.toHaveBeenCalled()
-    }
-  )
-
-  test.serial(
-    'next tracks store the map ID from trackmania.io and broadcast it',
-    async () => {
-      const admin = await login(createUser('track-image-next-admin', 'admin'))
-      const now = new Date('2033-01-03T12:00:00.000Z')
-      await startedSession(admin, now)
-      fetchNextMapId.mockClear()
-      fetchNextMapId.mockResolvedValueOnce(
-        '28ccb484-72ab-40d5-bb3c-653ca554ceb0'
-      )
-      const game = capture(now, 1, 'next')
-      game.start(trackMap('track-image-next'))
-      game.throttle(1, 0, 1000)
-
-      const track = await findTrack('track-image-next', t => t.mapId !== null)
-      assert(track)
-      expect(track).toMatchObject({
-        game: 'next',
-        platform: 'pc',
-        mapId: '28ccb484-72ab-40d5-bb3c-653ca554ceb0',
-      })
-      expect(fetchNextMapId).toHaveBeenCalledWith('track-image-next')
-      expect(broadcast).toHaveBeenCalledWith(
-        'all_tracks',
-        await TrackManager.getAllTracks()
-      )
-    }
-  )
-
-  test.serial(
-    'next tracks keep a null map ID when the lookup fails',
-    async () => {
-      const admin = await login(
-        createUser('track-image-missing-admin', 'admin')
-      )
-      const now = new Date('2033-01-05T12:00:00.000Z')
-      await startedSession(admin, now)
-      fetchNextMapId.mockClear()
-      const game = capture(now, 1, 'next')
-      game.start(trackMap('track-image-missing'))
-      game.throttle(1, 0, 1000)
-
-      const track = await findTrack('track-image-missing', () => true)
-      assert(track)
-      expect(fetchNextMapId).toHaveBeenCalledWith('track-image-missing')
-      await fetchNextMapId.mock.results[0]?.value
-      expect(
-        (await TrackManager.getAllTracks()).find(t => t.id === track.id)
-      ).toMatchObject({ platform: 'pc', mapId: null })
-    }
-  )
-})
-
-describe('webhook updates to known tracks', () => {
-  test.serial(
-    'fills empty values on a track added by link and keeps the rest',
-    async () => {
-      const admin = await login(createUser('track-fill-admin', 'admin'))
-      const now = new Date('2033-01-07T12:00:00.000Z')
-      await startedSession(admin, now)
-      const linked = TrackSource.create({
-        game: 'turbo',
-        platform: 'ps4',
-        level: 'custom',
-        uid: 'track-fill-turbo',
-        name: '022',
-        author: 'Linked author',
-        goldMedalMs: 13000,
-      })
-      const game = capture(now, 1, 'turbo')
-      game.start({
-        ...trackMap('track-fill-turbo'),
-        isLaps: true,
-        totalLaps: 3,
-        medalTimesMs: { author: 0, gold: 12000, silver: 14000, bronze: 16000 },
-      })
-      game.throttle(1, 0, 1000)
-
-      const track = await findTrack(
-        'track-fill-turbo',
-        t => t.checkpointsPerLap !== null
-      )
-      expect(track).toMatchObject({
-        id: linked.id,
-        platform: 'ps4',
-        name: '022',
-        author: 'Linked author',
-        environment: 'Stadium',
-        mapType: 'Race',
-        authorMedalMs: null,
-        goldMedalMs: 13000,
-        silverMedalMs: 14000,
-        isLaps: true,
-        totalLaps: 3,
-        checkpointsPerLap: 2,
-      })
-      expect(
-        (await TrackManager.getAllTracks()).filter(
-          t => t.uid === 'track-fill-turbo'
-        )
-      ).toHaveLength(1)
-      expect(broadcast).toHaveBeenCalledWith(
-        'all_tracks',
-        expect.arrayContaining([track])
-      )
-    }
-  )
-
-  test.serial('pads short numeric track names to three digits', async () => {
-    const admin = await login(createUser('track-name-admin', 'admin'))
-    const now = new Date('2033-01-11T12:00:00.000Z')
-    await startedSession(admin, now)
-    const game = capture(now, 1, 'turbo')
-    game.start({ ...trackMap('track-name-turbo'), name: '7' })
-    game.throttle(1, 0, 1000)
-
-    expect(await findTrack('track-name-turbo', () => true)).toMatchObject({
-      name: '007',
-    })
+  const skip = capture(send)
+  await skip.post(begin)
+  expect(laps()[0].status, 'initial capture').toBe('in_progress')
+  await skip.post({ ...throttle, durationMs: 99 })
+  await skip.post({ ...end, sequence: 2 })
+  expect(laps(), 'skip before a valid throttle').toMatchObject([
+    { status: 'planned', webhookCapture: null },
+  ])
+  const { id: gameId, post } = capture(send)
+  await post(begin)
+  expect(laps()).toMatchObject([
+    { id: 'planned-lap', status: 'in_progress', webhookCapture: gameId },
+  ])
+  const rival = (await api.createUser('sector-rival')).id
+  await api.postLap(socket, { session, user: rival, track, status: 'planned' })
+  const competing = capture(send)
+  await competing.post(begin)
+  await competing.post({ ...finish, sequence: 1, durationMs: 900 })
+  expect(laps().find(l => l.user === rival)).toMatchObject({
+    status: 'planned',
+    webhookCapture: null,
+  })
+  expect(laps().find(l => l.webhookCapture === competing.id)).toMatchObject({
+    status: 'draft',
+    user: null,
+  })
+  const planned = () => laps().find(l => l.id === 'planned-lap')
+  await post(checkpoint)
+  expect(planned(), 'live checkpoint').toMatchObject({
+    status: 'in_progress',
+    duration: checkpoint.durationMs,
+  })
+  const completeLap = 14500
+  await post({ ...lap, durationMs: completeLap })
+  await post(respawn)
+  await post({ ...finish, durationMs: completeLap + 13500 })
+  await post(end)
+  expect(planned()?.status, 'finish before throttle').toBe('draft')
+  await post(throttle)
+  expect(planned(), 'late throttle').toMatchObject({
+    status: 'completed',
+    duration: 28000,
+    chugDurationMs: 125,
+    user,
+    track,
   })
 
-  test.serial('classifies Nadeo turbo tracks by campaign number', async () => {
-    const admin = await login(createUser('track-campaign-admin', 'admin'))
-    const now = new Date('2033-01-13T12:00:00.000Z')
-    await startedSession(admin, now)
-    const campaign = capture(now, 1, 'turbo')
-    campaign.start({
-      ...trackMap('track-campaign-turbo'),
-      name: '094',
-      author: 'Nadeo',
-    })
-    campaign.throttle(1, 0, 1000)
-    const community = capture(now, 1, 'turbo')
-    community.start({ ...trackMap('track-community-turbo'), name: '095' })
-    community.throttle(1, 0, 1000)
-
-    expect(await findTrack('track-campaign-turbo', () => true)).toMatchObject({
-      name: '094',
-      level: 'blue',
-    })
-    expect(await findTrack('track-community-turbo', () => true)).toMatchObject({
-      name: '095',
-      level: 'custom',
-    })
+  expect(ranked()).toBe(true)
+  expect(
+    signups()
+      ?.map(s => s.user.id)
+      .sort()
+  ).toEqual([user, rival].sort())
+  expect(findTrack(track)).toMatchObject({
+    author: 'Original',
+    goldMedalMs: null,
+    authorMedalMs: 25000,
+    checkpointsPerLap: 1,
+  })
+  const dnf = capture(send)
+  await dnf.post(begin)
+  await dnf.post({ ...throttle, durationMs: 50 })
+  await dnf.post({ ...checkpoint, durationMs: 4000 })
+  await dnf.post({ ...end, sequence: 3 })
+  expect(laps().find(l => l.webhookCapture === dnf.id)).toMatchObject({
+    status: 'completed',
+    duration: null,
+    chugDurationMs: null,
+    user: rival,
   })
 
-  test.serial(
-    'links Nadeo turbo tracks to the unlinked campaign track',
-    async () => {
-      const admin = await login(createUser('track-link-admin', 'admin'))
-      const now = new Date('2033-01-15T12:00:00.000Z')
-      await startedSession(admin, now)
-      const seeded = TrackSource.create({
-        game: 'turbo',
-        level: 'black',
-        name: '163',
-      })
-      const game = capture(now, 1, 'turbo')
-      game.start({
-        ...trackMap('track-link-turbo'),
-        name: '163',
-        author: 'Nadeo',
-      })
-      game.throttle(1, 0, 1000)
-
-      expect(await findTrack('track-link-turbo', () => true)).toMatchObject({
-        id: seeded.id,
-        level: 'black',
-        author: 'Nadeo',
-      })
-      expect(
-        (await TrackManager.getAllTracks()).filter(
-          t => t.game === 'turbo' && t.name === '163'
-        )
-      ).toHaveLength(1)
-    }
-  )
-
-  test.serial(
-    'restores a deleted track instead of creating a duplicate',
-    async () => {
-      const admin = await login(createUser('track-restore-admin', 'admin'))
-      const now = new Date('2033-01-17T12:00:00.000Z')
-      await startedSession(admin, now)
-      const deleted = TrackSource.create({
-        game: 'turbo',
-        uid: 'track-restore-turbo',
-        name: 'Old name',
-        authorMedalMs: 9000,
-        deletedAt: now,
-      })
-      const game = capture(now, 1, 'turbo')
-      expect(
-        game.start({
-          ...trackMap('track-restore-turbo'),
-          medalTimesMs: {
-            author: 0,
-            gold: 12000,
-            silver: 14000,
-            bronze: 16000,
-          },
-        })
-      ).toBe('Stored')
-      game.throttle(1, 0, 1000)
-
-      const track = await findTrack('track-restore-turbo', () => true)
-      expect(track).toMatchObject({
-        id: deleted.id,
-        name: 'track-restore-turbo',
-        authorMedalMs: 9000,
-        goldMedalMs: 12000,
-        deletedAt: null,
-      })
-      expect(
-        (await TrackManager.getAllTracks()).filter(
-          t => t.uid === 'track-restore-turbo'
-        )
-      ).toHaveLength(1)
-    }
-  )
-
-  test.serial(
-    'a planned lap on a deleted track still takes the capture',
-    async () => {
-      const driver = createUser('track-restore-latch', 'admin')
-      const socket = await login(driver)
-      const now = new Date('2033-01-18T12:00:00.000Z')
-      const session = await startedSession(socket, now)
-      const { map, track } = knownMap('track-restore-latch-turbo')
-      await planLap(
-        socket,
-        'restore-latch-lap',
-        driver.id,
-        session,
-        track.id,
-        new Date(1)
-      )
-      TrackSource.update(track.id, { deletedAt: now })
-
-      const game = capture(now, 1, 'turbo')
-      game.start(map)
-
-      expect(
-        (await TimeEntryManager.getAllTimeEntries()).find(
-          row => row.id === 'restore-latch-lap'
-        )
-      ).toMatchObject({ status: 'in_progress', webhookCapture: game.id })
-      expect(TrackSource.getActiveById(track.id)).toBeDefined()
-    }
-  )
-
-  test.serial(
-    'restores a deleted unlinked campaign track by name',
-    async () => {
-      const admin = await login(createUser('track-relink-admin', 'admin'))
-      const now = new Date('2033-01-19T12:00:00.000Z')
-      await startedSession(admin, now)
-      const deleted = TrackSource.create({
-        game: 'turbo',
-        level: 'black',
-        name: '164',
-        deletedAt: now,
-      })
-      const game = capture(now, 1, 'turbo')
-      game.start({
-        ...trackMap('track-relink-turbo'),
-        name: '164',
-        author: 'Nadeo',
-      })
-      game.throttle(1, 0, 1000)
-
-      expect(await findTrack('track-relink-turbo', () => true)).toMatchObject({
-        id: deleted.id,
-        deletedAt: null,
-      })
-      expect(
-        (await TrackManager.getAllTracks()).filter(
-          t => t.game === 'turbo' && t.name === '164'
-        )
-      ).toHaveLength(1)
-    }
-  )
-
-  test.serial('stores unknown medal times as empty', async () => {
-    const admin = await login(createUser('track-medal-admin', 'admin'))
-    const now = new Date('2033-01-09T12:00:00.000Z')
-    await startedSession(admin, now)
-    const game = capture(now, 1, 'turbo')
-    game.start({
-      ...trackMap('track-medal-turbo'),
-      medalTimesMs: { author: 0, gold: 0, silver: 14000, bronze: 16000 },
-    })
-    game.throttle(1, 0, 1000)
-
-    expect(await findTrack('track-medal-turbo', () => true)).toMatchObject({
-      authorMedalMs: null,
-      goldMedalMs: null,
-      silverMedalMs: 14000,
-    })
+  const records = await WebhookManager.onGetTrackSectors(socket, {
+    type: 'TrackSectorsRequest',
+    track,
   })
-})
+  api.assertResponse(records)
+  expect(records.sectors).toEqual([
+    { sector: 0, durationMs: 4000, user: rival },
+    { sector: 1, durationMs: 9500, user },
+  ])
+  expect(records.bestLap).toEqual({ durationMs: completeLap, user })
+  await api.editLap(socket, { id: 'planned-lap', status: 'planned' })
+  expect(planned(), 'manual reset').toMatchObject({
+    status: 'planned',
+    webhookCapture: null,
+    duration: null,
+    chugDurationMs: null,
+  })
+}, 15000)
 
-test('track CSV round trips preserve webhook UIDs and metadata', async () => {
-  const admin = await login(createUser('track-csv-admin', 'admin'))
-  assertResponse(
-    await AdminManager.onImportCsv(admin, {
-      table: 'tracks',
-      content:
-        'id,game,name,uid,level,author\ntrack-csv-map,turbo,CSV map,track-csv-uid,custom,Mapper',
-    })
-  )
-  const before = await TrackManager.getAllTracks()
-  const exported = await AdminManager.onExportCsv(admin, { table: 'tracks' })
-  assertResponse(exported)
-  assertResponse(
-    await AdminManager.onImportCsv(admin, {
-      table: 'tracks',
-      content: exported.csv,
-    })
-  )
-  const after = await TrackManager.getAllTracks()
-  expect(after).toHaveLength(before.length)
-  for (const track of before) {
-    const { updatedAt, ...expected } = track
-    expect(after.find(row => row.id === track.id)).toMatchObject(expected)
+async function duel(
+  send: (row: Event) => Promise<void>,
+  uid: string,
+  secondTime: number | null
+) {
+  const { start, finish, end } = next
+  assert(start.players.length === 2)
+  const { id, post } = capture(send)
+  await post({ ...start, map: { ...start.map, uid } })
+  if (secondTime === null) {
+    await post({ ...end, sequence: 1 })
+    return { id, last: null }
   }
-})
-
-for (const sourceGame of ['turbo', 'next'] satisfies Source['game'][]) {
-  for (const totalPlayers of [1, 2]) {
-    test(`${sourceGame} ${totalPlayers}-player entries derive missing-start progress and preserve edits`, async () => {
-      const admin = await login(
-        createUser(`progress-${sourceGame}-${totalPlayers}`, 'admin')
-      )
-      const now = new Date(
-        `2031-01-${(sourceGame === 'turbo' ? 14 : 16) + totalPlayers}T12:00:00.000Z`
-      )
-      const session = await startedSession(admin, now)
-      const game = capture(now, totalPlayers, sourceGame)
-      const read = async () => {
-        if (totalPlayers === 1) {
-          const row = (await TimeEntryManager.getAllTimeEntries()).find(
-            row => row.session === session
-          )
-          assert(row)
-          return {
-            id: row.id,
-            status: row.status,
-            durations: [row.duration],
-            chugs: [row.chugDurationMs],
-            track: row.track,
-          }
-        }
-        const row = (await MatchManager.getAllMatches()).find(
-          row => row.session === session
-        )
-        assert(row)
-        return {
-          id: row.id,
-          status: row.status,
-          durations: [row.user1DurationMs, row.user2DurationMs],
-          chugs: [row.user1ChugDurationMs, row.user2ChugDurationMs],
-          track: row.track,
-        }
-      }
-      const edit = async (duration: number, status: 'draft' | 'completed') => {
-        const { id } = await read()
-        if (totalPlayers === 1)
-          assertResponse(
-            await TimeEntryManager.onEditTimeEntry(admin, {
-              type: 'EditTimeEntryRequest',
-              id,
-              duration,
-              status,
-            })
-          )
-        else
-          assertResponse(
-            await MatchManager.onEditMatch(admin, {
-              type: 'EditMatchRequest',
-              id,
-              user1DurationMs: duration,
-              status,
-            })
-          )
-      }
-      capture(now, totalPlayers, sourceGame).end(0)
-      expect(
-        (await TimeEntryManager.getAllTimeEntries()).some(
-          row => row.session === session
-        )
-      ).toBe(false)
-      expect(
-        (await MatchManager.getAllMatches()).some(
-          row => row.session === session
-        )
-      ).toBe(false)
-      game.throttle(1, 0, 1234)
-      expect(await read()).toMatchObject({
-        status: 'in_progress',
-        durations: totalPlayers === 1 ? [1234] : [1234, null],
-        chugs: totalPlayers === 1 ? [1234] : [1234, null],
-      })
-      const beforeEnd = await read()
-      game.end(20)
-      expect(await read()).toEqual(beforeEnd)
-      game.finish(3, 0, 20000, 'checkpoint')
-      expect((await read()).durations[0]).toBe(20000)
-      game.finish(8, 0, 90544, 'lap')
-      expect((await read()).durations[0]).toBe(90544)
-      game.finish(5, 0, 40000, 'checkpoint')
-      game.finish(9, 0, 80000, 'respawn')
-      expect((await read()).durations[0]).toBe(90544)
-      game.finish(10, 0, 100000, 'respawn')
-      expect(await read()).toMatchObject({ status: 'in_progress' })
-      expect((await read()).durations[0]).toBe(100000)
-      if (totalPlayers === 2) {
-        game.finish(11, 1, 50000, 'lap')
-        expect((await read()).durations).toEqual([100000, 50000])
-      }
-      const map: Map = {
-        uid: `late-start-${sourceGame}-${totalPlayers}`,
-        name: 'Late start',
-        author: 'Mapper',
-        environment: 'Stadium',
-        type: 'Race',
-        isLaps: true,
-        totalLaps: 3,
-        checkpointsPerLap: 2,
-        medalTimesMs: {
-          author: 10000,
-          gold: 12000,
-          silver: 14000,
-          bronze: 16000,
-        },
-      }
-      game.finish(21, 0, 95000)
-      expect(await read()).toMatchObject({ status: 'draft' })
-      expect((await read()).durations[0]).toBe(95000)
-      const beforeStart = await read()
-      game.start(map)
-      const afterStart = await read()
-      assert(afterStart.track)
-      expect(afterStart).toEqual({ ...beforeStart, track: afterStart.track })
-      game.finish(22, 0, 200000, 'lap')
-      game.finish(23, 0, 94000)
-      expect((await read()).durations[0]).toBe(95000)
-      await edit(95500, 'draft')
-      game.finish(24, 0, 300000, 'respawn')
-      if (totalPlayers === 2) {
-        game.finish(25, 1, 120000)
-        expect((await read()).durations).toEqual([95500, 120000])
-      }
-      expect((await read()).durations[0]).toBe(95500)
-      await edit(95500, 'completed')
-      const completed = await read()
-      expect(completed.status).toBe('completed')
-      game.throttle(26, totalPlayers - 1, 2222)
-      game.finish(27, totalPlayers - 1, 400000)
-      expect(await read()).toEqual(completed)
-    })
-  }
+  await post({ ...finish, sequence: 1 })
+  const current = latest('all_matches').find(m => m.webhookCapture === id)
+  expect(current).toMatchObject({
+    status: 'in_progress',
+    user1DurationMs: finish.durationMs,
+    user2DurationMs: null,
+  })
+  const last = await post({
+    ...finish,
+    sequence: 2,
+    player: start.players[1],
+    durationMs: secondTime,
+  })
+  return { id, last, end: () => post({ ...end, sequence: 3 }) }
 }
 
-for (const [sourceGame, fixture] of [
-  ['turbo', turboEvents],
-  ['next', nextEvents],
-] satisfies [Source['game'], unknown[]][]) {
-  test(`${sourceGame} develop fixtures deduplicate and reconstruct sequence order`, async () => {
-    const admin = await login(
-      createUser(`develop-contract-${sourceGame}`, 'admin')
-    )
-    const now = new Date(
-      sourceGame === 'turbo' ? '2032-01-01T12:00:00Z' : '2032-01-02T12:00:00Z'
-    )
-    const session = await startedSession(admin, now)
-    const events = fixture.map(value => {
-      assert(isWebhookEvent(value))
-      return value
-    })
-    const start = events.find(event => event.type === 'start')
-    assert(start?.type === 'start')
-    const send = (event: Event) =>
-      WebhookManager.receive(event, JSON.stringify(event), pluginOwner, now)
-    const entries = async () => {
-      const laps = (await TimeEntryManager.getAllTimeEntries()).filter(
-        row => row.session === session
-      )
-      const matches = (await MatchManager.getAllMatches()).filter(
-        row => row.session === session
-      )
-      return { laps, matches }
-    }
-    send(start)
-    expect(await entries()).toEqual({ laps: [], matches: [] })
-    const end = events.find(event => event.type === 'end')
-    assert(end)
-    send(end)
-    expect(await entries()).toEqual({ laps: [], matches: [] })
-    const playerEvents = events.filter(
-      event => event.type !== 'start' && event.type !== 'end'
-    )
-    for (const event of [...playerEvents].reverse()) {
-      send(event)
-      expect(send(event)).toBe('Duplicate ignored')
-    }
+test('a pinned match resets after a skip and awards the faster second seat on retry', async () => {
+  const { socket, session, user, send, matches, laps } =
+    await startSessionToday()
+  const uid = 'pinned-map'
+  const [{ id: track }] = await api.createTracks(1, { uid, name: 'Pinned' })
+  const user2 = (await api.createUser('pinned-rival')).id
+  await api.postLap(socket, { session, user, track, status: 'planned' })
+  const { id } = await api.createMatch(socket, session, {
+    track,
+    user1: user,
+    user2,
+  })
+  await api.pinEntry(socket, session, { kind: 'match', id })
+  await duel(send, uid, null)
+  expect(matches()).toMatchObject([
+    { id, status: 'planned', webhookCapture: null },
+  ])
+  await api.deleteTrack(socket, track)
+  const retry = await duel(send, uid, 40000)
+  assert(retry.last)
+  await send(retry.last)
+  expect(findTrack(track)).toMatchObject({ uid, deletedAt: null })
+  expect(matches()).toMatchObject([
+    {
+      id,
+      status: 'completed',
+      webhookCapture: retry.id,
+      user1DurationMs: 41000,
+      user2DurationMs: 40000,
+      winner: user2,
+    },
+  ])
+  await api.pinEntry(socket, session, null)
+  const completed = matches()
+  await retry.end()
+  expect(matches()).toEqual(completed)
+  expect(laps()[0].status).toBe('planned')
+  await api.swapSeats(socket, id)
+  expect(matches()[0]).toMatchObject({
+    user1: user2,
+    user2: user,
+    winner: user,
+    user1DurationMs: 41000,
+    user2DurationMs: 40000,
+  })
+}, 15000)
+
+test('captured group results can change until they determine a decided final', async () => {
+  const players = await api.createUsers(['cup-a', 'cup-b', 'cup-c', 'cup-d'])
+  const { session, socket, send, matches } = await startSessionToday(players)
+  const uid = 'cup-map'
+  const draft = await api.draftCup(socket, session, { uid })
+  const state = () => api.getCup(socket, session)
+  const started = await api.startCup(socket, draft)
+  const [planned] = started.matches
+  const group = () => matches().find(m => m.id === planned.id)
+  const { id: webhookCapture } = await duel(send, uid, 40000)
+  expect(matches()).toHaveLength(started.matches.length)
+  expect(group()).toMatchObject({
+    status: 'completed',
+    winner: planned.user2,
+    webhookCapture,
+  })
+  await api.swapSeats(socket, planned.id)
+  expect(group()).toMatchObject({
+    user1: planned.user2,
+    user2: planned.user1,
+    winner: planned.user1,
+    user2DurationMs: 40000,
+    webhookCapture,
+  })
+  expect((await state()).progress.groupDecided).toBe(1)
+  const [last, third] = started.participants
+    .map(p => p.user)
+    .filter(id => id !== planned.user1 && id !== planned.user2)
+  const beats = new Map([
+    [planned.user1, planned.user2],
+    [planned.user2, third],
+    [third, planned.user1],
+  ])
+  for (const m of started.matches.slice(1).filter(m => m.stage === 'group')) {
+    const firstWins = m.user2 === last || beats.get(m.user1) === m.user2
+    await duel(send, uid, firstWins ? 42000 : 40000)
+  }
+  const laps = (await state()).tieBreakers
+  expect(laps.map(l => l.required)).toEqual([true, true, true])
+  const { start, finish } = turbo
+  for (const i of laps.keys()) {
+    const { id, post } = capture(send)
+    const { now } = getSessionQueue(session, [], [], await state())
+    assert(now?.kind === 'timeEntry')
+    const duration = now.entry.user === planned.user1 ? 14000 : 15000 + i
+    await post({ ...start, map: { ...start.map, uid } })
+    await post({ ...finish, sequence: 1, durationMs: duration })
     expect(
-      WebhookSource.getEvents(start.game.gameId).map(row => row.sequence)
-    ).toEqual(events.map(event => event.sequence))
-    const rows = await entries()
-    if (sourceGame === 'turbo') {
-      expect(rows.laps).toHaveLength(1)
-      expect(rows.laps[0]).toMatchObject({
-        duration: 28000,
-        chugDurationMs: 125,
-        status: 'draft',
-      })
-      expect(rows.matches).toHaveLength(0)
-    } else {
-      expect(rows.matches).toHaveLength(1)
-      expect(rows.matches[0]).toMatchObject({
-        user1DurationMs: 41000,
-        user2DurationMs: 12000,
-        user1ChugDurationMs: 150,
-        user2ChugDurationMs: null,
-        status: 'draft',
-      })
-      expect(rows.laps).toHaveLength(0)
-    }
-    const progress = playerEvents[0]
-    assert(progress)
-    assert.throws(
-      () => send({ ...progress, durationMs: progress.durationMs + 1 }),
-      { code: 'EVENT_CONFLICT' }
-    )
-    assert.throws(() => send({ ...progress, eventId: randomUUID() }), {
-      code: 'SEQUENCE_CONFLICT',
+      (await state()).tieBreakers.find(l => l.webhookCapture === id)
+    ).toMatchObject({
+      id: now.entry.id,
+      status: 'completed',
+      tieBreaker: true,
+      duration,
     })
-    expect(await entries()).toEqual(rows)
-    expect(WebhookSource.getEvents(start.game.gameId)).toHaveLength(
-      events.length
-    )
-
-    const partialId = randomUUID()
-    for (const event of [...playerEvents].reverse()) {
-      const partial = {
-        ...event,
-        eventId: randomUUID(),
-        game: { ...event.game, gameId: partialId },
-        sequence: event.sequence - 1,
-      }
-      send(partial)
-      expect(send(partial)).toBe('Duplicate ignored')
-    }
-    expect(WebhookSource.getEvents(partialId).map(row => row.sequence)).toEqual(
-      playerEvents.map(event => event.sequence - 1)
-    )
-    const partialRows = await entries()
-    if (sourceGame === 'turbo') {
-      expect(partialRows.laps).toHaveLength(2)
-      for (const row of partialRows.laps)
-        expect(row).toMatchObject({
-          duration: 28000,
-          chugDurationMs: 125,
-          status: 'draft',
-        })
-    } else {
-      expect(partialRows.matches).toHaveLength(2)
-      for (const row of partialRows.matches)
-        expect(row).toMatchObject({
-          user1DurationMs: 41000,
-          user2DurationMs: 12000,
-          user1ChugDurationMs: 150,
-          status: 'draft',
-        })
-    }
+  }
+  const tied = await duel(send, uid, 41000)
+  const final = () => matches().find(m => m.stage === 'final')
+  const match = final()
+  assert(match)
+  expect(match).toMatchObject({
+    status: 'draft',
+    webhookCapture: tied.id,
+    user1DurationMs: 41000,
+    user2DurationMs: 41000,
+    winner: null,
   })
-}
+  expect((await state()).completed).toBe(false)
+  const reset = (id: string) =>
+    api.editMatch(socket, { id, status: 'planned', winner: null })
+  await assert.rejects(reset(planned.id), {
+    message: loc.no.tournament.downstream + 'F01',
+  })
+  await reset(match.id)
+  expect(final()).toMatchObject({
+    status: 'planned',
+    webhookCapture: null,
+    user1DurationMs: null,
+    user2DurationMs: null,
+  })
+  await duel(send, uid, 42000)
+  const decided = final()
+  expect(decided).toMatchObject({ status: 'completed', winner: planned.user1 })
+  await api.swapSeats(socket, planned.id)
+  expect(group()).toMatchObject({ user1: planned.user1, winner: planned.user1 })
+  expect(final()).toEqual(decided)
+}, 30000)
