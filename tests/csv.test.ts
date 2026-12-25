@@ -73,4 +73,4 @@ test('CSV round trips preserve numeric track names and hide metadata without rou
     isLaps: true,
     metadata: null,
   })
-}, 15000)
+})

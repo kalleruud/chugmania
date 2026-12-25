@@ -192,4 +192,4 @@ test('preview routes escape text, omit deleted and cancelled laps, size PNGs and
   const png = new DataView(await image.arrayBuffer())
   expect(png.getUint32(0)).toBe(0x89504e47)
   expect([png.getUint32(16), png.getUint32(20)]).toEqual([1200, 630])
-}, 30000)
+})

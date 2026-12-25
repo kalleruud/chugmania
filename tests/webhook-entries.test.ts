@@ -126,13 +126,12 @@ test('out-of-order Turbo retries and late events preserve a manual lap correctio
   await assert.rejects(api.editLap(socket, { id, duration: 42000 }), {
     message: loc.no.error.messages.not_in_db(id),
   })
-}, 15000)
+})
 
-test('Next retries preserve capture and sector records, and a DNF counts toward Lance Stroll', async () => {
+test('Next retries preserve finish times, sectors and the private capture link', async () => {
   const endpoint = 'https://trackmania.io/api/map/'
   const download = serve({ [endpoint]: json({ mapId: 'next-id' }) })
-  const { matches, socket, user, session, send } =
-    await replayAndCheckExport(next)
+  const { matches, socket, user, send } = await replayAndCheckExport(next)
   expect(matches()).toMatchObject([
     {
       user1DurationMs: 41000,
@@ -143,12 +142,12 @@ test('Next retries preserve capture and sector records, and a DNF counts toward 
   ])
   expect(download).toHaveBeenCalledWith(endpoint + next.start.map.uid)
   const { id } = matches()[0]
-  const other = await api.createUser('webhook-dnf')
-  const seats = { user1: user, user2: other.id }
+  const other = await api.createUser('webhook-peer')
   const complete = (actor = socket) =>
     api.editMatch(actor, {
       id,
-      ...seats,
+      user1: user,
+      user2: other.id,
       status: 'completed',
       winner: null,
     })
@@ -175,11 +174,29 @@ test('Next retries preserve capture and sector records, and a DNF counts toward 
   broadcast.mockClear()
   await api.importRows('matches', [{ id, webhookCapture: second.id }])
   expect(matches()[0].webhookCapture).toBe(next.start.game.gameId)
-  await api.editMatch(socket, { id, user2DurationMs: null })
-  const win = { session, track, ...seats, winner: user, status: 'completed' }
+})
+
+test('a captured DNF counts toward Lance Stroll and excludes the unfinished result', async () => {
+  const { socket, user, send, matches, session } = await startSessionToday()
+  const other = await api.createUser('webhook-dnf')
+  const { post } = capture(send)
+  await post({ ...next.start, map: { ...next.start.map, uid: 'dnf-map' } })
+  await post({ ...next.finish, sequence: 1 })
+  const { id, track } = matches()[0]
+  const seats = { user1: user, user2: other.id, winner: user }
+  await api.editMatch(socket, { id, ...seats, status: 'completed' })
+  expect(matches()[0]).toMatchObject({
+    user1DurationMs: 41000,
+    user2DurationMs: null,
+  })
   await api.importRows(
     'matches',
-    Array.from({ length: 4 }, () => win)
+    Array.from({ length: 4 }, () => ({
+      ...seats,
+      session,
+      track,
+      status: 'completed',
+    }))
   )
   const { stats, earned } = latest('all_achievements')
   expect(stats[user]?.results).toBe(5)
@@ -187,7 +204,7 @@ test('Next retries preserve capture and sector records, and a DNF counts toward 
   expect(earned).toContainEqual({ user: other.id, type: 'lance_stroll' })
   expect(earned).not.toContainEqual({ user, type: 'lance_stroll' })
   expect(earned).not.toContainEqual({ user: other.id, type: 'noob' })
-}, 15000)
+})
 
 test('a failed Next lookup leaves the captured track without a map ID', async () => {
   const download = serve({})
@@ -273,7 +290,7 @@ test('mismatches and late starts preserve the planned lap while a returning trac
     level: 'black',
     deletedAt: null,
   })
-}, 15000)
+})
 
 test('planned laps handle skips, finishes and DNFs while sector records exclude incomplete best laps', async () => {
   const { session, socket, user, send, laps } = await startSessionToday()
@@ -398,7 +415,7 @@ test('planned laps handle skips, finishes and DNFs while sector records exclude 
     duration: null,
     chugDurationMs: null,
   })
-}, 15000)
+})
 
 async function duel(
   send: (row: Event) => Promise<void>,

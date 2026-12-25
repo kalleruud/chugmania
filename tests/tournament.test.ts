@@ -282,7 +282,7 @@ test('merged group seats survive saving a tournament result', async () => {
   expect(round('group').find(m => m.id === match.id)?.winner).toBe(source)
   expect(seats()).not.toContain(target)
   expect(seats().filter(id => id === source)).toHaveLength(3)
-}, 30000)
+})
 
 test('an invalid group import rolls back earlier edits in the same request', async () => {
   const { socket, session, state } = await api.cup('atomic', 4, {
@@ -298,4 +298,4 @@ test('an invalid group import rolls back earlier edits in the same request', asy
     /FOREIGN KEY/
   )
   expect((await api.getCup(socket, session)).groups).toEqual(groups)
-}, 30000)
+})

@@ -30,7 +30,7 @@ test('registration rejects elevated roles and duplicate emails, and login verifi
     }),
     { message: loc.no.error.messages.incorrect_login }
   )
-}, 15000)
+})
 
 test('profile edits require permission and admin merges preserve signups and results unless players raced each other', async () => {
   const admin = await api.adminSocket()
