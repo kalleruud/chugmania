@@ -53,44 +53,37 @@ test('draft visibility and permissions follow roles on fetch and broadcast', asy
       ).toEqual([view])
       check(view.config.previewVisibility).toBe(mode)
       const canConfigure = editors.has(user.id)
-      const hidden =
-        !canConfigure && full.status === 'draft' && mode !== 'visible'
-      check(view.schedule).toEqual(
-        hidden && full.schedule
-          ? { ...full.schedule, startsAt: {} }
-          : full.schedule
-      )
-      check(view.canConfigure).toBe(canConfigure)
       if (canConfigure || full.status === 'started') {
-        check(view.matches).toEqual(full.matches)
+        check(view).toEqual({ ...full, canConfigure })
         continue
       }
+      const { tracks, groups, matches } = visibility[mode]
       check(view).toMatchObject({
+        canConfigure: false,
         previewKey: null,
         configKey: null,
         workloadSummary: full.workloadSummary,
         standings: [],
         tieBreakers: [],
       })
-      assert(full.config.tieBreakerTrack)
-      if (mode === 'visible') {
-        check(view.matches).toEqual(full.matches)
-        check(view.config.stageTracks).toEqual(full.config.stageTracks)
-        check(view.config.tieBreakerTrack).toBe(full.config.tieBreakerTrack)
-      } else {
-        check(view.config.stageTracks).toEqual({})
-        check(view.config.tieBreakerTrack).toBeNull()
-        check(JSON.stringify(view)).not.toContain(full.config.tieBreakerTrack)
-      }
-      if (mode === 'stats_only') {
-        check(view.participants).toEqual([])
-        check(view.groups).toEqual([])
+      const { stageTracks, tieBreakerTrack } = full.config
+      assert(tieBreakerTrack)
+      check(view.config.stageTracks).toEqual(tracks ? stageTracks : {})
+      check(view.config.tieBreakerTrack).toBe(tracks ? tieBreakerTrack : null)
+      check(view.schedule).toEqual(
+        !tracks && full.schedule
+          ? { ...full.schedule, startsAt: {} }
+          : full.schedule
+      )
+      if (!tracks) check(JSON.stringify(view)).not.toContain(tieBreakerTrack)
+      check(view.groups).toEqual(groups ? full.groups : [])
+      check(view.participants).toEqual(groups ? full.participants : [])
+      if (!groups)
         for (const participant of users)
           check(JSON.stringify(view)).not.toContain(participant.id)
-      } else check(view.groups).toEqual(full.groups)
-      if (mode === 'stats_only' || mode === 'groups_only')
-        check(view.matches).toEqual([])
-      else if (mode === 'hide_tracks')
+      if (!matches) check(view.matches).toEqual([])
+      else if (tracks) check(view.matches).toEqual(full.matches)
+      else
         check(view.matches.map(m => [m.id, m.track])).toEqual(
           full.matches.map(m => [m.id, null])
         )
@@ -99,13 +92,13 @@ test('draft visibility and permissions follow roles on fetch and broadcast', asy
   let draft = await api.draftCup(socket, session)
   const stale = draft.configKey
   assert(stale)
-  const modes: PreviewVisibility[] = [
-    'visible',
-    'hide_tracks',
-    'groups_only',
-    'stats_only',
-  ]
-  for (const mode of modes) {
+  const visibility = {
+    visible: { tracks: true, groups: true, matches: true },
+    hide_tracks: { tracks: false, groups: true, matches: true },
+    groups_only: { tracks: false, groups: true, matches: false },
+    stats_only: { tracks: false, groups: false, matches: false },
+  }
+  for (const mode of Object.keys(visibility) as PreviewVisibility[]) {
     const { configKey, config } = draft
     assert(configKey)
     const actor = mode === 'hide_tracks' ? boss : socket

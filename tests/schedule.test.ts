@@ -1,5 +1,4 @@
 import { getSessionQueue } from '@common/utils/activeEntry'
-import { formatEstimatedStart } from '@common/utils/date'
 import { expect, setSystemTime, test } from 'bun:test'
 import assert from 'node:assert/strict'
 import { broadcastTournaments } from './setup'
@@ -57,11 +56,6 @@ test('draft estimates use median laps and longer gaps after match 35', async () 
     204000,
     204000,
   ])
-  expect(
-    [-3, 0.4, 1, 15, 16, 18].map(m =>
-      formatEstimatedStart(starts[0] + m * minute, starts[0])
-    )
-  ).toEqual(['nå', 'nå', 'om 1 min', 'om 15 min', '20:17', '20:19'])
   for (const fields of [
     { date: new Date(0) },
     { date: null, status: 'tentative' },

@@ -223,6 +223,7 @@ test('tie-breaks set queue and final seats and survive reopening', async () => {
   })
   expect(state().standings.map(s => s.user)).toEqual([c, a, b, d])
 
+  broadcast.mockClear()
   await TournamentManager.onDelete(socket, {
     session,
     deleteRelatedResults: false,

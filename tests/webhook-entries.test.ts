@@ -11,7 +11,7 @@ import { json, serve } from './downloads'
 import nextFixture from './fixtures/webhook-next.json'
 import turboFixture from './fixtures/webhook-turbo.json'
 import { setupHttp, webhook } from './http'
-import { latest } from './setup'
+import { broadcast, latest } from './setup'
 import * as api from './utils'
 
 const request = setupHttp()
@@ -172,6 +172,7 @@ test('Next retries preserve capture and sector records, and a DNF counts toward 
   })
   const second = capture(send, 'next')
   await second.post(next.start)
+  broadcast.mockClear()
   await api.importRows('matches', [{ id, webhookCapture: second.id }])
   expect(matches()[0].webhookCapture).toBe(start.game.gameId)
   await api.editMatch(socket, { id, user2DurationMs: null })

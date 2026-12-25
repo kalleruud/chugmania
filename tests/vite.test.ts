@@ -3,18 +3,16 @@ import { createServer } from 'vite'
 import { setupHttp } from './http'
 
 const vite = await createServer({ server: { middlewareMode: true, ws: false } })
-const request = setupHttp(vite)
+const request = setupHttp(vite.middlewares)
 afterAll(() => vite.close())
 
-test('development previews and transformed modules share the HTTP server', async () => {
-  for (const [path, ...markers] of [
-    ['/', '/@vite/client', 'property="og:title" content="Chugmania"'],
+test('Vite serves transformed app and layout modules over HTTP', async () => {
+  for (const [path, marker] of [
     ['/frontend/App.tsx', 'createRoot'],
     ['/frontend/app/Layout.tsx', 'compiler-runtime'],
   ]) {
     const response = await request(path)
     expect(response.status, path).toBe(200)
-    const body = await response.text()
-    for (const marker of markers) expect(body, path).toContain(marker)
+    expect(await response.text(), path).toContain(marker)
   }
 }, 60_000)

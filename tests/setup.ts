@@ -21,14 +21,12 @@ export const notifyRecycleBin = mock<(except?: TypedSocket) => Promise<void>>()
 export const apiTokenSockets = new Set<TypedSocket>()
 const pendingApiTokenEmits: Promise<void>[] = []
 export const flushApiTokens = () => Promise.all(pendingApiTokenEmits.splice(0))
-export const broadcastApiTokens = mock(
-  (owner?: string, revokedByAdmin?: string) => {
-    for (const socket of apiTokenSockets)
-      pendingApiTokenEmits.push(
-        ApiTokenManager.emit(socket, owner, revokedByAdmin)
-      )
-  }
-)
+function broadcastApiTokens(owner?: string, revokedByAdmin?: string) {
+  for (const socket of apiTokenSockets)
+    pendingApiTokenEmits.push(
+      ApiTokenManager.emit(socket, owner, revokedByAdmin)
+    )
+}
 export const broadcast =
   mock<(event: keyof ServerToClientEvents, payload: unknown) => void>()
 export function latest<E extends keyof ServerToClientEvents>(event: E) {
