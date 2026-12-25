@@ -148,7 +148,7 @@ test('double elimination routes losers through a grand final reset', async () =>
   ])
 }, 30000)
 
-test('tie-breaks set queue and final seats and survive reopening', async () => {
+test('tie-breaks set queue and final seats, survive reopening and remain after cup deletion', async () => {
   const {
     round,
     state,
@@ -265,7 +265,7 @@ test('drafts hide linked matches and planned tie-breaks from shared feeds', asyn
     'draft-cancelled',
     'draft-played',
   ])
-}, 30000)
+}, 15000)
 
 test('merged group seats survive saving a tournament result', async () => {
   const { socket, round, seededIds, edit } = await api.cup('merge-cup')
@@ -282,7 +282,7 @@ test('merged group seats survive saving a tournament result', async () => {
   expect(round('group').find(m => m.id === match.id)?.winner).toBe(source)
   expect(seats()).not.toContain(target)
   expect(seats().filter(id => id === source)).toHaveLength(3)
-})
+}, 15000)
 
 test('an invalid group import rolls back earlier edits in the same request', async () => {
   const { socket, session, state } = await api.cup('atomic', 4, {

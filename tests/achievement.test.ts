@@ -25,15 +25,17 @@ test('Chugger unlocks once at twenty results and transfers on merge', async () =
   expect(held(user)).toEqual(['noob'])
   broadcast.mockClear()
   await api.postLap(socket, { user, track, duration: 59000 })
-  expect(broadcast).toHaveBeenCalledWith('achievement_unlocked', [
-    expect.objectContaining({ user, type: 'chugger' }),
+  const unlocks = () =>
+    broadcast.mock.calls.filter(([key]) => key === 'achievement_unlocked')
+  expect(unlocks()).toEqual([
+    [
+      'achievement_unlocked',
+      [expect.objectContaining({ user, type: 'chugger' })],
+    ],
   ])
   expect(held(user)).toContain('chugger')
-  broadcast.mockClear()
   await api.postLap(socket, { user, track, duration: 58000 })
-  expect(broadcast.mock.calls.map(([event]) => event)).not.toContain(
-    'achievement_unlocked'
-  )
+  expect(unlocks()).toHaveLength(1)
   const kept = await api.createUser('ach-kept')
   await api.mergeUsers(await api.adminSocket(), kept.id, user)
   expect(held(kept.id)).toContain('chugger')
