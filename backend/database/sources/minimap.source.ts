@@ -1,6 +1,6 @@
 import type { RoutePoint, TrackMetadata } from '@common/models/minimap'
-import { and, asc, eq, isNull } from 'drizzle-orm'
-import db from '../database'
+import { and, asc, eq, getTableName, isNull, sql } from 'drizzle-orm'
+import db, { database } from '../database'
 import { trackMetadata, trackRoutePoints, tracks } from '../schema'
 import TransactionSource from './transaction.source'
 
@@ -14,7 +14,33 @@ type SaveMetadata = Omit<
   'id' | 'createdAt' | 'updatedAt' | 'deletedAt'
 >
 
+type ReadyMinimaps = ReadonlyMap<string, TrackMetadata>
+
+// Triggers catch every write, including cascades. They are temporary, so each
+// start recreates them after migrations, which may drop triggers on a rebuilt
+// table. A random version cannot repeat after a rollback.
+database.run(
+  'CREATE TEMP TABLE IF NOT EXISTS minimap_version AS SELECT random() AS version'
+)
+for (const table of [trackMetadata, trackRoutePoints].map(getTableName))
+  for (const change of ['INSERT', 'UPDATE', 'DELETE'])
+    database.run(
+      `CREATE TEMP TRIGGER IF NOT EXISTS ${table}_${change}
+      AFTER ${change} ON main.${table}
+      BEGIN UPDATE minimap_version SET version = random(); END`
+    )
+
 export default class MinimapSource {
+  private static cached?: { version: string; ready: ReadyMinimaps }
+
+  // data_version changes when another connection writes to the database.
+  private static getVersion(): string {
+    const [{ version }] = db.all<{ version: string }>(
+      sql`select version || ':' || data_version as version from minimap_version, pragma_data_version`
+    )
+    return version
+  }
+
   static getAttempts(): MinimapAttempt[] {
     const routed = new Set(
       db
@@ -34,7 +60,14 @@ export default class MinimapSource {
       .map(attempt => ({ ...attempt, hasRoute: routed.has(attempt.track) }))
   }
 
-  static getReady(): Map<string, TrackMetadata> {
+  static getReady(): ReadyMinimaps {
+    const version = MinimapSource.getVersion()
+    if (MinimapSource.cached?.version !== version)
+      MinimapSource.cached = { version, ready: MinimapSource.loadReady() }
+    return MinimapSource.cached.ready
+  }
+
+  private static loadReady(): ReadyMinimaps {
     const ready = db
       .select()
       .from(trackMetadata)
