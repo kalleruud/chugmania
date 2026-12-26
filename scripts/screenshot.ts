@@ -79,9 +79,7 @@ async function loginToken(login: string) {
     baseUrl,
     { transports: ['websocket'] }
   )
-  const response = await socket
-    .timeout(10_000)
-    .emitWithAck('login', { type: 'LoginRequest', ...user })
+  const response = await socket.timeout(10_000).emitWithAck('login', user)
   socket.disconnect()
   if (!response.success)
     fail(`Login as ${user.email} failed: ${response.message}`)

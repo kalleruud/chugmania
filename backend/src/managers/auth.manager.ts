@@ -1,10 +1,10 @@
+import { parseRequest } from '@backend/src/models/requests'
 import loc from '@common/locale/locales'
-import { isLoginRequest } from '@common/models/auth'
-import type { EventReq, EventRes, SocketData } from '@common/models/socket.io'
+import type { EventReq, EventRes } from '@common/models/socket.io'
 import { type User, type UserInfo } from '@common/models/user'
 import { tryCatchAsync } from '@common/utils/try-catch'
-import { isRecord } from '@common/utils/utils'
-import jwt, { type JwtPayload } from 'jsonwebtoken'
+import jwt from 'jsonwebtoken'
+import { z } from 'zod'
 import type { TypedSocket } from '../server'
 import UserManager from './user.manager'
 
@@ -15,17 +15,12 @@ const SECRET: jwt.Secret = (() => {
   throw new Error("Missing environment variable 'SECRET'")
 })()
 
-type TokenData = Omit<SocketData, 'token'> & JwtPayload
-type ApiTokenData = TokenData & { tokenId: string }
-
-function isTokenData(data: unknown): data is TokenData {
-  if (!isRecord(data)) return false
-  return typeof data.userId === 'string'
-}
-
-function isApiTokenData(data: unknown): data is ApiTokenData {
-  return isTokenData(data) && typeof data.tokenId === 'string'
-}
+const claims = z.object({ userId: z.string() })
+const sessionClaims = claims.extend({ tokenId: z.never().optional() })
+const apiClaims = claims.extend({
+  tokenId: z.string(),
+  exp: z.never().optional(),
+})
 
 function delay(time: number) {
   return new Promise(resolve => setTimeout(resolve, time))
@@ -40,25 +35,23 @@ export default class AuthManager {
     expiresIn: '30DAYS',
   }
 
-  static sign(userId: TokenData['userId']) {
+  static sign(userId: string) {
     return jwt.sign({ userId }, SECRET, AuthManager.JWT_OPTIONS)
   }
 
-  static signApiToken(
-    userId: ApiTokenData['userId'],
-    tokenId: ApiTokenData['tokenId']
-  ) {
+  static signApiToken(userId: string, tokenId: string) {
     return jwt.sign({ userId, tokenId }, SECRET, {
       algorithm: 'HS512',
       noTimestamp: true,
     })
   }
 
-  private static decode(token: string | undefined): TokenData {
+  private static decode<T>(token: string | undefined, schema: z.ZodType<T>): T {
     if (!token) throw new Error(loc.no.error.messages.missing_jwt)
     try {
       const data = jwt.verify(token, SECRET, { algorithms: ['HS512'] })
-      if (isTokenData(data)) return data
+      const result = schema.safeParse(data)
+      if (result.success) return result.data
     } catch (error) {
       console.error(
         new Date().toISOString(),
@@ -68,17 +61,12 @@ export default class AuthManager {
     throw new Error(loc.no.error.messages.invalid_jwt)
   }
 
-  static verifySession(token: string | undefined): TokenData {
-    const data = AuthManager.decode(token)
-    if ('tokenId' in data) throw new Error(loc.no.error.messages.invalid_jwt)
-    return data
+  static verifySession(token: string | undefined) {
+    return AuthManager.decode(token, sessionClaims)
   }
 
-  static verifyApiToken(token: string | undefined): ApiTokenData {
-    const data = AuthManager.decode(token)
-    if (!isApiTokenData(data) || data.exp !== undefined)
-      throw new Error(loc.no.error.messages.invalid_jwt)
-    return data
+  static verifyApiToken(token: string | undefined) {
+    return AuthManager.decode(token, apiClaims)
   }
 
   static async authorize(
@@ -129,12 +117,10 @@ export default class AuthManager {
 
   static async onLogin(
     socket: TypedSocket,
-    request: EventReq<'login'>
+    raw: EventReq<'login'>
   ): Promise<EventRes<'login'>> {
     try {
-      if (!isLoginRequest(request)) {
-        throw new Error(loc.no.error.messages.invalid_request('LoginRequest'))
-      }
+      const request = parseRequest('login', raw)
 
       const { email, password } = request
       const data = await UserManager.getUser(email)

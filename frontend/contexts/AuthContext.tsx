@@ -1,6 +1,9 @@
 import loc from '@common/locale/locales'
-import type { LoginRequest } from '@common/models/auth'
-import type { ErrorResponse, EventRes } from '@common/models/socket.io'
+import type {
+  ErrorResponse,
+  EventReq,
+  EventRes,
+} from '@common/models/socket.io'
 import { type LoginResponse, type UserInfo } from '@common/models/user'
 import {
   createContext,
@@ -20,7 +23,7 @@ type AuthContextType = {
   | {
       isLoggedIn: false
       loggedInUser: undefined
-      login: (request: Omit<LoginRequest, 'type'>) => Promise<EventRes<'login'>>
+      login: (request: EventReq<'login'>) => Promise<EventRes<'login'>>
       logout: undefined
     }
   | {
@@ -70,10 +73,7 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
 
   const login: Required<AuthContextType>['login'] = async r => {
     setIsLoadingAuth(true)
-    const response = await socket.emitWithAck('login', {
-      type: 'LoginRequest',
-      ...r,
-    })
+    const response = await socket.emitWithAck('login', r)
 
     if (response.success) {
       toast.info(loc.no.user.login.request.success)

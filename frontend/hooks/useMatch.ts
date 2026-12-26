@@ -18,7 +18,6 @@ export function useMatch(match: Match) {
     if (!canSetResult) return
     const isWinner = match.winner === userId
     const payload: EditMatchRequest = {
-      type: 'EditMatchRequest',
       id: match.id,
       winner: isWinner ? null : userId,
       status: isWinner ? 'planned' : 'completed',
@@ -36,7 +35,6 @@ export function useMatch(match: Match) {
     toast.promise(
       socket
         .emitWithAck('swap_match_seats', {
-          type: 'SwapMatchSeatsRequest',
           id: match.id,
         })
         .then(r => {

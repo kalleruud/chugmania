@@ -14,11 +14,7 @@ import {
 import type { MatchStage } from '@backend/database/schema'
 import loc from '@common/locale/locales'
 import type { EntryStatus } from '@common/models/entry'
-import type {
-  CreateMatchRequest,
-  EditMatchRequest,
-  Match,
-} from '@common/models/match'
+import type { CreateMatchRequest, Match } from '@common/models/match'
 import type { SessionWithSignups } from '@common/models/session'
 import type { Track } from '@common/models/track'
 import type { UserInfo } from '@common/models/user'
@@ -138,7 +134,7 @@ export default function MatchInput({
       user2DurationMs: digitsToMs(user2Digits),
       user1ChugDurationMs: digitsToMs(user1ChugDigits),
       user2ChugDurationMs: digitsToMs(user2ChugDigits),
-    } satisfies Omit<CreateMatchRequest | EditMatchRequest, 'type'> | undefined
+    } satisfies CreateMatchRequest
   }, [
     isCreating,
     user1,
@@ -160,15 +156,10 @@ export default function MatchInput({
     if (!request) return toast.error(loc.no.match.toast.validationError)
 
     toast.promise(
-      socket
-        .emitWithAck('create_match', {
-          type: 'CreateMatchRequest',
-          ...request,
-        })
-        .then(r => {
-          onSubmitResponse?.(r.success)
-          if (!r.success) throw new Error(r.message)
-        }),
+      socket.emitWithAck('create_match', request).then(r => {
+        onSubmitResponse?.(r.success)
+        if (!r.success) throw new Error(r.message)
+      }),
       loc.no.match.toast.create
     )
   }
@@ -181,7 +172,6 @@ export default function MatchInput({
     toast.promise(
       socket
         .emitWithAck('edit_match', {
-          type: 'EditMatchRequest',
           id,
           ...request,
         })
@@ -225,11 +215,9 @@ export default function MatchInput({
       return
     }
     toast.promise(
-      socket
-        .emitWithAck('swap_match_seats', { type: 'SwapMatchSeatsRequest', id })
-        .then(r => {
-          if (!r.success) throw new Error(r.message)
-        }),
+      socket.emitWithAck('swap_match_seats', { id }).then(r => {
+        if (!r.success) throw new Error(r.message)
+      }),
       loc.no.match.toast.swap
     )
   }

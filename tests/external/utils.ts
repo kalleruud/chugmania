@@ -9,7 +9,6 @@ export const EXTERNAL_TIMEOUT_MS = 30_000
 export async function importTrack(url: string) {
   const moderator = await loginAs(Bun.randomUUIDv7(), 'moderator')
   const response = await TrackImportManager.onImportTrack(moderator, {
-    type: 'ImportTrackRequest',
     url,
   })
   assertResponse(response)

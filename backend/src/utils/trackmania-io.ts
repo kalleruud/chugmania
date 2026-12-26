@@ -1,5 +1,5 @@
 import { tryCatchAsync } from '@common/utils/try-catch'
-import { isRecord } from '@common/utils/utils'
+import { z } from 'zod'
 
 export async function fetchNextMapId(uid: string): Promise<string | null> {
   const { data: response, error } = await tryCatchAsync(
@@ -10,5 +10,5 @@ export async function fetchNextMapId(uid: string): Promise<string | null> {
   if (error || !response.ok) return null
 
   const { data: map } = await tryCatchAsync<unknown>(response.json())
-  return isRecord(map) && typeof map.mapId === 'string' ? map.mapId : null
+  return z.object({ mapId: z.string() }).safeParse(map).data?.mapId ?? null
 }

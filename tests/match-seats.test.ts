@@ -2,7 +2,7 @@ import loc from '@common/locale/locales'
 import { expect, test } from 'bun:test'
 import assert from 'node:assert/strict'
 import MatchManager from '../backend/src/managers/match.manager'
-import { latest } from './setup'
+import { broadcast, latest } from './setup'
 import * as api from './utils'
 
 test('seat swaps preserve manual winners and require two seats', async () => {
@@ -11,11 +11,28 @@ test('seat swaps preserve manual winners and require two seats', async () => {
   const user1 = left.id
   const user2 = (await api.createUser('seat-right')).id
   const session = await api.createSession(mod)
+  broadcast.mockClear()
+  const blank = MatchManager.onCreateMatch(mod, {})
+  await assert.rejects(blank, {
+    message: loc.no.error.messages.invalid_request('create_match'),
+  })
+  await assert.rejects(api.postLap(mod, {}))
+  expect(broadcast).not.toHaveBeenCalled()
   const { id } = await api.createMatch(mod, session, {
     user1,
     user2,
     winner: user1,
     status: 'completed',
+  })
+  await assert.rejects(
+    api.editMatch(mod, { id, status: 'incorrect' as never }),
+    { message: loc.no.error.messages.invalid_request('edit_match') }
+  )
+  const edit = { id, comment: 'updated', webhookCapture: 'not_writable' }
+  await api.editMatch(mod, edit)
+  expect(latest('all_matches').find(row => row.id === id)).toMatchObject({
+    comment: 'updated',
+    webhookCapture: null,
   })
   await assert.rejects(api.swapSeats(await api.login(left), id), api.denied)
   await api.swapSeats(mod, id)
@@ -25,7 +42,6 @@ test('seat swaps preserve manual winners and require two seats', async () => {
     winner: user1,
   })
   await MatchManager.onDeleteMatch(mod, {
-    type: 'DeleteMatchRequest',
     id,
   }).then(api.assertResponse)
   await assert.rejects(api.swapSeats(mod, id), {

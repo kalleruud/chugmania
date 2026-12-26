@@ -29,7 +29,6 @@ const exchangeMap = {
 
 function importTrack(socket: TypedSocket, url: string) {
   return TrackImportManager.onImportTrack(socket, {
-    type: 'ImportTrackRequest',
     url,
   })
 }
@@ -81,7 +80,7 @@ test('moderators import, rename, delete and restore the same Exchange track', as
     message: loc.no.tracks.import.alreadyExists('CarCoaster'),
   })
   const rename = (nickname: string, actor = socket) =>
-    TrackManager.onEditTrack(actor, { type: 'EditTrackRequest', id, nickname })
+    TrackManager.onEditTrack(actor, { id, nickname })
   await assert.rejects(rename('No', viewer), api.denied)
   await assert.rejects(api.deleteTrack(viewer, id), api.denied)
   await assert.rejects(rename('a'.repeat(MAX_TRACK_NICKNAME_LENGTH + 1)), {

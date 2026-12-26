@@ -31,7 +31,6 @@ test('undated sessions must be tentative, preserve markdown and show how far awa
   const description = '# Cup\n\n- [ ] **Race** <b>raw</b>\n'
   const create = (status: 'confirmed' | 'tentative') =>
     SessionManager.onCreateSession(owner, {
-      type: 'CreateSessionRequest',
       id,
       name: 'Cup',
       status,
@@ -48,6 +47,16 @@ test('undated sessions must be tentative, preserve markdown and show how far awa
     })
   }
   check(description)
+  const message = loc.no.error.messages.invalid_request('edit_session')
+  const calls = broadcast.mock.calls.length
+  await assert.rejects(api.editSession(owner, { id, date: 'invalid' }), {
+    message,
+  })
+  await assert.rejects(
+    api.editSession(owner, { id, status: 'oops' as never }),
+    { message }
+  )
+  expect(broadcast.mock.calls.length).toBe(calls)
   const edited = '> Moved\n\n~~18~~ 19\n'
   await api.editSession(owner, { id, description: edited })
   check(edited)
@@ -58,7 +67,10 @@ test('undated sessions must be tentative, preserve markdown and show how far awa
     ['2030-06-18T18:00', 'neste tirsdag'],
     ['2030-05-08T18:00', 'for 1 måned og 4 dager siden'],
   ]) {
-    await api.editSession(owner, { id, date: new Date(date + '+02:00') })
+    await api.editSession(owner, {
+      id,
+      date: new Date(date + '+02:00').toISOString(),
+    })
     const session = latest('all_sessions').find(row => row.id === id)
     assert(session)
     expect(formatRelativeTime(getSessionDate(session))).toBe(distance)
@@ -77,7 +89,6 @@ test('RSVP permissions apply before a poll, then votes determine signups until r
     api.editSession(socket, { id, ...fields })
   const remove = (socket: TypedSocket, id: string) =>
     SessionManager.onDeleteSessionSignup(socket, {
-      type: 'DeleteSessionSignupRequest',
       id,
     })
   const open = { date: null, dateOptions: dates, dateVotingClosed: false }
@@ -87,6 +98,9 @@ test('RSVP permissions apply before a poll, then votes determine signups until r
 
     return session
   }
+  await assert.rejects(api.rsvp(owner, id, bob.id, 'oops' as never), {
+    message: loc.no.error.messages.invalid_request('rsvp_session'),
+  })
   await assert.rejects(api.rsvp(player, id, bob.id), api.denied)
   await assert.rejects(api.rsvp(player, id, alice.id), {
     message: loc.no.session.errorMessages.no_edit_historical,
@@ -103,7 +117,7 @@ test('RSVP permissions apply before a poll, then votes determine signups until r
   await api.vote(player, id, [dates[0]])
   await api.vote(await api.login(bob), id, [dates[1]])
   await assert.rejects(api.vote(player, id, [0]), {
-    message: loc.no.error.messages.invalid_request('VoteSessionDateRequest'),
+    message: loc.no.error.messages.invalid_request('vote_session_date'),
   })
   const poll = read()
   expect(poll.dateVotes.find(v => v.user.id === alice.id)?.dates).toEqual([
@@ -151,7 +165,6 @@ test('RSVP permissions apply before a poll, then votes determine signups until r
     bob.id,
   ])
   await SessionManager.onDeleteSession(owner, {
-    type: 'DeleteSessionRequest',
     id,
   }).then(api.assertResponse)
   expect(latest('all_sessions').map(row => row.id)).not.toContain(id)
@@ -186,9 +199,18 @@ test('a race night starts on time and highlights bests as laps are typed and cor
       session: id,
       user: user.id,
       track,
+      amount: 0.5,
       duration: typed(duration),
       chugDurationMs: typed(chug),
     })
+  const first = latest('all_time_entries').find(l => l.user === alice.id)
+  assert(first)
+  const sent = broadcast.mock.calls.length
+  await assert.rejects(
+    api.editLap(mod, { id: first.id, duration: '42000' as never }),
+    { message: loc.no.error.messages.invalid_request('edit_time_entry') }
+  )
+  expect(broadcast.mock.calls.length).toBe(sent)
   const highlights = () => {
     const laps = latest('all_time_entries')
     const bests = getBests(laps, latest('all_matches'))

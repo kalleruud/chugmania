@@ -1,4 +1,4 @@
-import { isMatchStage, type Match } from '@common/models/match'
+import { type Match } from '@common/models/match'
 import { type TimeEntry } from '@common/models/timeEntry'
 import {
   type Slot,
@@ -22,6 +22,7 @@ import type {
 } from 'drizzle-orm/sqlite-core'
 import { isDeepStrictEqual } from 'node:util'
 import db, { database } from '../database'
+import { matchStage } from '../matchStage'
 import {
   matches,
   sessions,
@@ -405,7 +406,7 @@ export default class TournamentSource {
         .where(eq(tournamentStages.tournament, id))
         .run()
       for (const [stage, tracks] of Object.entries(stageTracks)) {
-        if (!tracks || !isMatchStage(stage)) continue
+        if (!tracks || !matchStage.validate(stage)) continue
         this.upsert(
           tournamentStages,
           {

@@ -1,33 +1,18 @@
 import type { EntryStatus } from '@common/models/entry'
-import { isRecord } from '../utils/utils'
-import { isMatchStage, type Match, type MatchStage } from './match'
+import { type Match } from './match'
+import type { EventReq } from './socket.io'
 import type { TimeEntry } from './timeEntry'
 
-export type EliminationType = 'single' | 'double'
+export const previewVisibilities = [
+  'visible',
+  'hide_tracks',
+  'groups_only',
+  'stats_only',
+] as const
+export type TournamentConfig = EventReq<'update_tournament'>['config']
+export type EliminationType = TournamentConfig['eliminationType']
 export type TournamentStatus = 'draft' | 'started'
-export type PreviewVisibility =
-  'visible' | 'hide_tracks' | 'groups_only' | 'stats_only'
-
-export function isPreviewVisibility(
-  value: unknown
-): value is PreviewVisibility {
-  return (
-    value === 'visible' ||
-    value === 'hide_tracks' ||
-    value === 'groups_only' ||
-    value === 'stats_only'
-  )
-}
-export type TournamentConfig = {
-  session: string
-  owner: string | null
-  previewVisibility: PreviewVisibility
-  groupsCount: number
-  advancementCount: number
-  eliminationType: EliminationType
-  stageTracks: Partial<Record<MatchStage, string[]>>
-  tieBreakerTrack: string | null
-}
+export type PreviewVisibility = (typeof previewVisibilities)[number]
 
 export type Participant = {
   user: string
@@ -123,15 +108,6 @@ export type TournamentDetails = {
   schedule: TournamentSchedule | null
 }
 
-export type TournamentRequest = { session: string }
-
-export type UpdateTournamentRequest = {
-  config: TournamentConfig
-  configKey: string
-}
-
-export type StartTournamentRequest = TournamentRequest & { previewKey: string }
-
 export type TournamentConflictResponse = {
   success: false
   message: string
@@ -140,89 +116,4 @@ export type TournamentConflictResponse = {
 
 export const MAX_TOURNAMENT_GROUP_NAME_LENGTH = 100
 
-export type RenameTournamentGroupRequest = TournamentRequest & {
-  groupId: string
-  name: string
-}
-
-export function isRenameTournamentGroupRequest(
-  value: unknown
-): value is RenameTournamentGroupRequest {
-  return (
-    isTournamentRequest(value) &&
-    'groupId' in value &&
-    typeof value.groupId === 'string' &&
-    'name' in value &&
-    typeof value.name === 'string' &&
-    value.name.trim().length > 0 &&
-    value.name.trim().length <= MAX_TOURNAMENT_GROUP_NAME_LENGTH
-  )
-}
-
-export type DeleteTournamentRequest = TournamentRequest & {
-  deleteRelatedResults: boolean
-}
-
 export type MatchResult = { status: EntryStatus; winner: string | null }
-
-export function isTournamentRequest(
-  value: unknown
-): value is TournamentRequest {
-  return isRecord(value) && typeof value.session === 'string'
-}
-
-export function isTournamentConfig(value: unknown): value is TournamentConfig {
-  return (
-    isRecord(value) &&
-    typeof value.session === 'string' &&
-    (value.owner === null || typeof value.owner === 'string') &&
-    isPreviewVisibility(value.previewVisibility) &&
-    typeof value.groupsCount === 'number' &&
-    Number.isSafeInteger(value.groupsCount) &&
-    value.groupsCount > 0 &&
-    typeof value.advancementCount === 'number' &&
-    Number.isSafeInteger(value.advancementCount) &&
-    value.advancementCount > 0 &&
-    (value.eliminationType === 'single' ||
-      value.eliminationType === 'double') &&
-    (value.tieBreakerTrack === null ||
-      typeof value.tieBreakerTrack === 'string') &&
-    isRecord(value.stageTracks) &&
-    Object.entries(value.stageTracks).every(
-      ([stage, tracks]) =>
-        isMatchStage(stage) &&
-        Array.isArray(tracks) &&
-        tracks.every((track: unknown) => typeof track === 'string')
-    )
-  )
-}
-
-export function isDeleteTournamentRequest(
-  value: unknown
-): value is DeleteTournamentRequest {
-  return (
-    isTournamentRequest(value) &&
-    'deleteRelatedResults' in value &&
-    typeof value.deleteRelatedResults === 'boolean'
-  )
-}
-
-export function isUpdateTournamentRequest(
-  value: unknown
-): value is UpdateTournamentRequest {
-  return (
-    isRecord(value) &&
-    isTournamentConfig(value.config) &&
-    typeof value.configKey === 'string'
-  )
-}
-
-export function isStartTournamentRequest(
-  value: unknown
-): value is StartTournamentRequest {
-  return (
-    isTournamentRequest(value) &&
-    'previewKey' in value &&
-    typeof value.previewKey === 'string'
-  )
-}

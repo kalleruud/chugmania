@@ -1,3 +1,4 @@
+import loc from '@common/locale/locales'
 import type { CsvTable } from '@common/models/importCsv'
 import { expect, test } from 'bun:test'
 import assert from 'node:assert/strict'
@@ -16,6 +17,13 @@ test('CSV is admin-only and excludes private tables and password hashes', async 
       ...users,
       content: 'id,firstName\na,b',
     }),
+    api.denied
+  )
+  await assert.rejects(AdminManager.onImportCsv(admin, users as never), {
+    message: loc.no.error.messages.invalid_request('import_csv'),
+  })
+  await assert.rejects(
+    AdminManager.onExportCsv(player, { table: 'apiTokens' as never }),
     api.denied
   )
   for (const name of ['apiTokens', 'webhookCaptures', 'webhookEvents']) {

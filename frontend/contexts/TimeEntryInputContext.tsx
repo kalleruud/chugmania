@@ -141,7 +141,6 @@ export default function TimeEntryInputProvider({
       toast.promise(
         socket
           .emitWithAck('delete_match', {
-            type: 'DeleteMatchRequest',
             id: editingMatch.id,
           })
           .then(r => {
@@ -160,7 +159,6 @@ export default function TimeEntryInputProvider({
     toast.promise(
       socket
         .emitWithAck('edit_time_entry', {
-          type: 'EditTimeEntryRequest',
           id: editingTimeEntry.id,
           deletedAt: new Date(),
         })

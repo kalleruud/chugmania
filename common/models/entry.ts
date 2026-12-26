@@ -1,4 +1,4 @@
-const entryStatuses = [
+export const entryStatuses = [
   'planned',
   'in_progress',
   'draft',
@@ -7,7 +7,3 @@ const entryStatuses = [
 ] as const
 
 export type EntryStatus = (typeof entryStatuses)[number]
-
-export function isEntryStatus(value: unknown): value is EntryStatus {
-  return entryStatuses.some(status => status === value)
-}

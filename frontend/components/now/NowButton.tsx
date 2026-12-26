@@ -55,7 +55,6 @@ export default function NowButton({
 
   const send = async (target: EntryRef | null) => {
     const response = await socket.emitWithAck('set_active_entry', {
-      type: 'SetActiveEntryRequest',
       session,
       entry: target,
     })
