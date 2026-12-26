@@ -22,9 +22,6 @@ const TRACKS_PER_LEVEL = 40
 export default class TrackManager {
   static readonly table = TrackSource.table
 
-  static import = TrackSource.import
-  static getTrackIdsWithLapTimes = TrackSource.getTrackIdsWithLapTimes
-
   static async getAllTracks(): Promise<Track[]> {
     const data = await TrackSource.getAll()
 

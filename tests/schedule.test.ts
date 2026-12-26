@@ -1,4 +1,5 @@
 import { getSessionQueue } from '@common/utils/activeEntry'
+import { formatApproximateTime, formatEstimatedStart } from '@common/utils/date'
 import { expect, setSystemTime, test } from 'bun:test'
 import assert from 'node:assert/strict'
 import { broadcastTournaments } from './setup'
@@ -48,6 +49,10 @@ test('draft estimates use median laps and longer gaps after match 35', async () 
   expect(lateAfter).toBe(starts[0])
   expect(endsAt).toBe(starts[66] + 170000)
   expect(pace).toBeNull()
+  expect(
+    [0, 1, 66].map(i => formatEstimatedStart(starts[i], Date.now()))
+  ).toEqual(['om 1 min', 'om 4 min', '23:52'])
+  expect(formatApproximateTime(endsAt)).toBe('~23:55')
   const gapBefore = (n: number) => starts[n - 1] - starts[n - 2] - race
   expect([2, 35, 45, 55, 67].map(gapBefore)).toEqual([
     usual,

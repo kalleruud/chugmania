@@ -1,5 +1,6 @@
 import { trackLinks } from '@common/models/track'
 import { beforeAll, expect, test } from 'bun:test'
+import { lzo1xCompress } from 'lzo1x'
 import assert from 'node:assert/strict'
 import { deflateSync } from 'node:zlib'
 import AdminManager from '../backend/src/managers/admin.manager'
@@ -30,21 +31,35 @@ function packedPosition({ x, y, z }: GhostPoint): Buffer {
   return sample
 }
 
-function nextRecording(path: GhostPoint[]) {
+function nextRecording(path: GhostPoint[], version: 10 | 11) {
   const vehicle = u32(0, 0, 1, 0x0a018000, 0, 0, 0, 0, 0, 0)
-  const deltas = path.map(({ x, y, z }, i) => {
+  const states = path.map(({ x, y, z }) => {
     const state = Buffer.alloc(59)
     state.writeFloatLE(x, 47)
     state.writeFloatLE(y, 51)
     state.writeFloatLE(z, 55)
-    return Buffer.concat([Buffer.of(1), u32(i * 100, state.length), state])
+    return state
   })
+  const header = Buffer.concat([vehicle, Buffer.of(1), u32(0, 0, 0, 0, 0)])
+  if (version === 10)
+    return Buffer.concat([
+      header,
+      ...states.flatMap((state, i) => [
+        Buffer.of(1),
+        u32(i * 100, state.length),
+        state,
+      ]),
+      Buffer.of(0, 0, 0),
+    ])
+  const columns = Array.from({ length: 59 }, (_, column) =>
+    Buffer.from(
+      states.map((state, i) => state[column] - (i ? states[i - 1][column] : 0))
+    )
+  )
   return Buffer.concat([
-    vehicle,
-    Buffer.of(1),
-    u32(0, 0, 0, 0, 0),
-    ...deltas,
-    Buffer.of(0, 0, 0),
+    header,
+    u32(path.length, 59, ...path.map((_, i) => (i ? 100 : 0))),
+    ...columns,
   ])
 }
 
@@ -61,14 +76,17 @@ function ghostFile(
   uid: string,
   path: GhostPoint[],
   checkpoints: number[],
-  game: 'turbo' | 'next' = 'turbo'
+  version: 1 | 10 | 11 = 1
 ) {
-  const recording = game === 'next' ? nextRecording(path) : turboRecording(path)
-  const chunk = game === 'next' ? [0x0911f000, 0x0911f000, 10] : [0x0303f006, 1]
+  const recording =
+    version === 1 ? turboRecording(path) : nextRecording(path, version)
+  const chunk = version === 1 ? [0x0303f006] : [0x0911f000, 0x0911f000]
   const compressed = deflateSync(recording)
   const body = Buffer.concat([
+    // Leading zeros make the LZO stream open with a short literal run.
+    Buffer.alloc(version === 1 ? 0 : 16),
     Buffer.from(uid),
-    u32(...chunk, recording.length, compressed.length),
+    u32(...chunk, version, recording.length, compressed.length),
     compressed,
     skippableChunk(0x03092005, u32(checkpoints.at(-1) ?? 0)),
     skippableChunk(0x03092008, u32(0)),
@@ -77,14 +95,7 @@ function ghostFile(
       u32(checkpoints.length, ...checkpoints.flatMap(time => [time, 0]))
     ),
   ])
-  const literals = body.subarray(0, -3)
-  const extra = literals.length - 19
-  const lzo = Buffer.concat([
-    Buffer.alloc(1 + Math.floor(extra / 255)),
-    Buffer.from([1 + (extra % 255)]),
-    literals,
-    Buffer.from([64, 0, 17, 0, 0]),
-  ])
+  const lzo = lzo1xCompress(body)
   return Buffer.concat([
     Buffer.from('GBX'),
     Buffer.from([6, 0]),
@@ -179,13 +190,17 @@ test('cuts short respawns and rejects discontinuous recordings', async () => {
       y: 20,
       z: 1000,
     }))
-  for (const offset of [105, 135, 600]) {
+  for (const [offset, version] of [
+    [105, 1],
+    [135, 10],
+    [600, 11],
+  ] satisfies [number, 1 | 10 | 11][]) {
     const id = `${uid}${offset}`
     const path = [
       ...along(0, 151),
       ...along(offset, Math.max(100, 251 - offset)),
     ]
-    const data = ghostFile(id, path, [10000, 100 * (path.length - 1)])
+    const data = ghostFile(id, path, [10000, 100 * (path.length - 1)], version)
     const { minimap, track: result } = await loadGhost(
       id,
       () => new Response(data)
@@ -207,7 +222,7 @@ test('purging a campaign track leaves the Next minimap from Exchange intact', as
   const uid = 'chugmaniaReplayTrack000000'
   const path = figureEight(1)
   const times = [10000, 20000]
-  const damaged = ghostFile(uid + 'next', path, times, 'next')
+  const damaged = ghostFile(uid + 'next', path, times, 11)
   damaged[damaged.length - 1] = 255
   serve({
     'https://api.turboladder.futurecat.pt/': json({
@@ -222,7 +237,7 @@ test('purging a campaign track leaves the Next minimap from Exchange intact', as
       Results: [{ HasFile: true, ReplayId: 42 }],
     }),
     [ghost]: () => new Response(ghostFile(uid, path, times)),
-    [replay]: () => new Response(ghostFile(uid + 'next', path, times, 'next')),
+    [replay]: () => new Response(ghostFile(uid + 'next', path, times, 11)),
   })
   const [campaign] = await api.createTracks(1, {
     game: 'turbo',

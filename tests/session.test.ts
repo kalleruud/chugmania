@@ -1,17 +1,31 @@
 import loc from '@common/locale/locales'
 import type { CreateSession } from '@common/models/session'
+import { getDrivingDuration } from '@common/models/timeEntry'
+import { getBests, getChugBest, getLapBest } from '@common/utils/bests'
+import {
+  formatRelativeTime,
+  getSessionDate,
+  isOngoing,
+  isUpcoming,
+} from '@common/utils/date'
+import {
+  durationToInputList,
+  formatTime,
+  inputListToMs,
+} from '@common/utils/time'
 import { expect, setSystemTime, test } from 'bun:test'
 import assert from 'node:assert/strict'
 import SessionManager from '../backend/src/managers/session.manager'
 import { type TypedSocket } from '../backend/src/server'
-import { latest } from './setup'
+import { broadcast, latest } from './setup'
 import * as api from './utils'
 
 const pollErrors = loc.no.session.datePoll
 const invalidPoll = { message: pollErrors.invalidPoll }
 const pendingPoll = { message: pollErrors.pendingError }
 
-test('undated sessions must be tentative and preserve markdown on create and edit', async () => {
+test('undated sessions must be tentative, preserve markdown and show how far away a new date is', async () => {
+  setSystemTime(new Date('2030-06-12T12:00+02:00'))
   const owner = await api.adminSocket()
   const id = Bun.randomUUIDv7()
   const description = '# Cup\n\n- [ ] **Race** <b>raw</b>\n'
@@ -37,6 +51,18 @@ test('undated sessions must be tentative and preserve markdown on create and edi
   const edited = '> Moved\n\n~~18~~ 19\n'
   await api.editSession(owner, { id, description: edited })
   check(edited)
+  for (const [date, distance] of [
+    ['2030-06-12T12:45', 'om 45 minutter'],
+    ['2030-06-13T00:30', 'i morgen'],
+    ['2030-06-14T18:00', 'på fredag'],
+    ['2030-06-18T18:00', 'neste tirsdag'],
+    ['2030-05-08T18:00', 'for 1 måned og 4 dager siden'],
+  ]) {
+    await api.editSession(owner, { id, date: new Date(date + '+02:00') })
+    const session = latest('all_sessions').find(row => row.id === id)
+    assert(session)
+    expect(formatRelativeTime(getSessionDate(session))).toBe(distance)
+  }
 })
 
 test('RSVP permissions apply before a poll, then votes determine signups until removed', async () => {
@@ -114,5 +140,72 @@ test('RSVP permissions apply before a poll, then votes determine signups until r
   await api.rsvp(player, id, alice.id)
   expect(read().signups.filter(s => s.user.id === alice.id)).toMatchObject([
     { id: active, response: 'yes' },
+  ])
+})
+
+test('a race night starts on time and highlights bests as laps are typed and corrected', async () => {
+  const mod = await api.loginAs('night-mod', 'moderator')
+  const alice = await api.createUser('night-alice')
+  const bob = await api.createUser('night-bob')
+  const [{ id: track }] = await api.createTracks()
+  const start = Date.now()
+  setSystemTime(start - 100)
+  const id = await api.createSession(mod, [alice, bob], new Date(start))
+  const session = () => {
+    const row = latest('all_sessions').find(row => row.id === id)
+    assert(row)
+    return row
+  }
+  expect(isUpcoming(session())).toBe(true)
+  setSystemTime(start)
+  broadcast.mockClear()
+  while (!broadcast.mock.calls.length) await Bun.sleep(10)
+  expect(isOngoing(session())).toBe(true)
+
+  const typed = (digits: string) => inputListToMs(digits.split(''))
+  for (const [user, duration, chug] of [
+    [alice, '0042123', '0005500'],
+    [alice, '0045000', '0006000'],
+    [bob, '0043000', '0004500'],
+  ] satisfies [typeof alice, string, string][])
+    await api.postLap(mod, {
+      session: id,
+      user: user.id,
+      track,
+      duration: typed(duration),
+      chugDurationMs: typed(chug),
+    })
+  const highlights = () => {
+    const laps = latest('all_time_entries')
+    const bests = getBests(laps, latest('all_matches'))
+    return laps.map(lap => [
+      formatTime(getDrivingDuration(lap) ?? 0, true),
+      getLapBest(bests, lap.user, lap.track, lap.duration, lap.status),
+      getChugBest(bests, lap.user, lap.chugDurationMs, lap.status),
+    ])
+  }
+  await api.createMatch(mod, id, {
+    track,
+    user1: alice.id,
+    user2: bob.id,
+    user1DurationMs: 50000,
+    user2DurationMs: 42500,
+    user1ChugDurationMs: 5500,
+    winner: bob.id,
+    status: 'completed',
+  })
+  expect(highlights()).toEqual([
+    ['36.623', 'global', 'personal'],
+    ['38.500', undefined, 'global'],
+    ['39.000', undefined, undefined],
+  ])
+  const [lap] = latest('all_time_entries')
+  const digits = durationToInputList(lap.duration)
+  digits[3] = '4'
+  await api.editLap(mod, { id: lap.id, duration: inputListToMs(digits) })
+  expect(highlights()).toEqual([
+    ['38.500', undefined, 'global'],
+    ['38.623', 'personal', 'personal'],
+    ['39.000', undefined, undefined],
   ])
 })

@@ -3,12 +3,17 @@ import type { UserInfo } from '@common/models/user'
 import { expect, test } from 'bun:test'
 import assert from 'node:assert/strict'
 import AuthManager from '../backend/src/managers/auth.manager'
+import UserManager, { DEV_ADMIN } from '../backend/src/managers/user.manager'
 import { latest } from './setup'
 import * as api from './utils'
 
 test('registration rejects elevated roles and duplicate emails', async () => {
   const player = await api.loginAs('registration-player')
-  const mod = await api.loginAs('registration-mod', 'moderator')
+  await UserManager.ensureDevAdmin()
+  const dev = await api.login(DEV_ADMIN, DEV_ADMIN.password)
+  const mod = await api.login(
+    await api.register(dev, 'registration-mod', 'moderator')
+  )
   const socket = api.createTestSocket('anonymous')
   for (const role of ['admin', 'moderator'] satisfies UserInfo['role'][])
     for (const actor of [socket, player, mod])

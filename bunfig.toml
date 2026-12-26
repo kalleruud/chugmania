@@ -1,3 +1,4 @@
 [test]
-coveragePathIgnorePatterns = ["tests/**"]
+coveragePathIgnorePatterns = ["tests/**", "common/locale/**"]
+coverageThreshold = 0.9
 pathIgnorePatterns = ["tests/external/**"]
