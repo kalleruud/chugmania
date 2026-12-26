@@ -10,6 +10,7 @@ import {
   type Match,
 } from '@common/models/match'
 import type { EventReq, EventRes } from '@common/models/socket.io'
+import type { TournamentDetails } from '@common/models/tournament'
 import MatchSource from '../../database/sources/match.source'
 import TournamentSource from '../../database/sources/tournament.source'
 import { broadcast, type TypedSocket } from '../server'
@@ -17,7 +18,7 @@ import AchievementManager from './achievement.manager'
 import AuthManager from './auth.manager'
 import ChugTimeManager from './chugtime.manager'
 import RatingManager from './rating.manager'
-import TimeEntryManager from './timeEntry.manager'
+import ResultManager from './result.manager'
 import { seatWinner } from './tournament/tournament'
 import TournamentManager from './tournament/tournament.manager'
 import WebhookManager from './webhook.manager'
@@ -79,9 +80,16 @@ export default class MatchManager {
     return request
   }
 
-  public static async getAllMatches(): Promise<Match[]> {
+  public static loadMatches(tournaments: TournamentDetails[]): Match[] {
     return TournamentManager.enrich(
-      TournamentSource.visibleMatches(await MatchSource.getAll())
+      TournamentSource.visibleMatches(MatchSource.getAll()),
+      tournaments
+    )
+  }
+
+  public static async getAllMatches(): Promise<Match[]> {
+    return Promise.resolve(
+      MatchManager.loadMatches(TournamentManager.getAllTournaments())
     )
   }
 
@@ -122,11 +130,12 @@ export default class MatchManager {
     console.debug(new Date().toISOString(), socket.id, 'Created match')
 
     RatingManager.recalculate()
-    broadcast('all_matches', await MatchManager.getAllMatches())
+    const results = ResultManager.load()
+    broadcast('all_matches', results.matches)
     broadcast('all_rankings', RatingManager.onGetRatings())
-    await AchievementManager.publish()
-    await ChugTimeManager.publish()
-    TournamentManager.publish(socket.id)
+    AchievementManager.publish(results)
+    ChugTimeManager.publish(results)
+    TournamentManager.publish(socket.id, results.tournaments)
 
     return { success: true }
   }
@@ -149,12 +158,13 @@ export default class MatchManager {
 
     if (TournamentManager.editMatch(request)) {
       RatingManager.recalculate()
+      const results = ResultManager.load()
       broadcast('all_rankings', RatingManager.onGetRatings())
-      await AchievementManager.publish()
-      await ChugTimeManager.publish()
-      broadcast('all_matches', await MatchManager.getAllMatches())
-      broadcast('all_time_entries', await TimeEntryManager.getAllTimeEntries())
-      TournamentManager.publish(socket.id)
+      AchievementManager.publish(results)
+      ChugTimeManager.publish(results)
+      broadcast('all_matches', results.matches)
+      broadcast('all_time_entries', results.timeEntries)
+      TournamentManager.publish(socket.id, results.tournaments)
       return { success: true }
     }
     request = MatchManager.inferWebhookResult(request, preImageMatch)
@@ -185,11 +195,12 @@ export default class MatchManager {
     console.debug(new Date().toISOString(), socket.id, 'Updated match', id)
 
     RatingManager.recalculate()
-    broadcast('all_matches', await MatchManager.getAllMatches())
+    const results = ResultManager.load()
+    broadcast('all_matches', results.matches)
     broadcast('all_rankings', RatingManager.onGetRatings())
-    await AchievementManager.publish()
-    await ChugTimeManager.publish()
-    TournamentManager.publish(socket.id)
+    AchievementManager.publish(results)
+    ChugTimeManager.publish(results)
+    TournamentManager.publish(socket.id, results.tournaments)
 
     return { success: true }
   }
@@ -230,12 +241,13 @@ export default class MatchManager {
     )
 
     RatingManager.recalculate()
-    broadcast('all_matches', await MatchManager.getAllMatches())
-    broadcast('all_time_entries', await TimeEntryManager.getAllTimeEntries())
+    const results = ResultManager.load()
+    broadcast('all_matches', results.matches)
+    broadcast('all_time_entries', results.timeEntries)
     broadcast('all_rankings', RatingManager.onGetRatings())
-    await AchievementManager.publish()
-    await ChugTimeManager.publish()
-    TournamentManager.publish(socket.id)
+    AchievementManager.publish(results)
+    ChugTimeManager.publish(results)
+    TournamentManager.publish(socket.id, results.tournaments)
 
     return { success: true }
   }

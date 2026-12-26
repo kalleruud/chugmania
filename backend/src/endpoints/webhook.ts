@@ -88,6 +88,7 @@ function respondToWebhookError(error: unknown, res: Response): void {
     res.status(error.status).json({ code: error.code, message: error.message })
     return
   }
+  console.error(new Date().toISOString(), error)
   res.status(500).json({
     code: 'RECEIVER_ERROR',
     message: 'Could not persist webhook event',

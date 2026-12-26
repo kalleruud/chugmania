@@ -22,10 +22,9 @@ import { broadcast, type TypedSocket } from '../server'
 import AchievementManager from './achievement.manager'
 import AuthManager from './auth.manager'
 import ChugTimeManager from './chugtime.manager'
-import MatchManager from './match.manager'
 import RatingManager from './rating.manager'
+import ResultManager from './result.manager'
 import SessionScheduler from './session.scheduler'
-import TimeEntryManager from './timeEntry.manager'
 import TournamentManager from './tournament/tournament.manager'
 import UserManager from './user.manager'
 
@@ -203,15 +202,17 @@ export default class SessionManager {
     console.debug(new Date().toISOString(), socket.id, 'Updated session', id)
 
     RatingManager.recalculate()
+    const allSessions = await SessionManager.getAllSessions()
+    const results = ResultManager.load()
     if (request.deletedAt) {
-      broadcast('all_matches', await MatchManager.getAllMatches())
-      broadcast('all_time_entries', await TimeEntryManager.getAllTimeEntries())
+      broadcast('all_matches', results.matches)
+      broadcast('all_time_entries', results.timeEntries)
     }
-    broadcast('all_sessions', await SessionManager.getAllSessions())
+    broadcast('all_sessions', allSessions)
     broadcast('all_rankings', RatingManager.onGetRatings())
-    await AchievementManager.publish()
-    await ChugTimeManager.publish()
-    TournamentManager.publish(socket.id)
+    AchievementManager.publish(results)
+    ChugTimeManager.publish(results)
+    TournamentManager.publish(socket.id, results.tournaments)
     await SessionScheduler.start()
 
     return { success: true }

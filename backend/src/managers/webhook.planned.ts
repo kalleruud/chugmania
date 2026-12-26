@@ -9,6 +9,7 @@ import AchievementManager from './achievement.manager'
 import ActiveEntryManager from './activeEntry.manager'
 import MatchManager from './match.manager'
 import RatingManager from './rating.manager'
+import type { Results } from './result.manager'
 import SessionManager from './session.manager'
 import TimeEntryManager from './timeEntry.manager'
 import TournamentManager from './tournament/tournament.manager'
@@ -195,16 +196,19 @@ export default class WebhookPlanned {
     }
   }
 
-  static publish(completed: Completed | undefined, latched: boolean): void {
+  static publish(
+    completed: Completed | undefined,
+    latched: boolean,
+    results: Results
+  ): void {
     if (completed) {
-      RatingManager.recalculate()
       broadcast('all_rankings', RatingManager.onGetRatings())
-      void AchievementManager.publish()
+      AchievementManager.publish(results)
       if (completed.signupChanged)
         void SessionManager.getAllSessions().then(rows =>
           broadcast('all_sessions', rows)
         )
     }
-    if (latched) TournamentManager.publish()
+    if (latched) TournamentManager.publish(null, results.tournaments)
   }
 }

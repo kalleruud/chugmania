@@ -35,8 +35,8 @@ export default class TimeEntrySource {
       .run()
   }
 
-  static async getAll(): Promise<TimeEntry[]> {
-    return await db
+  static getAll(): TimeEntry[] {
+    return db
       .select()
       .from(timeEntries)
       .where(isNull(timeEntries.deletedAt))
@@ -47,6 +47,7 @@ export default class TimeEntrySource {
         asc(timeEntries.duration),
         asc(timeEntries.createdAt)
       )
+      .all()
   }
   static findTrackRecord(
     trackId: string

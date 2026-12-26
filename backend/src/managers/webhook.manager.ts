@@ -23,9 +23,9 @@ import { broadcast, type TypedSocket } from '../server'
 import AchievementManager from './achievement.manager'
 import AuthManager from './auth.manager'
 import ChugTimeManager from './chugtime.manager'
-import MatchManager from './match.manager'
 import MinimapManager from './minimap/minimap.manager'
-import TimeEntryManager from './timeEntry.manager'
+import RatingManager from './rating.manager'
+import ResultManager, { type Results } from './result.manager'
 import TrackManager from './track.manager'
 import WebhookPlanned, { isChug, type Rows } from './webhook.planned'
 
@@ -300,15 +300,10 @@ export default class WebhookManager {
       })
   }
 
-  private static publishEntries(): void {
-    void Promise.all([
-      TimeEntryManager.getAllTimeEntries(),
-      MatchManager.getAllMatches(),
-    ]).then(([entries, matchRows]) => {
-      broadcast('all_time_entries', entries)
-      broadcast('all_matches', matchRows)
-    })
-    void ChugTimeManager.publish()
+  private static publishEntries(results: Results): void {
+    broadcast('all_time_entries', results.timeEntries)
+    broadcast('all_matches', results.matches)
+    ChugTimeManager.publish(results)
   }
 
   static receive(
@@ -523,9 +518,11 @@ export default class WebhookManager {
     if (createdTrack)
       TrackManager.resolveNextMapId(createdTrack).catch(console.error)
     if (createdTrack || filledTrack) MinimapManager.refresh()
-    if (createdTrack && !completed) void AchievementManager.publish()
-    WebhookPlanned.publish(completed, !!outcome.latched)
-    this.publishEntries()
+    if (completed) RatingManager.recalculate()
+    const results = ResultManager.load()
+    if (createdTrack && !completed) AchievementManager.publish(results)
+    WebhookPlanned.publish(completed, !!outcome.latched, results)
+    this.publishEntries(results)
     return 'Stored'
   }
 }

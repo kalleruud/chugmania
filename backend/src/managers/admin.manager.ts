@@ -22,11 +22,10 @@ import CsvParser from '../utils/csv-parser'
 import AchievementManager from './achievement.manager'
 import AuthManager from './auth.manager'
 import ChugTimeManager from './chugtime.manager'
-import MatchManager from './match.manager'
 import MinimapManager from './minimap/minimap.manager'
 import RatingManager from './rating.manager'
+import ResultManager from './result.manager'
 import SessionManager from './session.manager'
-import TimeEntryManager from './timeEntry.manager'
 import TournamentManager from './tournament/tournament.manager'
 import TrackManager from './track.manager'
 import UserManager from './user.manager'
@@ -82,23 +81,22 @@ export default class AdminManager {
     })
     await notifyRecycleBin(socket)
     RatingManager.recalculate()
-    const [users, tracks, sessions, timeEntries, matches] = await Promise.all([
+    const [users, tracks, sessions] = await Promise.all([
       UserManager.getAllUsers(),
       TrackManager.getAllTracks(),
       SessionManager.getAllSessions(),
-      TimeEntryManager.getAllTimeEntries(),
-      MatchManager.getAllMatches(),
     ])
+    const results = ResultManager.load()
     broadcast('all_users', users)
     if (request.table === 'users' && request.action === 'restore')
       broadcastApiTokens(request.id)
     broadcast('all_tracks', tracks)
     broadcast('all_sessions', sessions)
-    broadcast('all_time_entries', timeEntries)
-    broadcast('all_matches', matches)
+    broadcast('all_time_entries', results.timeEntries)
+    broadcast('all_matches', results.matches)
     broadcast('all_rankings', RatingManager.onGetRatings())
-    await AchievementManager.publish()
-    TournamentManager.publish(socket.id)
+    AchievementManager.publish(results)
+    TournamentManager.publish(socket.id, results.tournaments)
     return { success: true }
   }
 
@@ -134,7 +132,7 @@ export default class AdminManager {
     )
     const data = await CsvParser.toObjects(request.content)
     for (const row of data) delete row.webhookCapture
-    const results = AdminManager.importRows(request.table, data)
+    const imported = AdminManager.importRows(request.table, data)
 
     console.info(
       new Date().toISOString(),
@@ -144,29 +142,28 @@ export default class AdminManager {
 
     RatingManager.recalculate()
 
-    const [users, tracks, sessions, timeEntries, matches] = await Promise.all([
+    const [users, tracks, sessions] = await Promise.all([
       UserManager.getAllUsers(),
       TrackManager.getAllTracks(),
       SessionManager.getAllSessions(),
-      TimeEntryManager.getAllTimeEntries(),
-      MatchManager.getAllMatches(),
     ])
+    const results = ResultManager.load()
 
     broadcast('all_users', users)
-    if (request.table === 'users' && results.updated) broadcastApiTokens()
+    if (request.table === 'users' && imported.updated) broadcastApiTokens()
     broadcast('all_tracks', tracks)
     MinimapManager.refresh()
     broadcast('all_sessions', sessions)
-    broadcast('all_time_entries', timeEntries)
-    broadcast('all_matches', matches)
+    broadcast('all_time_entries', results.timeEntries)
+    broadcast('all_matches', results.matches)
     broadcast('all_rankings', RatingManager.onGetRatings())
-    await AchievementManager.publish()
-    await ChugTimeManager.publish()
-    TournamentManager.publish(socket.id)
+    AchievementManager.publish(results)
+    ChugTimeManager.publish(results)
+    TournamentManager.publish(socket.id, results.tournaments)
 
     return {
       success: true,
-      ...results,
+      ...imported,
     }
   }
 

@@ -132,7 +132,7 @@ export default class TrackManager {
       socket.id,
       `${actor.id} deleted track ${request.id}`
     )
-    await AchievementManager.publish()
+    AchievementManager.publish()
     broadcast('all_tracks', await TrackManager.getAllTracks())
     return { success: true }
   }
