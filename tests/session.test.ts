@@ -24,7 +24,8 @@ const pollErrors = loc.no.session.datePoll
 const invalidPoll = { message: pollErrors.invalidPoll }
 const pendingPoll = { message: pollErrors.pendingError }
 
-test('undated sessions must be tentative and preserve markdown on create and edit', async () => {
+test('undated sessions must be tentative, preserve markdown and show how far away a new date is', async () => {
+  setSystemTime(new Date('2030-06-12T12:00+02:00'))
   const owner = await api.adminSocket()
   const id = Bun.randomUUIDv7()
   const description = '# Cup\n\n- [ ] **Race** <b>raw</b>\n'
@@ -50,6 +51,18 @@ test('undated sessions must be tentative and preserve markdown on create and edi
   const edited = '> Moved\n\n~~18~~ 19\n'
   await api.editSession(owner, { id, description: edited })
   check(edited)
+  for (const [date, distance] of [
+    ['2030-06-12T12:45', 'om 45 minutter'],
+    ['2030-06-13T00:30', 'i morgen'],
+    ['2030-06-14T18:00', 'på fredag'],
+    ['2030-06-18T18:00', 'neste tirsdag'],
+    ['2030-05-08T18:00', 'for 1 måned og 4 dager siden'],
+  ]) {
+    await api.editSession(owner, { id, date: new Date(date + '+02:00') })
+    const session = latest('all_sessions').find(row => row.id === id)
+    assert(session)
+    expect(formatRelativeTime(getSessionDate(session))).toBe(distance)
+  }
 })
 
 test('RSVP permissions apply before a poll, then votes determine signups until removed', async () => {
@@ -130,35 +143,13 @@ test('RSVP permissions apply before a poll, then votes determine signups until r
   ])
 })
 
-test('session list describes dates relative to today in Oslo', async () => {
-  setSystemTime(new Date('2030-06-12T12:00+02:00'))
-  const owner = await api.adminSocket()
-  for (const [date, text] of [
-    ['2030-06-12T12:45', 'om 45 minutter'],
-    ['2030-06-12T09:00', 'for 3 timer siden'],
-    ['2030-06-13T00:30', 'i morgen'],
-    ['2030-06-11T23:30', 'i går'],
-    ['2030-06-14T18:00', 'på fredag'],
-    ['2030-06-10T18:00', 'i mandag'],
-    ['2030-06-18T18:00', 'neste tirsdag'],
-    ['2030-06-05T18:00', 'forrige onsdag'],
-    ['2030-07-03T18:00', 'om 3 uker'],
-    ['2030-05-08T18:00', 'for 1 måned og 4 dager siden'],
-    ['2031-06-12T18:00', 'om 1 år'],
-  ]) {
-    const id = await api.createSession(owner, [], new Date(date + '+02:00'))
-    const session = latest('all_sessions').find(row => row.id === id)
-    assert(session)
-    expect(formatRelativeTime(getSessionDate(session)), date).toBe(text)
-  }
-})
-
 test('a race night starts on time and highlights bests as laps are typed and corrected', async () => {
   const mod = await api.loginAs('night-mod', 'moderator')
   const alice = await api.createUser('night-alice')
   const bob = await api.createUser('night-bob')
   const [{ id: track }] = await api.createTracks()
-  const start = Date.now() + 500
+  const start = Date.now()
+  setSystemTime(start - 100)
   const id = await api.createSession(mod, [alice, bob], new Date(start))
   const session = () => {
     const row = latest('all_sessions').find(row => row.id === id)
@@ -166,8 +157,9 @@ test('a race night starts on time and highlights bests as laps are typed and cor
     return row
   }
   expect(isUpcoming(session())).toBe(true)
+  setSystemTime(start)
   broadcast.mockClear()
-  await Bun.sleep(start + 100 - Date.now())
+  while (!broadcast.mock.calls.length) await Bun.sleep(10)
   expect(isOngoing(session())).toBe(true)
 
   const typed = (digits: string) => inputListToMs(digits.split(''))

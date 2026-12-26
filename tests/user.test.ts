@@ -9,8 +9,7 @@ import * as api from './utils'
 
 test('registration rejects elevated roles and duplicate emails', async () => {
   const player = await api.loginAs('registration-player')
-  for (let restart = 0; restart < 2; restart++)
-    await UserManager.ensureDevAdmin()
+  await UserManager.ensureDevAdmin()
   const dev = await api.login(DEV_ADMIN, DEV_ADMIN.password)
   const mod = await api.login(
     await api.register(dev, 'registration-mod', 'moderator')

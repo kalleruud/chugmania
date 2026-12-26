@@ -28,9 +28,10 @@
 ## Writing Tests
 
 - Emulate what a real client does: log in, send the same requests as the app, and check what players then see. Do not write tests for individual functions.
-- Do not render the frontend. Check what a page shows by passing broadcast data to the shared `common/` functions the page uses, as in the race night scenario in [tests/session.test.ts](tests/session.test.ts). Place scenarios in `tests/<feature>.test.ts` using `bun:test` and `node:assert/strict`.
+- Do not render the frontend. Check what a page shows by passing broadcast data to the shared `common/` functions the page uses, as in the race night scenario in [tests/session.test.ts](tests/session.test.ts).
+- Place scenarios in `tests/<feature>.test.ts` using `bun:test` and `node:assert/strict`.
 - Cover the main success path, plus the permission rules and failures that would corrupt data or expose private data. Follow the limits in Test Suite Size.
-- Use registered request handlers or public HTTP routes for every action, including setup. Reuse [tests/utils.ts](tests/utils.ts) and [tests/http.ts](tests/http.ts). Use `importRows` for bulk or historical data and states the feature handler cannot create.
+- Use registered request handlers or public HTTP routes for every action, including setup. The only exceptions are the startup calls `server.ts` makes, such as `ensureDevAdmin`. Reuse [tests/utils.ts](tests/utils.ts) and [tests/http.ts](tests/http.ts). Use `importRows` for bulk or historical data and states the feature handler cannot create.
 - [tests/setup.ts](tests/setup.ts) configures in-memory SQLite, broadcast mocks and teardown. Keep direct database access there. Exercise real authentication and business logic.
 - Await each mutation. Check successful responses with `assertResponse`, failures with `assert.rejects`, and visible state through responses or broadcasts.
 - Use `latest` for shared events as in [tests/active-entry.test.ts](tests/active-entry.test.ts) and `listen` for role-specific events as in [tests/api-token.test.ts](tests/api-token.test.ts).
@@ -47,9 +48,11 @@ The suite once grew to 8,887 lines because almost every PR added tests, and had 
 - Limit a PR to one new `test()` and 50 net added lines under `tests/`, excluding `tests/external/`. A new entity or page with its own handlers may add up to three `test()` calls and 150 net lines. Go over only when coverage would still fail, or a permission rule or data-loss risk would stay uncovered. Add the minimum, and state the added lines and the reason in the PR description.
 - Add a new test file only for a new entity or page with its own handlers, never for a single bug or PR.
 - For a bug fix, add an assertion to the closest scenario. Skip it when the bug is cosmetic or unlikely to return.
-- Do not test the same rule twice, every invalid input, display text, log output, or behavior the type checker or a library already guarantees.
+- Do not test the same rule twice, every invalid input, fixed UI text, log output, or behavior the type checker or a library already guarantees.
 - When a change makes a test obsolete or redundant, delete or merge it in the same PR.
-- Coverage of 90% per file is a minimum, not a goal. While `bun run test --coverage` passes, never add tests to raise it. When a file fails, delete its unused code first, then extend the scenario of the user flow that reaches the missing code, with as few test lines as possible. Never call an internal function only to cover it, lower the threshold, or ignore more files. Only `tests/` and the UI texts in `common/locale/` are ignored.
+- Coverage of 90% per file is a minimum, not a goal. While `bun run test --coverage` passes, never add tests to raise it.
+- When a file falls below 90%, delete its unused code first. Then extend the user flow that reaches the missing code, with as few test lines as possible. Never call an internal function only to cover it.
+- Never lower the threshold or ignore more files. Only `tests/` and the UI texts in `common/locale/` are ignored.
 - Reviewers: do not ask for more tests unless a main path, permission rule, or data-loss risk is uncovered. Flag tests that break these limits.
 
 ## External Tests
