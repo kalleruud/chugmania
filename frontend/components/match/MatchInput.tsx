@@ -412,7 +412,7 @@ export default function MatchInput({
         <div className='flex flex-col gap-1'>
           <Label>{loc.no.match.form.winner}</Label>
           <Select
-            value={winner ?? undefined}
+            value={winner ?? ''}
             onValueChange={handleSetWinner}
             disabled={
               disabled ||
@@ -429,7 +429,7 @@ export default function MatchInput({
               {user1 && (
                 <SelectItem value={user1.id}>{user1.firstName}</SelectItem>
               )}
-              {user2 && (
+              {user2 && user2.id !== user1?.id && (
                 <SelectItem value={user2.id}>{user2.firstName}</SelectItem>
               )}
             </SelectContent>
