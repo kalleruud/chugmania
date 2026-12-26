@@ -5,7 +5,7 @@ import MatchManager from '../backend/src/managers/match.manager'
 import { latest } from './setup'
 import * as api from './utils'
 
-test('seat swaps preserve manual winners and require two seats', async () => {
+test('seat swaps preserve manual results and require two players', async () => {
   const mod = await api.loginAs('seat-mod', 'moderator')
   const left = await api.createUser('seat-left')
   const user1 = left.id
@@ -14,6 +14,8 @@ test('seat swaps preserve manual winners and require two seats', async () => {
   const { id } = await api.createMatch(mod, session, {
     user1,
     user2,
+    user1DurationMs: 32123,
+    user2ChugDurationMs: 6789,
     winner: user1,
     status: 'completed',
   })
@@ -22,6 +24,10 @@ test('seat swaps preserve manual winners and require two seats', async () => {
   expect(latest('all_matches').find(m => m.id === id)).toMatchObject({
     user1: user2,
     user2: user1,
+    user1DurationMs: null,
+    user2DurationMs: 32123,
+    user1ChugDurationMs: 6789,
+    user2ChugDurationMs: null,
     winner: user1,
   })
   await MatchManager.onDeleteMatch(mod, {
