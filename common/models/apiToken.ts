@@ -1,6 +1,5 @@
 import { DateTime } from 'luxon'
 import { DEFAULT_ZONE } from '../utils/date'
-import { isRecord } from '../utils/utils'
 import type { SuccessResponse } from './socket.io'
 
 export const MAX_API_TOKENS = 10
@@ -21,35 +20,6 @@ export type ApiToken = {
   createdAt: number
   expiresAt: number | null
   lastUsedAt: number | null
-}
-
-export type CreateApiTokenRequest = {
-  type: 'CreateApiTokenRequest'
-  name: string
-  expiresAt?: number | null
-}
-
-export function isCreateApiTokenRequest(
-  data: unknown
-): data is CreateApiTokenRequest {
-  if (!isRecord(data)) return false
-  return (
-    data.type === 'CreateApiTokenRequest' &&
-    typeof data.name === 'string' &&
-    (data.expiresAt === undefined ||
-      data.expiresAt === null ||
-      typeof data.expiresAt === 'number')
-  )
-}
-
-export type ApiTokenRequest = {
-  type: 'ApiTokenRequest'
-  id: string
-}
-
-export function isApiTokenRequest(data: unknown): data is ApiTokenRequest {
-  if (!isRecord(data)) return false
-  return data.type === 'ApiTokenRequest' && typeof data.id === 'string'
 }
 
 export type CalendarUrlRequest = {

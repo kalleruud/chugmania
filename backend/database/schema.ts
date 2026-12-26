@@ -1,4 +1,5 @@
-import type { EntryStatus } from '@common/models/entry'
+import { entryStatuses } from '@common/models/entry'
+import { previewVisibilities } from '@common/models/tournament'
 import { sql } from 'drizzle-orm'
 import {
   blob,
@@ -15,12 +16,7 @@ import {
 import { randomUUID } from 'node:crypto'
 import type { MatchStage } from '../../common/models/match'
 import type { RoutePointKind } from '../../common/models/minimap'
-import type {
-  EliminationType,
-  PreviewVisibility,
-  Slot,
-  TournamentStatus,
-} from '../../common/models/tournament'
+import type { Slot, TournamentStatus } from '../../common/models/tournament'
 import type { Game, Platform } from '../../common/models/track'
 
 const metadata = {
@@ -34,9 +30,9 @@ const metadata = {
   deletedAt: integer('deleted_at', { mode: 'timestamp_ms' }),
 }
 
-export type UserRole = 'admin' | 'moderator' | 'user'
-export type SessionResponse = 'yes' | 'no' | 'maybe'
-export type SessionStatus = 'confirmed' | 'tentative' | 'cancelled'
+export type UserRole = typeof users.$inferSelect.role
+export type SessionResponse = typeof sessionSignups.$inferSelect.response
+export type SessionStatus = typeof sessions.$inferSelect.status
 
 export type { MatchStage } from '../../common/models/match'
 
@@ -47,8 +43,7 @@ export const users = sqliteTable('users', {
   lastName: text('last_name'),
   shortName: text('short_name').unique(),
   passwordHash: blob('password_hash', { mode: 'buffer' }).notNull(),
-  role: text()
-    .$type<UserRole>()
+  role: text({ enum: ['admin', 'moderator', 'user'] })
     .notNull()
     .$default(() => 'user'),
 })
@@ -117,8 +112,7 @@ export const sessions = sqliteTable('sessions', {
   description: text(),
   date: integer({ mode: 'timestamp_ms' }),
   location: text(),
-  status: text()
-    .$type<SessionStatus>()
+  status: text({ enum: ['confirmed', 'tentative', 'cancelled'] })
     .notNull()
     .$default(() => 'confirmed'),
   dateOptions: text('date_options', { mode: 'json' }).$type<number[]>(),
@@ -150,7 +144,7 @@ export const sessionSignups = sqliteTable('session_signups', {
   user: text()
     .notNull()
     .references(() => users.id, { onDelete: 'cascade' }),
-  response: text().$type<SessionResponse>().notNull(),
+  response: text({ enum: ['yes', 'no', 'maybe'] }).notNull(),
 })
 
 export const apiTokens = sqliteTable(
@@ -216,7 +210,7 @@ export const timeEntries = sqliteTable(
       .references(() => webhookCaptures.id),
     chugDurationMs: integer('chug_duration_ms'),
     duration: integer('duration_ms'),
-    status: text().$type<EntryStatus>().notNull().default('completed'),
+    status: text({ enum: entryStatuses }).notNull().default('completed'),
     tieBreaker: integer('tie_breaker', { mode: 'boolean' })
       .notNull()
       .default(false),
@@ -251,8 +245,7 @@ export const matches = sqliteTable('matches', {
   duration: integer('duration_ms'),
   stage: text().$type<MatchStage>(),
   comment: text(),
-  status: text()
-    .$type<EntryStatus>()
+  status: text({ enum: entryStatuses })
     .notNull()
     .$default(() => 'planned'),
 })
@@ -266,14 +259,12 @@ export const tournaments = sqliteTable(
       .references(() => sessions.id),
     groupsCount: integer('groups_count').notNull().default(1),
     advancementCount: integer('advancement_count').notNull().default(2),
-    eliminationType: text('elimination_type')
-      .$type<EliminationType>()
+    eliminationType: text('elimination_type', { enum: ['single', 'double'] })
       .notNull()
       .default('single'),
     status: text().$type<TournamentStatus>().notNull().default('started'),
     owner: text().references(() => users.id),
-    previewVisibility: text('preview_visibility')
-      .$type<PreviewVisibility>()
+    previewVisibility: text('preview_visibility', { enum: previewVisibilities })
       .notNull()
       .default('visible'),
     tieBreakerTrack: text('tie_breaker_track').references(() => tracks.id),

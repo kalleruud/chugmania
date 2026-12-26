@@ -17,6 +17,16 @@ test('seat swaps preserve manual winners and require two seats', async () => {
     winner: user1,
     status: 'completed',
   })
+  await assert.rejects(
+    api.editMatch(mod, { id, status: 'incorrect' as never }),
+    { message: loc.no.error.messages.invalid_request('EditMatchRequest') }
+  )
+  const edit = { id, comment: 'updated', webhookCapture: 'not_writable' }
+  await api.editMatch(mod, edit)
+  expect(latest('all_matches').find(row => row.id === id)).toMatchObject({
+    comment: 'updated',
+    webhookCapture: null,
+  })
   await assert.rejects(api.swapSeats(await api.login(left), id), api.denied)
   await api.swapSeats(mod, id)
   expect(latest('all_matches').find(m => m.id === id)).toMatchObject({

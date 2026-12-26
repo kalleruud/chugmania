@@ -17,6 +17,10 @@ import { useAuth } from '@/contexts/AuthContext'
 import { useConnection } from '@/contexts/ConnectionContext'
 import loc from '@common/locale/locales'
 import {
+  csvTables as tableNames,
+  type CsvTable as Table,
+} from '@common/models/importCsv'
+import {
   CloudArrowDownIcon,
   CloudArrowUpIcon,
   DocumentIcon,
@@ -26,10 +30,6 @@ import {
 import { useState, type ComponentProps } from 'react'
 import { toast } from 'sonner'
 import { twMerge } from 'tailwind-merge'
-
-type Table = keyof typeof loc.no.admin.tables
-
-const tableNames = Object.keys(loc.no.admin.tables) as Table[]
 
 export default function AdminPage() {
   const { isLoading, loggedInUser } = useAuth()

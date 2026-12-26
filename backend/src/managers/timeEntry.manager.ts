@@ -1,13 +1,10 @@
+import { parseRequest, requests } from '@backend/src/models/requests'
 import loc from '@common/locale/locales'
 import type { EventReq, EventRes } from '@common/models/socket.io'
 import type {
   CreateTimeEntry,
   EditTimeEntryRequest,
   TimeEntry,
-} from '@common/models/timeEntry'
-import {
-  isCreateTimeEntryRequest,
-  isEditTimeEntryRequest,
 } from '@common/models/timeEntry'
 import type { User } from '@common/models/user'
 import TimeEntrySource from '../../database/sources/timeEntry.source'
@@ -31,13 +28,9 @@ export default class TimeEntryManager {
 
   static async onPostTimeEntry(
     socket: TypedSocket,
-    request: EventReq<'post_time_entry'>
+    raw: EventReq<'post_time_entry'>
   ): Promise<EventRes<'post_time_entry'>> {
-    if (!isCreateTimeEntryRequest(request)) {
-      throw new Error(
-        loc.no.error.messages.invalid_request('CreateTimeEntryRequest')
-      )
-    }
+    const request = parseRequest(requests.post_time_entry, raw)
     if (request.tieBreaker) throw new Error(loc.no.tournament.owned)
     const user = await AuthManager.checkAuth(socket)
 
@@ -111,12 +104,9 @@ export default class TimeEntryManager {
 
   private static async prepareTimeEntryEdit(
     socket: TypedSocket,
-    request: EventReq<'edit_time_entry'>
+    raw: EventReq<'edit_time_entry'>
   ): Promise<{ lapTime: TimeEntry; updates: TimeEntryUpdates }> {
-    if (!isEditTimeEntryRequest(request))
-      throw new Error(
-        loc.no.error.messages.invalid_request('EditTimeEntryRequest')
-      )
+    const request = parseRequest(requests.edit_time_entry, raw)
     if (request.tieBreaker !== undefined)
       throw new Error(loc.no.tournament.owned)
     const user = await AuthManager.checkAuth(socket)
@@ -132,14 +122,7 @@ export default class TimeEntryManager {
     request: EditTimeEntryRequest,
     lapTime: TimeEntry
   ): TimeEntryUpdates {
-    const { type, id, webhookCapture, tieBreaker, ...updates } = request
-    const processed = { ...updates }
-    if (typeof updates.deletedAt === 'string')
-      processed.deletedAt = new Date(updates.deletedAt)
-    if (typeof updates.updatedAt === 'string')
-      processed.updatedAt = new Date(updates.updatedAt)
-    if (typeof updates.createdAt === 'string')
-      processed.createdAt = new Date(updates.createdAt)
+    const { type, id, tieBreaker, ...processed } = request
     const duration =
       processed.duration === undefined ? lapTime.duration : processed.duration
     const status =

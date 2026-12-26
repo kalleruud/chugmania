@@ -1,12 +1,7 @@
+import { parseRequest, requests } from '@backend/src/models/requests'
 import loc from '@common/locale/locales'
 import {
-  isCreateSessionRequest,
   isDatePollOpen,
-  isDeleteSessionRequest,
-  isDeleteSessionSignupRequest,
-  isEditSessionRequest,
-  isRsvpSessionRequest,
-  isVoteSessionDateRequest,
   type SessionDateVote,
   type SessionSignup,
   type SessionWithSignups,
@@ -15,7 +10,7 @@ import type { EventReq, EventRes } from '@common/models/socket.io'
 import { isPast } from '@common/utils/date'
 import { eq } from 'drizzle-orm'
 import db from '../../database/database'
-import { sessions, sessionSignups } from '../../database/schema'
+import { sessionSignups } from '../../database/schema'
 import SessionSource from '../../database/sources/session.source'
 import TransactionSource from '../../database/sources/transaction.source'
 import { broadcast, type TypedSocket } from '../server'
@@ -107,29 +102,18 @@ export default class SessionManager {
 
   static async onCreateSession(
     socket: TypedSocket,
-    request: EventReq<'create_session'>
+    raw: EventReq<'create_session'>
   ): Promise<EventRes<'create_session'>> {
-    if (!isCreateSessionRequest(request)) {
-      throw new Error(
-        loc.no.error.messages.invalid_request('CreateSessionRequest')
-      )
-    }
+    const request = parseRequest(requests.create_session, raw)
 
     await AuthManager.checkAuth(socket, ['admin', 'moderator'])
 
-    const date = request.date ? new Date(request.date) : null
-    if (date === null && request.status !== 'tentative') {
+    if (request.date == null && request.status !== 'tentative') {
       throw new Error(loc.no.session.datePoll.invalidPoll)
     }
 
-    await db.insert(sessions).values({
-      id: request.id,
-      name: request.name,
-      description: request.description,
-      location: request.location,
-      status: request.status,
-      date,
-    })
+    const { type, ...fields } = request
+    SessionSource.create(fields)
 
     console.debug(
       new Date().toISOString(),
@@ -146,13 +130,9 @@ export default class SessionManager {
 
   static async onEditSession(
     socket: TypedSocket,
-    request: EventReq<'edit_session'>
+    raw: EventReq<'edit_session'>
   ): Promise<EventRes<'edit_session'>> {
-    if (!isEditSessionRequest(request)) {
-      throw new Error(
-        loc.no.error.messages.invalid_request('EditSessionRequest')
-      )
-    }
+    const request = parseRequest(requests.edit_session, raw)
 
     await AuthManager.checkAuth(socket, ['admin', 'moderator'])
 
@@ -162,10 +142,9 @@ export default class SessionManager {
       throw new Error(loc.no.error.messages.not_in_db(request.id))
     }
 
-    const id = request.id
-    const date = request.date ? new Date(request.date) : request.date
+    const { type, id, ...changes } = request
     const next = {
-      date: orCurrent(date, session.date),
+      date: orCurrent(request.date, session.date),
       status: request.status ?? session.status,
       dateOptions: orCurrent(request.dateOptions, session.dateOptions),
       dateVotingClosed: request.dateVotingClosed ?? session.dateVotingClosed,
@@ -179,19 +158,8 @@ export default class SessionManager {
     }
 
     TransactionSource.run(() => {
-      const updated = SessionSource.update(session.id, {
-        name: request.name,
-        description: request.description,
-        location: request.location,
-        status: request.status,
-        dateOptions: request.dateOptions,
-        dateVotingClosed: chosenDate === null ? request.dateVotingClosed : true,
-        date,
-        deletedAt: request.deletedAt
-          ? new Date(request.deletedAt)
-          : request.deletedAt,
-      })
-
+      if (chosenDate !== null) changes.dateVotingClosed = true
+      const updated = SessionSource.update(id, changes)
       if (!updated) throw new Error('Update failed')
       if (request.deletedAt) TournamentManager.remove(session.id)
       if (opensPoll) SessionSource.resetPoll(session.id)
@@ -220,16 +188,9 @@ export default class SessionManager {
 
   static async onRsvpSession(
     socket: TypedSocket,
-    request: EventReq<'rsvp_session'>
+    raw: EventReq<'rsvp_session'>
   ): Promise<EventRes<'rsvp_session'>> {
-    if (
-      !isRsvpSessionRequest(request) ||
-      !['yes', 'no', 'maybe'].includes(request.response)
-    ) {
-      throw new Error(
-        loc.no.error.messages.invalid_request('RsvpSessionRequest')
-      )
-    }
+    const request = parseRequest(requests.rsvp_session, raw)
 
     const actor = await AuthManager.checkAuth(socket)
     const isModerator = actor.role !== 'user'
@@ -269,13 +230,9 @@ export default class SessionManager {
 
   static async onDeleteSessionSignup(
     socket: TypedSocket,
-    request: EventReq<'delete_session_signup'>
+    raw: EventReq<'delete_session_signup'>
   ): Promise<EventRes<'delete_session_signup'>> {
-    if (!isDeleteSessionSignupRequest(request)) {
-      throw new Error(
-        loc.no.error.messages.invalid_request('DeleteSessionSignupRequest')
-      )
-    }
+    const request = parseRequest(requests.delete_session_signup, raw)
 
     const actor = await AuthManager.checkAuth(socket, ['admin', 'moderator'])
 
@@ -306,13 +263,9 @@ export default class SessionManager {
 
   static async onVoteSessionDate(
     socket: TypedSocket,
-    request: EventReq<'vote_session_date'>
+    raw: EventReq<'vote_session_date'>
   ): Promise<EventRes<'vote_session_date'>> {
-    if (!isVoteSessionDateRequest(request)) {
-      throw new Error(
-        loc.no.error.messages.invalid_request('VoteSessionDateRequest')
-      )
-    }
+    const request = parseRequest(requests.vote_session_date, raw)
 
     const actor = await AuthManager.checkAuth(socket)
 
@@ -354,13 +307,9 @@ export default class SessionManager {
 
   static async onDeleteSession(
     socket: TypedSocket,
-    request: EventReq<'delete_session'>
+    raw: EventReq<'delete_session'>
   ): Promise<EventRes<'delete_session'>> {
-    if (!isDeleteSessionRequest(request)) {
-      throw new Error(
-        loc.no.error.messages.invalid_request('DeleteSessionRequest')
-      )
-    }
+    const request = parseRequest(requests.delete_session, raw)
 
     await SessionManager.onEditSession(socket, {
       ...request,

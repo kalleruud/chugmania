@@ -1,10 +1,6 @@
+import { parseRequest, requests } from '@backend/src/models/requests'
 import loc from '@common/locale/locales'
 import {
-  isCreateMatchRequest,
-  isDeleteMatchRequest,
-  isEditMatchRequest,
-  isSwapMatchSeatsRequest,
-  type CreateMatch,
   type CreateMatchRequest,
   type EditMatchRequest,
   type Match,
@@ -95,34 +91,15 @@ export default class MatchManager {
 
   static async onCreateMatch(
     socket: TypedSocket,
-    request: EventReq<'create_match'>
+    raw: EventReq<'create_match'>
   ): Promise<EventRes<'create_match'>> {
-    if (!isCreateMatchRequest(request)) {
-      throw new Error(
-        loc.no.error.messages.invalid_request('CreateMatchRequest')
-      )
-    }
+    const request = parseRequest(requests.create_match, raw)
 
     await AuthManager.checkAuth(socket, ['admin', 'moderator'])
 
     MatchManager.validateMatchState(request)
 
-    const matchData: CreateMatch = {
-      user1: request.user1,
-      user2: request.user2,
-      track: request.track,
-      session: request.session,
-      winner: request.winner,
-      duration: request.duration,
-      status: request.status,
-      stage: request.stage,
-      comment: request.comment,
-      webhookCapture: request.webhookCapture,
-      user1DurationMs: request.user1DurationMs,
-      user2DurationMs: request.user2DurationMs,
-      user1ChugDurationMs: request.user1ChugDurationMs,
-      user2ChugDurationMs: request.user2ChugDurationMs,
-    }
+    const { type, ...matchData } = request
     MatchSource.create(matchData)
 
     console.debug(new Date().toISOString(), socket.id, 'Created match')
@@ -140,11 +117,9 @@ export default class MatchManager {
 
   static async onEditMatch(
     socket: TypedSocket,
-    request: EventReq<'edit_match'>
+    raw: EventReq<'edit_match'>
   ): Promise<EventRes<'edit_match'>> {
-    if (!isEditMatchRequest(request)) {
-      throw new Error(loc.no.error.messages.invalid_request('EditMatchRequest'))
-    }
+    let request = parseRequest(requests.edit_match, raw)
 
     await AuthManager.checkAuth(socket, ['admin', 'moderator'])
 
@@ -168,27 +143,22 @@ export default class MatchManager {
     request = MatchManager.inferWebhookResult(request, preImageMatch)
     MatchManager.validateMatchState(request, preImageMatch)
 
-    const id = request.id
+    const { type, id, ...changes } = request
     const reset = request.status === 'planned' && !!preImageMatch.webhookCapture
-    MatchSource.update(preImageMatch.id, {
-      user1: request.user1,
-      user2: request.user2,
-      track: request.track,
-      session: request.session,
-      winner: request.winner,
-      duration: reset ? null : request.duration,
-      status: request.status,
-      stage: request.stage,
-      comment: request.comment,
-      webhookCapture: reset ? null : undefined,
-      user1DurationMs: reset ? null : request.user1DurationMs,
-      user2DurationMs: reset ? null : request.user2DurationMs,
-      user1ChugDurationMs: reset ? null : request.user1ChugDurationMs,
-      user2ChugDurationMs: reset ? null : request.user2ChugDurationMs,
-      deletedAt: request.deletedAt
-        ? new Date(request.deletedAt)
-        : request.deletedAt,
-    })
+    MatchSource.update(
+      id,
+      reset
+        ? {
+            ...changes,
+            duration: null,
+            webhookCapture: null,
+            user1DurationMs: null,
+            user2DurationMs: null,
+            user1ChugDurationMs: null,
+            user2ChugDurationMs: null,
+          }
+        : changes
+    )
 
     console.debug(new Date().toISOString(), socket.id, 'Updated match', id)
 
@@ -205,13 +175,9 @@ export default class MatchManager {
 
   static async onSwapMatchSeats(
     socket: TypedSocket,
-    request: EventReq<'swap_match_seats'>
+    raw: EventReq<'swap_match_seats'>
   ): Promise<EventRes<'swap_match_seats'>> {
-    if (!isSwapMatchSeatsRequest(request)) {
-      throw new Error(
-        loc.no.error.messages.invalid_request('SwapMatchSeatsRequest')
-      )
-    }
+    const request = parseRequest(requests.swap_match_seats, raw)
 
     await AuthManager.checkAuth(socket, ['admin', 'moderator'])
 
@@ -252,13 +218,9 @@ export default class MatchManager {
 
   static async onDeleteMatch(
     socket: TypedSocket,
-    request: EventReq<'delete_match'>
+    raw: EventReq<'delete_match'>
   ): Promise<EventRes<'delete_match'>> {
-    if (!isDeleteMatchRequest(request)) {
-      throw new Error(
-        loc.no.error.messages.invalid_request('DeleteMatchRequest')
-      )
-    }
+    const request = parseRequest(requests.delete_match, raw)
 
     await MatchManager.onEditMatch(socket, {
       ...request,

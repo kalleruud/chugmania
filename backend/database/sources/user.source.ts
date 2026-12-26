@@ -18,6 +18,19 @@ export type MergeConflict =
   'shared_match' | 'shared_tournament' | 'shared_tie_breaker'
 
 export default class UserSource {
+  static create(user: typeof users.$inferInsert) {
+    return db.insert(users).values(user).returning().get()
+  }
+
+  static update(id: string, changes: Partial<typeof users.$inferInsert>) {
+    return db
+      .update(users)
+      .set(changes)
+      .where(eq(users.id, id))
+      .returning()
+      .get()
+  }
+
   static getActiveById(id: string): User | undefined {
     return db
       .select()

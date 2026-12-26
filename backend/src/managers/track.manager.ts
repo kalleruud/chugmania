@@ -1,8 +1,7 @@
+import { parseRequest, requests } from '@backend/src/models/requests'
 import loc from '@common/locale/locales'
 import type { EventReq, EventRes } from '@common/models/socket.io'
 import {
-  isDeleteTrackRequest,
-  isEditTrackRequest,
   MAX_TRACK_NICKNAME_LENGTH,
   type CreateTrack,
   type Track,
@@ -92,10 +91,9 @@ export default class TrackManager {
 
   static async onEditTrack(
     socket: TypedSocket,
-    request: EventReq<'edit_track'>
+    raw: EventReq<'edit_track'>
   ): Promise<EventRes<'edit_track'>> {
-    if (!isEditTrackRequest(request))
-      throw new Error(loc.no.error.messages.invalid_request('EditTrackRequest'))
+    const request = parseRequest(requests.edit_track, raw)
 
     await AuthManager.checkAuth(socket, ['admin', 'moderator'])
 
@@ -114,12 +112,9 @@ export default class TrackManager {
 
   static async onDeleteTrack(
     socket: TypedSocket,
-    request: EventReq<'delete_track'>
+    raw: EventReq<'delete_track'>
   ): Promise<EventRes<'delete_track'>> {
-    if (!isDeleteTrackRequest(request))
-      throw new Error(
-        loc.no.error.messages.invalid_request('DeleteTrackRequest')
-      )
+    const request = parseRequest(requests.delete_track, raw)
 
     const actor = await AuthManager.checkAuth(socket, ['admin', 'moderator'])
 

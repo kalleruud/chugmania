@@ -3,7 +3,6 @@ import './utils/crash-log'
 
 import type {
   ClientToServerEvents,
-  ErrorResponse,
   EventReq,
   EventRes,
   InterServerEvents,
@@ -259,7 +258,7 @@ async function Connect(s: TypedSocket) {
 }
 
 type SocketCallback<Ev extends keyof ClientToServerEvents> = (
-  response: EventRes<Ev> | ErrorResponse
+  response: EventRes<Ev>
 ) => void
 
 function setup<Ev extends keyof ClientToServerEvents>(

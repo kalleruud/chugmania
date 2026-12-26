@@ -1,34 +1,12 @@
 import type { timeEntries } from '../../backend/database/schema'
-import { isRecord } from '../utils/utils'
-import type { SuccessResponse } from './socket.io'
+import type { ParsedRequest, SuccessResponse } from './socket.io'
 import type { Track } from './track'
 import type { User } from './user'
 
 export type TimeEntry = typeof timeEntries.$inferSelect
 export type CreateTimeEntry = typeof timeEntries.$inferInsert
 
-export type CreateTimeEntryRequest = {
-  type: 'CreateTimeEntryRequest'
-} & CreateTimeEntry
-
-export function isCreateTimeEntryRequest(
-  data: unknown
-): data is CreateTimeEntryRequest {
-  if (!isRecord(data)) return false
-  return data.type === 'CreateTimeEntryRequest'
-}
-
-export type EditTimeEntryRequest = Partial<CreateTimeEntry> & {
-  type: 'EditTimeEntryRequest'
-  id: TimeEntry['id']
-}
-
-export function isEditTimeEntryRequest(
-  data: unknown
-): data is EditTimeEntryRequest {
-  if (!isRecord(data)) return false
-  return data.type === 'EditTimeEntryRequest' && typeof data.id === 'string'
-}
+export type EditTimeEntryRequest = ParsedRequest<'edit_time_entry'>
 
 export type LeaderboardEntryGap =
   | {

@@ -1,9 +1,7 @@
 import { useConnection } from '@/contexts/ConnectionContext'
 import { useData } from '@/contexts/DataContext'
-import type { SectorRecord, TimeRecord } from '@common/models/minimap'
+import type { TrackRecords } from '@common/models/minimap'
 import { useEffect, useState } from 'react'
-
-type TrackRecords = { sectors: SectorRecord[]; bestLap: TimeRecord | null }
 
 export function useTrackRecords(track: string): TrackRecords {
   const { socket } = useConnection()

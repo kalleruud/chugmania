@@ -1,15 +1,8 @@
+import { parseRequest, requests } from '@backend/src/models/requests'
 import loc from '@common/locale/locales'
-import {
-  isExportCsvRequest,
-  isImportCsvRequest,
-  type ExportCsvRequest,
-} from '@common/models/importCsv'
-import {
-  isRecyclePageRequest,
-  isRecycleRecordRequest,
-  isRecycleRequest,
-} from '@common/models/recycleBin'
+import type { CsvTable } from '@common/models/importCsv'
 import type { EventReq, EventRes } from '@common/models/socket.io'
+import type { z } from 'zod'
 import AdminSource from '../../database/sources/admin.source'
 import RecycleBinSource from '../../database/sources/recycleBin.source'
 import {
@@ -33,13 +26,10 @@ import UserManager from './user.manager'
 export default class AdminManager {
   static async onGetRecycleRecord(
     socket: TypedSocket,
-    request: EventReq<'get_recycle_record'>
+    raw: EventReq<'get_recycle_record'>
   ): Promise<EventRes<'get_recycle_record'>> {
     await AuthManager.checkAuth(socket, ['admin'])
-    if (!isRecycleRecordRequest(request))
-      throw new Error(
-        loc.no.error.messages.invalid_request('RecycleRecordRequest')
-      )
+    const request = parseRequest(requests.get_recycle_record, raw)
     return { success: true, ...RecycleBinSource.getRecord(request) }
   }
 
@@ -53,23 +43,19 @@ export default class AdminManager {
 
   static async onGetRecycleBin(
     socket: TypedSocket,
-    request: EventReq<'get_recycle_bin'>
+    raw: EventReq<'get_recycle_bin'>
   ): Promise<EventRes<'get_recycle_bin'>> {
     await AuthManager.checkAuth(socket, ['admin'])
-    if (!isRecyclePageRequest(request))
-      throw new Error(
-        loc.no.error.messages.invalid_request('RecyclePageRequest')
-      )
+    const request = parseRequest(requests.get_recycle_bin, raw)
     return { success: true, ...RecycleBinSource.getPage(request) }
   }
 
   static async onMutateRecycleBin(
     socket: TypedSocket,
-    request: EventReq<'mutate_recycle_bin'>
+    raw: EventReq<'mutate_recycle_bin'>
   ): Promise<EventRes<'mutate_recycle_bin'>> {
     await AuthManager.checkAuth(socket, ['admin'])
-    if (!isRecycleRequest(request))
-      throw new Error(loc.no.error.messages.invalid_request('RecycleRequest'))
+    const request = parseRequest(requests.mutate_recycle_bin, raw)
     const before = TournamentManager.getAllTournaments().flatMap(tournament => {
       const state = TournamentManager.getState(tournament.config.session)
       return state ? [state] : []
@@ -101,7 +87,7 @@ export default class AdminManager {
   }
 
   private static importRows(
-    tableName: ExportCsvRequest['table'],
+    tableName: CsvTable,
     data: Record<string, unknown>[]
   ) {
     const before = TournamentManager.getAllTournaments().flatMap(tournament => {
@@ -115,14 +101,35 @@ export default class AdminManager {
     })
   }
 
+  private static async csvRequest<T extends z.ZodType>(
+    socket: TypedSocket,
+    schema: T,
+    raw: { table?: unknown } | null | undefined
+  ): Promise<z.output<T>> {
+    const result = schema.safeParse(raw)
+    if (
+      !result.success &&
+      (typeof raw?.table !== 'string' ||
+        result.error.issues.some(issue => issue.path[0] !== 'table'))
+    ) {
+      throw new Error(
+        loc.no.error.messages.invalid_request(schema.description ?? 'Request')
+      )
+    }
+    await AuthManager.checkAuth(socket, ['admin'])
+    if (!result.success) throw new Error('Unknown CSV table')
+    return result.data
+  }
+
   static async onImportCsv(
     socket: TypedSocket,
-    request: EventReq<'import_csv'>
+    raw: EventReq<'import_csv'>
   ): Promise<EventRes<'import_csv'>> {
-    if (!isImportCsvRequest(request))
-      throw new Error(loc.no.error.messages.invalid_request('ImportCsvRequest'))
-
-    await AuthManager.checkAuth(socket, ['admin'])
+    const request = await AdminManager.csvRequest(
+      socket,
+      requests.import_csv,
+      raw
+    )
 
     console.debug(
       new Date().toISOString(),
@@ -168,7 +175,7 @@ export default class AdminManager {
   }
 
   private static filterColumnsForExport(
-    tableName: ExportCsvRequest['table'],
+    tableName: CsvTable,
     records: object[]
   ): Record<string, unknown>[] {
     const excludeColumns = new Set(['webhookCapture'])
@@ -187,12 +194,13 @@ export default class AdminManager {
 
   static async onExportCsv(
     socket: TypedSocket,
-    request: EventReq<'export_csv'>
+    raw: EventReq<'export_csv'>
   ): Promise<EventRes<'export_csv'>> {
-    if (!isExportCsvRequest(request))
-      throw new Error(loc.no.error.messages.invalid_request('ExportCsvRequest'))
-
-    await AuthManager.checkAuth(socket, ['admin'])
+    const request = await AdminManager.csvRequest(
+      socket,
+      requests.export_csv,
+      raw
+    )
 
     console.debug(
       new Date().toISOString(),

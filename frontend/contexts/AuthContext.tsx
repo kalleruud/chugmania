@@ -1,6 +1,9 @@
 import loc from '@common/locale/locales'
-import type { LoginRequest } from '@common/models/auth'
-import type { ErrorResponse, EventRes } from '@common/models/socket.io'
+import type {
+  ErrorResponse,
+  EventReq,
+  EventRes,
+} from '@common/models/socket.io'
 import { type LoginResponse, type UserInfo } from '@common/models/user'
 import {
   createContext,
@@ -20,7 +23,9 @@ type AuthContextType = {
   | {
       isLoggedIn: false
       loggedInUser: undefined
-      login: (request: Omit<LoginRequest, 'type'>) => Promise<EventRes<'login'>>
+      login: (
+        request: Omit<EventReq<'login'>, 'type'>
+      ) => Promise<EventRes<'login'>>
       logout: undefined
     }
   | {

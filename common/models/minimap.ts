@@ -1,5 +1,3 @@
-import { isRecord } from '../utils/utils'
-
 export type RoutePointKind = 'start' | 'checkpoint' | 'lap' | 'finish' | 'point'
 
 export type RoutePoint = {
@@ -18,21 +16,6 @@ export type TrackMetadata = {
   route: RoutePoint[]
 }
 
-export type TrackSectorsRequest = {
-  type: 'TrackSectorsRequest'
-  track: string
-}
-
-export function isTrackSectorsRequest(
-  data: unknown
-): data is TrackSectorsRequest {
-  return (
-    isRecord(data) &&
-    data.type === 'TrackSectorsRequest' &&
-    typeof data.track === 'string'
-  )
-}
-
 export type TimeRecord = {
   durationMs: number
   user: string
@@ -40,8 +23,9 @@ export type TimeRecord = {
 
 export type SectorRecord = TimeRecord & { sector: number }
 
-export type TrackSectorsResponse = {
-  success: true
+export type TrackRecords = {
   sectors: SectorRecord[]
   bestLap: TimeRecord | null
 }
+
+export type TrackSectorsResponse = { success: true } & TrackRecords

@@ -1,12 +1,8 @@
+import { parseRequest, requests } from '@backend/src/models/requests'
 import loc from '@common/locale/locales'
 import type { EditMatchRequest, Match } from '@common/models/match'
 import type { EventReq, EventRes } from '@common/models/socket.io'
 import {
-  isDeleteTournamentRequest,
-  isRenameTournamentGroupRequest,
-  isStartTournamentRequest,
-  isTournamentRequest,
-  isUpdateTournamentRequest,
   type Participant,
   type StartTournamentRequest,
   type TournamentConfig,
@@ -39,6 +35,8 @@ import {
 import { generateTournament } from './tournament.generator'
 import { tournamentSchedule } from './tournament.schedule'
 import TournamentSecurity from './tournament.security'
+
+const invalidTournament = loc.no.tournament.invalid
 
 type DraftInput = {
   id: string
@@ -325,11 +323,14 @@ export default class TournamentManager {
 
   static async onCreate(
     socket: TypedSocket,
-    request: EventReq<'create_tournament'>
+    raw: EventReq<'create_tournament'>
   ): Promise<EventRes<'create_tournament'>> {
     const user = await AuthManager.checkAuth(socket, ['admin', 'moderator'])
-    if (!isTournamentRequest(request))
-      throw new Error(loc.no.tournament.invalid)
+    const request = parseRequest(
+      requests.create_tournament,
+      raw,
+      invalidTournament
+    )
     TournamentManager.session(request.session)
     const response = TournamentSource.transaction(() => {
       if (TournamentSource.findActiveTournament(request.session))
@@ -352,11 +353,14 @@ export default class TournamentManager {
 
   static async onUpdate(
     socket: TypedSocket,
-    request: EventReq<'update_tournament'>
+    raw: EventReq<'update_tournament'>
   ): Promise<EventRes<'update_tournament'>> {
     const user = await AuthManager.checkAuth(socket)
-    if (!isUpdateTournamentRequest(request))
-      throw new Error(loc.no.tournament.invalid)
+    const request = parseRequest(
+      requests.update_tournament,
+      raw,
+      invalidTournament
+    )
     const response = TournamentManager.changeDraft(
       user.id,
       request,
@@ -370,11 +374,14 @@ export default class TournamentManager {
 
   static async onStart(
     socket: TypedSocket,
-    request: EventReq<'start_tournament'>
+    raw: EventReq<'start_tournament'>
   ): Promise<EventRes<'start_tournament'>> {
     const user = await AuthManager.checkAuth(socket)
-    if (!isStartTournamentRequest(request))
-      throw new Error(loc.no.tournament.invalid)
+    const request = parseRequest(
+      requests.start_tournament,
+      raw,
+      invalidTournament
+    )
     const response = TournamentManager.changeDraft(
       user.id,
       { session: request.session, previewKey: request.previewKey },
@@ -401,33 +408,35 @@ export default class TournamentManager {
 
   static async onGet(
     socket: TypedSocket,
-    request: { session: string }
+    raw: EventReq<'get_tournament'>
   ): Promise<EventRes<'get_tournament'>> {
     const user = await AuthManager.checkAuth(socket)
-    if (!isTournamentRequest(request))
-      throw new Error(loc.no.tournament.invalid)
+    const request = parseRequest(
+      requests.get_tournament,
+      raw,
+      invalidTournament
+    )
     TournamentManager.session(request.session, true)
     return TournamentManager.response(request.session, user.id)
   }
 
   static async onRenameGroup(
     socket: TypedSocket,
-    request: EventReq<'rename_tournament_group'>
+    raw: EventReq<'rename_tournament_group'>
   ): Promise<EventRes<'rename_tournament_group'>> {
     const user = await AuthManager.checkAuth(socket)
-    if (!isRenameTournamentGroupRequest(request))
-      throw new Error(loc.no.tournament.invalidGroupName)
+    const request = parseRequest(
+      requests.rename_tournament_group,
+      raw,
+      loc.no.tournament.invalidGroupName
+    )
     TournamentManager.session(request.session, true)
     const details = TournamentSource.transaction(() => {
       const state = TournamentSource.loadTournament(request.session)
       if (state) TournamentSecurity.authorize(user.id, state.config, 'started')
       if (!state?.groups.some(group => group.id === request.groupId))
         throw new Error(loc.no.tournament.invalidGroup)
-      TournamentSource.renameGroup(
-        state.id,
-        request.groupId,
-        request.name.trim()
-      )
+      TournamentSource.renameGroup(state.id, request.groupId, request.name)
       const details = TournamentManager.getDetails(request.session)
       if (!details) throw new Error(loc.no.tournament.invalidGroup)
       return details
@@ -443,11 +452,14 @@ export default class TournamentManager {
 
   static async onDelete(
     socket: TypedSocket,
-    request: EventReq<'delete_tournament'>
+    raw: EventReq<'delete_tournament'>
   ): Promise<EventRes<'delete_tournament'>> {
     const user = await AuthManager.checkAuth(socket)
-    if (!isDeleteTournamentRequest(request))
-      throw new Error(loc.no.tournament.invalid)
+    const request = parseRequest(
+      requests.delete_tournament,
+      raw,
+      invalidTournament
+    )
     TournamentManager.session(request.session, true)
     const row = TournamentSource.findActiveTournament(request.session)
     if (row)

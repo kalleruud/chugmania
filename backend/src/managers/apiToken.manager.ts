@@ -1,9 +1,8 @@
+import { parseRequest, requests } from '@backend/src/models/requests'
 import loc from '@common/locale/locales'
 import {
   CALENDAR_TOKEN_NAME,
   defaultApiTokenExpiry,
-  isApiTokenRequest,
-  isCreateApiTokenRequest,
   MAX_API_TOKEN_NAME_LENGTH,
   MAX_API_TOKENS,
   type ApiToken,
@@ -19,7 +18,7 @@ import { broadcastApiTokens, type TypedSocket } from '../server'
 import AuthManager from './auth.manager'
 import UserManager from './user.manager'
 
-type CreateOptions = { name: string; expiresAt?: number | null }
+type CreateOptions = Omit<EventReq<'create_api_token'>, 'type'>
 
 export default class ApiTokenManager {
   private static readonly TOUCH_INTERVAL_MS = 60_000
@@ -160,12 +159,9 @@ export default class ApiTokenManager {
 
   static async onCreateApiToken(
     socket: TypedSocket,
-    request: EventReq<'create_api_token'>
+    raw: EventReq<'create_api_token'>
   ): Promise<EventRes<'create_api_token'>> {
-    if (!isCreateApiTokenRequest(request))
-      throw new Error(
-        loc.no.error.messages.invalid_request('CreateApiTokenRequest')
-      )
+    const request = parseRequest(requests.create_api_token, raw)
     const owner = await AuthManager.checkAuth(socket)
     const created = ApiTokenManager.create(owner, request)
     console.info(
@@ -178,10 +174,9 @@ export default class ApiTokenManager {
 
   static async onRevokeApiToken(
     socket: TypedSocket,
-    request: EventReq<'revoke_api_token'>
+    raw: EventReq<'revoke_api_token'>
   ): Promise<EventRes<'revoke_api_token'>> {
-    if (!isApiTokenRequest(request))
-      throw new Error(loc.no.error.messages.invalid_request('ApiTokenRequest'))
+    const request = parseRequest(requests.revoke_api_token, raw)
     const actor = await AuthManager.checkAuth(socket, undefined, true)
     const token = ApiTokenSource.findActiveById(request.id)
     if (!token) throw new Error(loc.no.error.messages.not_in_db(request.id))
@@ -202,10 +197,9 @@ export default class ApiTokenManager {
 
   static async onRevealApiToken(
     socket: TypedSocket,
-    request: EventReq<'reveal_api_token'>
+    raw: EventReq<'reveal_api_token'>
   ): Promise<EventRes<'reveal_api_token'>> {
-    if (!isApiTokenRequest(request))
-      throw new Error(loc.no.error.messages.invalid_request('ApiTokenRequest'))
+    const request = parseRequest(requests.reveal_api_token, raw)
     const actor = await AuthManager.checkAuth(socket, undefined, true)
     const token = ApiTokenSource.findActiveById(request.id)
     if (!token) throw new Error(loc.no.error.messages.not_in_db(request.id))

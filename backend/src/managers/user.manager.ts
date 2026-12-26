@@ -1,10 +1,7 @@
+import { parseRequest, requests } from '@backend/src/models/requests'
 import loc from '@common/locale/locales'
-import { isRegisterRequest } from '@common/models/auth'
 import type { EventReq, EventRes } from '@common/models/socket.io'
 import {
-  isDeleteUserRequest,
-  isEditUserRequest,
-  isMergeUsersRequest,
   type LoginResponse,
   type User,
   type UserInfo,
@@ -31,12 +28,10 @@ export const DEV_ADMIN = {
 }
 
 export default class UserManager {
-  static readonly table = users
-
   static async ensureDevAdmin(): Promise<void> {
     if (await UserManager.userExists(DEV_ADMIN.email)) return
 
-    await db.insert(users).values({
+    UserSource.create({
       email: DEV_ADMIN.email,
       firstName: 'Dev',
       lastName: 'Admin',
@@ -64,32 +59,6 @@ export default class UserManager {
   static async getUserById(id: User['id']) {
     const user = await db.query.users.findFirst({ where: eq(users.id, id) })
     if (!user) throw new Error(loc.no.error.messages.not_in_db(id))
-    return user
-  }
-
-  static async updateUser(
-    id: User['id'],
-    updates: Partial<typeof UserManager.table.$inferInsert>
-  ): Promise<User> {
-    const entries = Object.entries({
-      ...updates,
-      createdAt: updates.createdAt ? new Date(updates.createdAt) : undefined,
-      deletedAt: updates.deletedAt && new Date(updates.deletedAt),
-      updatedAt: undefined,
-    } satisfies typeof updates).filter(([, value]) => value !== undefined)
-
-    if (entries.length === 0) {
-      throw new Error(loc.no.error.messages.missing_data)
-    }
-
-    const data = await db
-      .update(users)
-      .set(Object.fromEntries(entries))
-      .where(eq(users.id, id))
-      .returning()
-
-    const user = data[0]
-    broadcast('all_users', await UserManager.getAllUsers())
     return user
   }
 
@@ -130,11 +99,9 @@ export default class UserManager {
 
   static async onEditUser(
     socket: TypedSocket,
-    request: EventReq<'edit_user'>
+    raw: EventReq<'edit_user'>
   ): Promise<EventRes<'edit_user'>> {
-    if (!isEditUserRequest(request)) {
-      throw new Error(loc.no.error.messages.invalid_request('EditUserRequest'))
-    }
+    const request = parseRequest(requests.edit_user, raw)
 
     const actor = await AuthManager.checkAuth(socket, undefined, true)
 
@@ -155,28 +122,20 @@ export default class UserManager {
       throw new Error(loc.no.error.messages.incorrect_password)
     }
 
-    const updates: Partial<typeof users.$inferInsert> = {
-      email: request.email,
-      firstName: request.firstName,
-      lastName: request.lastName,
-      shortName: request.shortName,
-      deletedAt: request.deletedAt,
-      passwordHash: request.newPassword
-        ? await AuthManager.hash(request.newPassword)
+    const { type, id, password, newPassword, role, createdAt, ...fields } =
+      request
+    const updates = {
+      ...fields,
+      role: isAdmin ? role : undefined,
+      createdAt: isAdmin ? createdAt : undefined,
+      passwordHash: newPassword
+        ? await AuthManager.hash(newPassword)
         : undefined,
     }
+    if (Object.values(updates).every(value => value === undefined))
+      throw new Error(loc.no.error.messages.missing_data)
 
-    // Only admins can set role and createdAt
-    if (isAdmin) {
-      if (request.role !== undefined) {
-        updates.role = request.role
-      }
-      if (request.createdAt !== undefined) {
-        updates.createdAt = request.createdAt
-      }
-    }
-
-    const updatedUser = await UserManager.updateUser(request.id, updates)
+    const updatedUser = UserSource.update(id, updates)
     const { userInfo } = UserManager.toUserInfo(updatedUser)
 
     console.info(
@@ -217,13 +176,9 @@ export default class UserManager {
 
   static async onDeleteUser(
     socket: TypedSocket,
-    request: EventReq<'delete_user'>
+    raw: EventReq<'delete_user'>
   ): Promise<EventRes<'delete_user'>> {
-    if (!isDeleteUserRequest(request)) {
-      throw new Error(
-        loc.no.error.messages.invalid_request('DeleteUserRequest')
-      )
-    }
+    const request = parseRequest(requests.delete_user, raw)
 
     await AuthManager.checkAuth(socket, ['admin'])
 
@@ -261,13 +216,9 @@ export default class UserManager {
 
   static async onMergeUsers(
     socket: TypedSocket,
-    request: EventReq<'merge_users'>
+    raw: EventReq<'merge_users'>
   ): Promise<EventRes<'merge_users'>> {
-    if (!isMergeUsersRequest(request)) {
-      throw new Error(
-        loc.no.error.messages.invalid_request('MergeUsersRequest')
-      )
-    }
+    const request = parseRequest(requests.merge_users, raw)
 
     await AuthManager.checkAuth(socket, ['admin'])
     const errors = loc.no.user.merge.error
@@ -314,11 +265,9 @@ export default class UserManager {
 
   static async onRegister(
     socket: TypedSocket,
-    request: EventReq<'register'>
+    raw: EventReq<'register'>
   ): Promise<EventRes<'register'>> {
-    if (!isRegisterRequest(request)) {
-      throw new Error(loc.no.error.messages.invalid_request('RegisterRequest'))
-    }
+    const request = parseRequest(requests.register, raw)
 
     const { data: actor } = await tryCatchAsync(AuthManager.checkAuth(socket))
     const userAlreadyExists = await UserManager.userExists(request.email)
@@ -331,23 +280,12 @@ export default class UserManager {
     if (!isFirstUser && role !== 'user' && actor?.role !== 'admin')
       throw new Error(loc.no.error.messages.insufficient_permissions)
 
-    const passwordHash = await AuthManager.hash(request.password)
-
-    const newUser = await db
-      .insert(users)
-      .values({
-        email: request.email,
-        firstName: request.firstName,
-        lastName: request.lastName,
-        shortName: request.shortName,
-        createdAt: request.createdAt ? new Date(request.createdAt) : undefined,
-        passwordHash,
-        role,
-      })
-      .returning()
-
-    const createdUser = newUser.at(0)
-    if (!createdUser) throw new Error(loc.no.error.messages.db_failed)
+    const { type, password, ...profile } = request
+    const createdUser = UserSource.create({
+      ...profile,
+      role,
+      passwordHash: await AuthManager.hash(password),
+    })
 
     const { userInfo } = UserManager.toUserInfo(createdUser)
 

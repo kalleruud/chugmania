@@ -1,6 +1,6 @@
+import { parseRequest, requests } from '@backend/src/models/requests'
 import loc from '@common/locale/locales'
 import {
-  isSetActiveEntryRequest,
   type ActiveEntryOverrides,
   type EntryRef,
 } from '@common/models/activeEntry'
@@ -44,12 +44,9 @@ export default class ActiveEntryManager {
 
   static async onSetActiveEntry(
     socket: TypedSocket,
-    request: EventReq<'set_active_entry'>
+    raw: EventReq<'set_active_entry'>
   ): Promise<EventRes<'set_active_entry'>> {
-    if (!isSetActiveEntryRequest(request))
-      throw new Error(
-        loc.no.error.messages.invalid_request('SetActiveEntryRequest')
-      )
+    const request = parseRequest(requests.set_active_entry, raw)
     await AuthManager.checkAuth(socket, ['admin', 'moderator'])
 
     const session = await SessionManager.getSession(request.session)

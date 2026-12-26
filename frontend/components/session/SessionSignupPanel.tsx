@@ -143,8 +143,8 @@ export default function SessionSignupPanel({
           <Select
             value={response}
             onValueChange={value => {
-              if (value === 'yes' || value === 'no' || value === 'maybe')
-                handleRsvp(value, user)
+              const choice = RESPONSE_OPTIONS.find(o => o.response === value)
+              if (choice) handleRsvp(choice.response, user)
             }}
             disabled={disabled}>
             <SelectTrigger aria-label={`${user.firstName}: RSVP`}>

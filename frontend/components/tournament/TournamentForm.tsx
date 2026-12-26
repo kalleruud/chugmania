@@ -4,7 +4,7 @@ import { useData } from '@/contexts/DataContext'
 import { trackToLookupItem } from '@/lib/lookup-utils'
 import loc from '@common/locale/locales'
 import {
-  isPreviewVisibility,
+  previewVisibilities,
   type TournamentConfig,
   type TournamentDetails,
 } from '@common/models/tournament'
@@ -170,8 +170,10 @@ export default function TournamentForm({
           <NativeSelect
             value={config.previewVisibility}
             onChange={event => {
-              if (isPreviewVisibility(event.target.value))
-                change({ ...config, previewVisibility: event.target.value })
+              const previewVisibility = previewVisibilities.find(
+                v => v === event.target.value
+              )
+              if (previewVisibility) change({ ...config, previewVisibility })
             }}>
             <option value='visible'>Vis alt</option>
             <option value='hide_tracks'>Skjul baner</option>

@@ -1,8 +1,8 @@
-import loc from '@common/locale/locales'
+import { parseRequest, requests } from '@backend/src/models/requests'
 import {
-  isTrackSectorsRequest,
   type SectorRecord,
   type TimeRecord,
+  type TrackRecords,
 } from '@common/models/minimap'
 import type { EventReq, EventRes } from '@common/models/socket.io'
 import type { CreateTrack, Game, TrackRow } from '@common/models/track'
@@ -144,10 +144,7 @@ export default class WebhookManager {
     })
   }
 
-  static trackRecords(track: string): {
-    sectors: SectorRecord[]
-    bestLap: TimeRecord | null
-  } {
+  static trackRecords(track: string): TrackRecords {
     const best = new Map<number, SectorRecord>()
     let bestLap: TimeRecord | null = null
     for (const { capture, users } of WebhookSource.getTrackRuns(track)) {
@@ -173,12 +170,9 @@ export default class WebhookManager {
 
   static async onGetTrackSectors(
     socket: TypedSocket,
-    request: EventReq<'get_track_sectors'>
+    raw: EventReq<'get_track_sectors'>
   ): Promise<EventRes<'get_track_sectors'>> {
-    if (!isTrackSectorsRequest(request))
-      throw new Error(
-        loc.no.error.messages.invalid_request('TrackSectorsRequest')
-      )
+    const request = parseRequest(requests.get_track_sectors, raw)
     await AuthManager.checkAuth(socket)
     return { success: true, ...WebhookManager.trackRecords(request.track) }
   }
