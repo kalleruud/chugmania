@@ -19,7 +19,7 @@ import AuthManager from './auth.manager'
 import ChugTimeManager from './chugtime.manager'
 import RatingManager from './rating.manager'
 import ResultManager from './result.manager'
-import { seatWinner } from './tournament/tournament'
+import { seatWinner, swappedManualTimes } from './tournament/tournament'
 import TournamentManager from './tournament/tournament.manager'
 import WebhookManager from './webhook.manager'
 
@@ -228,6 +228,7 @@ export default class MatchManager {
         user1: match.user2,
         user2: match.user1,
         winner: seatWinner(match),
+        ...swappedManualTimes(match),
       })
     }
 
