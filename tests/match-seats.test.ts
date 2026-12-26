@@ -2,7 +2,7 @@ import loc from '@common/locale/locales'
 import { expect, test } from 'bun:test'
 import assert from 'node:assert/strict'
 import MatchManager from '../backend/src/managers/match.manager'
-import { latest } from './setup'
+import { broadcast, latest } from './setup'
 import * as api from './utils'
 
 test('seat swaps preserve manual winners and require two seats', async () => {
@@ -11,6 +11,13 @@ test('seat swaps preserve manual winners and require two seats', async () => {
   const user1 = left.id
   const user2 = (await api.createUser('seat-right')).id
   const session = await api.createSession(mod)
+  broadcast.mockClear()
+  const blank = MatchManager.onCreateMatch(mod, { type: 'CreateMatchRequest' })
+  await assert.rejects(blank, {
+    message: loc.no.error.messages.invalid_request('CreateMatchRequest'),
+  })
+  await assert.rejects(api.postLap(mod, {}))
+  expect(broadcast).not.toHaveBeenCalled()
   const { id } = await api.createMatch(mod, session, {
     user1,
     user2,

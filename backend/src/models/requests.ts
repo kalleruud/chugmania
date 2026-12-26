@@ -1,10 +1,10 @@
 import loc from '@common/locale/locales'
 import { csvTables } from '@common/models/importCsv'
-import { MATCH_STAGE_CODES, type MatchStage } from '@common/models/match'
 import { RECYCLE_MAX_PAGE_SIZE, recycleTables } from '@common/models/recycleBin'
 import { MAX_TOURNAMENT_GROUP_NAME_LENGTH } from '@common/models/tournament'
 import { createInsertSchema } from 'drizzle-zod'
 import { z } from 'zod'
+import { matchStage } from '../../database/matchStage'
 import {
   matches,
   sessions,
@@ -60,18 +60,6 @@ const signup = createInsertSchema(sessionSignups).pick({
   session: true,
   user: true,
   response: true,
-})
-
-export const matchStage = z.custom<MatchStage>(value => {
-  if (typeof value !== 'string') return false
-  if (Object.hasOwn(MATCH_STAGE_CODES, value)) return true
-  if (!/^round_[1-9]\d*$/.test(value)) return false
-  const size = Number(value.slice(6))
-  return (
-    Number.isSafeInteger(size) &&
-    size >= 32 &&
-    Number.isInteger(Math.log2(size))
-  )
 })
 
 const lap = createInsertSchema(timeEntries, {
@@ -159,7 +147,7 @@ export const requests = {
     id: id.optional(),
     createdAt: date.optional(),
     webhookCapture: id.nullish(),
-  }),
+  }).refine(({ user, track, session }) => !!(user || track || session)),
   edit_time_entry: tagged('EditTimeEntryRequest', {
     ...lap.shape,
     id,
@@ -170,7 +158,9 @@ export const requests = {
   create_match: tagged('CreateMatchRequest', {
     ...match.shape,
     webhookCapture: id.nullish(),
-  }),
+  }).refine(
+    ({ user1, user2, track, session }) => !!(user1 || user2 || track || session)
+  ),
   edit_match: tagged('EditMatchRequest', { ...match.shape, id, deletedAt }),
   delete_match: tagged('DeleteMatchRequest', { id }),
   swap_match_seats: tagged('SwapMatchSeatsRequest', { id }),

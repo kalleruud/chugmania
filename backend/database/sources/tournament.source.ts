@@ -21,8 +21,8 @@ import type {
   SQLiteUpdateSetSource,
 } from 'drizzle-orm/sqlite-core'
 import { isDeepStrictEqual } from 'node:util'
-import { matchStage } from '../../src/models/requests'
 import db, { database } from '../database'
+import { matchStage } from '../matchStage'
 import {
   matches,
   sessions,
