@@ -1,24 +1,13 @@
+import type { ServerToClientEvents } from '@common/models/socket.io'
 import type { TournamentDetails } from '@common/models/tournament'
-import { Database } from 'bun:sqlite'
-import { afterAll, mock } from 'bun:test'
-import { drizzle } from 'drizzle-orm/bun-sqlite'
-import { migrate } from 'drizzle-orm/bun-sqlite/migrator'
-import * as schema from '../backend/database/schema'
+import { afterAll, afterEach, mock, setSystemTime } from 'bun:test'
+import assert from 'node:assert/strict'
 import type { TypedSocket } from '../backend/src/server'
 
 process.env.SECRET = 'test-secret'
 process.env.DATABASE_PATH = ':memory:'
 
-const database = new Database(':memory:')
-database.run('PRAGMA foreign_keys = ON')
-export const db = drizzle(database, { schema })
-migrate(db, { migrationsFolder: 'drizzle' })
-
-mock.module('../backend/database/database', () => ({ default: db, database }))
-export const fetchNextMapId = mock((): Promise<string | null> =>
-  Promise.resolve(null)
-)
-mock.module('../backend/src/utils/trackmania-io', () => ({ fetchNextMapId }))
+const { database } = await import('../backend/database/database')
 const { default: TournamentSecurity } =
   await import('../backend/src/managers/tournament/tournament.security')
 export const tournamentSockets = new Set<TypedSocket>()
@@ -30,17 +19,24 @@ export const broadcastTournaments = mock(
 )
 export const notifyRecycleBin = mock<(except?: TypedSocket) => Promise<void>>()
 export const apiTokenSockets = new Set<TypedSocket>()
-export const pendingApiTokenEmits: Promise<void>[] = []
-export const broadcastApiTokens = mock(
-  (owner?: string, revokedByAdmin?: string) => {
-    for (const socket of apiTokenSockets)
-      pendingApiTokenEmits.push(
-        ApiTokenManager.emit(socket, owner, revokedByAdmin)
-      )
-  }
-)
+const pendingApiTokenEmits: Promise<void>[] = []
+export const flushApiTokens = () => Promise.all(pendingApiTokenEmits.splice(0))
+function broadcastApiTokens(owner?: string, revokedByAdmin?: string) {
+  for (const socket of apiTokenSockets)
+    pendingApiTokenEmits.push(
+      ApiTokenManager.emit(socket, owner, revokedByAdmin)
+    )
+}
+export const broadcast =
+  mock<(event: keyof ServerToClientEvents, payload: unknown) => void>()
+export function latest<E extends keyof ServerToClientEvents>(event: E) {
+  const call = broadcast.mock.calls.findLast(([key]) => key === event)
+  assert(call, `No ${event} broadcast`)
+  return call[1] as Parameters<ServerToClientEvents[E]>[0]
+}
+
 mock.module('../backend/src/server', () => ({
-  broadcast: mock(),
+  broadcast,
   broadcastTournaments,
   notifyRecycleBin,
   broadcastApiTokens,
@@ -48,4 +44,21 @@ mock.module('../backend/src/server', () => ({
 const { default: ApiTokenManager } =
   await import('../backend/src/managers/apiToken.manager')
 
-afterAll(() => database.close())
+export async function startMinimaps() {
+  const { default: Minimaps } =
+    await import('../backend/src/managers/minimap/minimap.manager')
+  Minimaps.start()
+}
+
+afterEach(async () => {
+  await flushApiTokens()
+  apiTokenSockets.clear()
+  tournamentSockets.clear()
+  setSystemTime()
+  mock.clearAllMocks()
+})
+
+afterAll(() => {
+  mock.restore()
+  database.close()
+})

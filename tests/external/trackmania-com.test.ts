@@ -1,19 +1,15 @@
 import { describe, expect, test } from 'bun:test'
-import { assertResponse } from '../utils'
-import { EXTERNAL_TIMEOUT_MS, trackImporter } from './utils'
+import { EXTERNAL_TIMEOUT_MS, importTrack } from './utils'
 
 describe('trackmania.com', () => {
-  const importTrack = trackImporter('external-trackmania-com')
-
   test(
     'imports a track by looking up its uid',
     async () => {
-      const response = await importTrack(
+      const track = await importTrack(
         'https://www.trackmania.com/tracks/a22v0nplKvkZ7pRNLYekEz4C14m'
       )
-      assertResponse(response)
 
-      expect(response.track).toMatchObject({
+      expect(track).toMatchObject({
         game: 'next',
         uid: 'a22v0nplKvkZ7pRNLYekEz4C14m',
         name: 'Mount Stratos',

@@ -1,188 +1,117 @@
-import { describe, expect, test } from 'bun:test'
-import { eq } from 'drizzle-orm'
+import loc from '@common/locale/locales'
+import type { UserInfo } from '@common/models/user'
+import { expect, test } from 'bun:test'
 import assert from 'node:assert/strict'
-import {
-  matches,
-  sessionDateVotes,
-  sessionSignups,
-  timeEntries,
-  users,
-} from '../backend/database/schema'
-import MatchManager from '../backend/src/managers/match.manager'
-import TimeEntryManager from '../backend/src/managers/timeEntry.manager'
-import UserManager from '../backend/src/managers/user.manager'
-import { db } from './setup'
-import {
-  assertResponse,
-  createSession,
-  createTracks,
-  createUser,
-  login,
-} from './utils'
+import AuthManager from '../backend/src/managers/auth.manager'
+import { latest } from './setup'
+import * as api from './utils'
 
-function getUser(id: string) {
-  const user = db.select().from(users).where(eq(users.id, id)).get()
-  assert(user, `Missing user ${id}`)
-  return user
-}
-
-describe('Merge users', () => {
-  test.serial(
-    'moves references to the kept user and fills its empty fields',
-    async () => {
-      const admin = await login(createUser('merge-admin-1', 'admin'))
-      const source = createUser('merge-source', 'user', 'merge-source')
-      const target = createUser('merge-target', 'user', 'merge-target')
-      const other = createUser('merge-other', 'user', 'merge-other')
-      db.update(users)
-        .set({ lastName: 'Duplikat', shortName: 'MDUP' })
-        .where(eq(users.id, target.id))
-        .run()
-      const [track] = createTracks()
-      const shared = await createSession(admin, [
-        { user: source.id, response: 'yes' },
-        { user: target.id, response: 'no' },
-      ])
-      const targetOnly = await createSession(admin, [
-        { user: target.id, response: 'maybe' },
-      ])
-      db.insert(sessionDateVotes)
-        .values([
-          { session: shared.id, user: source.id, dates: [1] },
-          { session: shared.id, user: target.id, dates: [2] },
-          { session: targetOnly.id, user: target.id, dates: [3] },
-        ])
-        .run()
-      await TimeEntryManager.onPostTimeEntry(admin, {
-        type: 'CreateTimeEntryRequest',
-        id: 'merge-lap',
-        user: target.id,
-        track: track.id,
-        session: targetOnly.id,
-        duration: 60000,
-      }).then(assertResponse)
-      await MatchManager.onCreateMatch(admin, {
-        type: 'CreateMatchRequest',
-        user1: other.id,
-        user2: target.id,
-        track: track.id,
-        status: 'completed',
-        winner: target.id,
-      }).then(assertResponse)
-
-      assertResponse(
-        await UserManager.onMergeUsers(admin, {
-          type: 'MergeUsersRequest',
-          source: source.id,
-          target: target.id,
-        })
-      )
-
-      const kept = getUser(source.id)
-      expect(kept).toMatchObject({
-        firstName: 'merge-source',
-        email: source.email,
-        lastName: 'Duplikat',
-        shortName: 'MDUP',
-        deletedAt: null,
-      })
-      expect(getUser(target.id).deletedAt).toBeInstanceOf(Date)
-      const allUsers = await UserManager.getAllUsers()
-      expect(allUsers.map(user => user.id)).not.toContain(target.id)
-
-      const signups = db
-        .select()
-        .from(sessionSignups)
-        .where(eq(sessionSignups.user, source.id))
-        .all()
-      expect(
-        signups
-          .filter(signup => signup.deletedAt === null)
-          .map(signup => [signup.session, signup.response])
-          .toSorted()
-      ).toEqual(
-        [
-          [shared.id, 'yes'],
-          [targetOnly.id, 'maybe'],
-        ].toSorted()
-      )
-      expect(
-        db
-          .select({
-            session: sessionDateVotes.session,
-            dates: sessionDateVotes.dates,
-          })
-          .from(sessionDateVotes)
-          .where(eq(sessionDateVotes.user, source.id))
-          .all()
-          .toSorted((a, b) => a.dates[0] - b.dates[0])
-      ).toEqual([
-        { session: shared.id, dates: [1] },
-        { session: targetOnly.id, dates: [3] },
-      ])
-      expect(
-        db
-          .select()
-          .from(timeEntries)
-          .where(eq(timeEntries.id, 'merge-lap'))
-          .get()?.user
-      ).toBe(source.id)
-      expect(
-        db.select().from(matches).where(eq(matches.user1, other.id)).get()
-      ).toMatchObject({ user2: source.id, winner: source.id })
-    }
-  )
-
-  test('rejects merges by players, moderators and of a user into itself', async () => {
-    const player = createUser('merge-player')
-    const moderator = createUser('merge-mod-2', 'moderator')
-    const admin = createUser('merge-admin', 'admin')
-    const duplicate = createUser('merge-duplicate')
-
-    await assert.rejects(
-      UserManager.onMergeUsers(await login(player), {
-        type: 'MergeUsersRequest',
-        source: player.id,
-        target: duplicate.id,
-      })
-    )
-    await assert.rejects(
-      UserManager.onMergeUsers(await login(moderator), {
-        type: 'MergeUsersRequest',
-        source: player.id,
-        target: duplicate.id,
-      })
-    )
-    await assert.rejects(
-      UserManager.onMergeUsers(await login(admin), {
-        type: 'MergeUsersRequest',
-        source: duplicate.id,
-        target: duplicate.id,
-      })
-    )
-    expect(getUser(duplicate.id).deletedAt).toBeNull()
+test('registration rejects elevated roles and duplicate emails', async () => {
+  const player = await api.loginAs('registration-player')
+  const mod = await api.loginAs('registration-mod', 'moderator')
+  const socket = api.createTestSocket('anonymous')
+  for (const role of ['admin', 'moderator'] satisfies UserInfo['role'][])
+    for (const actor of [socket, player, mod])
+      await assert.rejects(api.register(actor, 'new', role), api.denied)
+  const user = await api.register(socket, 'new')
+  expect(user.role).toBe('user')
+  await assert.rejects(api.register(socket, 'new'), {
+    message: loc.no.error.messages.email_already_exists,
   })
+  const auth = await AuthManager.refreshToken(await api.login(user))
+  api.assertResponse(auth)
+  expect(auth.userId).toBe(user.id)
+})
 
-  test('rejects users who raced each other in a match', async () => {
-    const admin = await login(createUser('merge-rival-admin', 'admin'))
-    const first = createUser('merge-rival-1')
-    const second = createUser('merge-rival-2')
-    const [track] = createTracks()
-    await MatchManager.onCreateMatch(admin, {
-      type: 'CreateMatchRequest',
-      user1: first.id,
-      user2: second.id,
-      track: track.id,
-    }).then(assertResponse)
+test('profile changes require the current password or administrator access', async () => {
+  const user = await api.createUser('profile')
+  const player = await api.login(user)
+  const peer = await api.createUser('profile-peer')
+  const edit = { lastName: 'Racer', password: 'wrong' }
+  await assert.rejects(
+    api.editUser(player, { ...edit, id: peer.id }),
+    api.denied
+  )
+  await assert.rejects(api.editUser(player, { ...edit, id: user.id }), {
+    message: loc.no.error.messages.incorrect_password,
+  })
+  await api.editUser(await api.adminSocket(), { ...edit, id: peer.id })
+  const profile = (id: string) => latest('all_users').find(u => u.id === id)
+  expect(profile(peer.id)?.lastName).toBe('Racer')
+  const newPassword = 'updated-password'
+  await api.editUser(player, {
+    id: user.id,
+    password: api.PASSWORD,
+    newPassword,
+    lastName: 'Driver',
+    role: 'admin',
+  })
+  expect(profile(user.id)).toMatchObject({ lastName: 'Driver', role: 'user' })
+  const [event, data] = player.emit.mock.lastCall ?? []
+  expect(event).toBe('user_data')
+  expect(data).toMatchObject({ success: true, userId: user.id })
+  expect(data).toHaveProperty('token', expect.any(String))
+  await assert.rejects(api.login(user), {
+    message: loc.no.error.messages.incorrect_login,
+  })
+  await api.login(user, newPassword)
+}, 15000)
 
-    await assert.rejects(
-      UserManager.onMergeUsers(admin, {
-        type: 'MergeUsersRequest',
-        source: first.id,
-        target: second.id,
-      }),
-      /match mot hverandre/
-    )
-    expect(getUser(second.id).deletedAt).toBeNull()
+test('admin merges preserve signups and results unless players raced each other', async () => {
+  const admin = await api.adminSocket()
+  const kept = await api.createUser('merge-kept')
+  const source = kept.id
+  const duplicate = await api.createUser('merge-duplicate')
+  const target = duplicate.id
+  const other = await api.createUser('merge-other', 'moderator')
+  const player = await api.login(kept)
+  await api.editUser(admin, { id: target, lastName: 'Racer' })
+  const session = await api.createPoll(admin, [1, 2, 3])
+  const moved = await api.createPoll(admin, [1, 2, 3])
+  const guest = await api.login(duplicate)
+  await api.vote(player, session, [1])
+  await api.vote(guest, session, [2])
+  await api.vote(guest, moved, [3])
+  await api.editSession(admin, {
+    id: session,
+    status: 'confirmed',
+    date: new Date(1),
+  })
+  const lap = { session, user: target, duration: 60000 }
+  await assert.rejects(api.postLap(player, lap), api.denied)
+  await api.postLap(admin, lap)
+  const { id } = await api.createMatch(admin, session, {
+    user1: other.id,
+    user2: target,
+    status: 'completed',
+    winner: target,
+  })
+  for (const actor of [player, await api.login(other)])
+    await assert.rejects(api.mergeUsers(actor, source, target), api.denied)
+  await assert.rejects(api.mergeUsers(admin, source, source), {
+    message: loc.no.user.merge.error.same_user,
+  })
+  await api.mergeUsers(admin, source, target)
+  const stats = latest('all_achievements').stats
+  expect(stats[source]?.results).toBe(2)
+  expect(stats[target]).toBeUndefined()
+  expect(latest('all_sessions').find(s => s.id === moved)).toMatchObject({
+    signups: [{ user: { id: source, lastName: 'Racer' }, response: 'maybe' }],
+    dateVotes: [{ user: { id: source }, dates: [3] }],
+  })
+  expect(latest('all_sessions').find(s => s.id === session)).toMatchObject({
+    signups: [{ user: { id: source }, response: 'yes' }],
+    dateVotes: [{ dates: [1] }],
+  })
+  expect(
+    latest('all_time_entries').find(l => l.session === session)?.user
+  ).toBe(source)
+  expect(latest('all_matches').find(m => m.id === id)).toMatchObject({
+    user2: source,
+    winner: source,
+  })
+  expect(latest('all_users').some(u => u.id === target)).toBe(false)
+  await assert.rejects(api.mergeUsers(admin, source, other.id), {
+    message: loc.no.user.merge.error.shared_match,
   })
 })

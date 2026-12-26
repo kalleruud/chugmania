@@ -1,91 +1,82 @@
 import { expect, test } from 'bun:test'
 import assert from 'node:assert/strict'
-import { matches, sessions, timeEntries } from '../backend/database/schema'
-import RatingManager from '../backend/src/managers/rating.manager'
-import { db } from './setup'
-import { createTracks, createUser } from './utils'
+import { latest } from './setup'
+import * as api from './utils'
 
-test('overall rank movement spans three result sessions including track-only sessions', () => {
-  const a = createUser('movement-a').id
-  const b = createUser('movement-b').id
-  const newcomer = createUser('movement-new').id
-  const [track] = createTracks()
-  const session = (day: number) =>
-    db
-      .insert(sessions)
-      .values({
-        name: 'Ranking movement',
-        date: new Date(Date.UTC(2300, 0, day)),
-      })
-      .returning()
-      .get().id
-  const game = (session: string, winner: string) =>
-    db
-      .insert(matches)
-      .values({ session, user1: a, user2: b, winner, status: 'completed' })
-      .run()
-  const time = (session: string, user: string, duration: number) =>
-    db
-      .insert(timeEntries)
-      .values({ session, user, track: track.id, duration, status: 'completed' })
-      .run()
-  game(session(1), a)
-  RatingManager.recalculate()
+const rating = (id: string) => {
+  const row = latest('all_rankings').find(row => row.user === id)
+  assert(row)
+  return row
+}
+
+test('overall rank movement spans three result sessions including track-only sessions', async () => {
+  const [a, b, newcomer] = (
+    await api.createUsers(['movement-a', 'movement-b', 'movement-new'])
+  ).map(u => u.id)
+  const [track] = await api.createTracks()
+  const socket = await api.adminSocket()
+  const day = (n: number) =>
+    api.createSession(socket, [], new Date(Date.UTC(2300, 0, n)))
+  const game = (session: string, winner: string) => ({
+    session,
+    user1: a,
+    user2: b,
+    winner,
+    status: 'completed',
+  })
+  await api.importRows('matches', [game(await day(1), a)])
   const previous = new Map(
-    RatingManager.onGetRatings().map(row => [row.user, row.ranking])
+    latest('all_rankings').map(row => [row.user, row.ranking])
   )
-  const latest = session(2)
-  for (let n = 0; n < 4; n++) game(latest, b)
-  const practice = session(3)
-  time(practice, newcomer, 100)
-  time(practice, b, 200)
-  session(4)
-  game(session(5), b)
-  session(6)
-  RatingManager.recalculate()
+  const session = await day(2)
+  const practice = await day(3)
+  await day(4)
+  await api.importRows('matches', [
+    ...Array.from({ length: 4 }, () => game(session, b)),
+    game(await day(5), b),
+  ])
+  await day(6)
+  await api.importRows(
+    'timeEntries',
+    [newcomer, b].map((user, i) => ({
+      session: practice,
+      user,
+      track: track.id,
+      duration: 100 + i * 100,
+    }))
+  )
   for (const user of [a, b]) {
-    const current = RatingManager.getUserRatings(user)
+    const current = rating(user)
     const before = previous.get(user)
-    assert(current && before)
+    assert(before)
     expect(current.recentChange).toBe(before - current.ranking)
   }
-  expect(RatingManager.getUserRatings(b)?.recentChange).toBeGreaterThan(0)
-  expect(RatingManager.getUserRatings(a)?.recentChange).toBeLessThan(0)
-  expect(RatingManager.getUserRatings(newcomer)?.recentChange).toBeNull()
-})
+  expect(rating(b).recentChange).toBeGreaterThan(0)
+  expect(rating(a).recentChange).toBeLessThan(0)
+  expect(rating(newcomer).recentChange).toBeNull()
+}, 15000)
 
-test('track rating counts every track a player raced in a session', () => {
-  const fastest = createUser('track-all-a').id
-  const middle = createUser('track-all-b').id
-  const slowest = createUser('track-all-c').id
-  const [first, second] = createTracks(2)
-  const session = db
-    .insert(sessions)
-    .values({ name: 'Every track', date: new Date(Date.UTC(2301, 0, 1)) })
-    .returning()
-    .get().id
-  const time = (user: string, track: string, duration: number, at: number) =>
-    db
-      .insert(timeEntries)
-      .values({
-        session,
-        user,
-        track,
-        duration,
-        status: 'completed',
-        createdAt: new Date(Date.UTC(2301, 0, 1, at)),
-      })
-      .run()
-  time(fastest, first.id, 100, 1)
-  time(middle, first.id, 200, 2)
-  time(middle, second.id, 100, 3)
-  time(slowest, second.id, 200, 4)
-  RatingManager.recalculate()
-  const rating = (user: string) => {
-    const ranking = RatingManager.getUserRatings(user)
-    assert(ranking)
-    return ranking.trackRating
-  }
-  expect(rating(fastest)).toBeGreaterThan(rating(middle))
-  expect(rating(middle)).toBeGreaterThan(rating(slowest))
-})
+test('track rating counts every track a player raced in a session', async () => {
+  const [fastest, middle, slowest] = (
+    await api.createUsers(['fastest', 'middle', 'slowest'])
+  ).map(u => u.id)
+  const [first, second] = await api.createTracks(2)
+  const date = (hour = 0) => new Date(Date.UTC(2299, 0, 1, hour))
+  const session = await api.createSession(await api.adminSocket(), [], date())
+  const time = (user: string, track: string, duration: number, at: number) => ({
+    session,
+    user,
+    track,
+    duration,
+    createdAt: date(at),
+  })
+  await api.importRows('timeEntries', [
+    time(fastest, first.id, 100, 1),
+    time(middle, first.id, 200, 2),
+    time(middle, second.id, 100, 3),
+    time(slowest, second.id, 200, 4),
+  ])
+  const mid = rating(middle).trackRating
+  expect(rating(fastest).trackRating).toBeGreaterThan(mid)
+  expect(mid).toBeGreaterThan(rating(slowest).trackRating)
+}, 15000)

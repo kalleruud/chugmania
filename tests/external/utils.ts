@@ -1,30 +1,36 @@
 import type { CreateTrack } from '@common/models/track'
-import TrackSource from '../../backend/database/sources/track.source'
-import MinimapManager from '../../backend/src/managers/minimap/minimap.manager'
+import assert from 'node:assert/strict'
 import TrackImportManager from '../../backend/src/managers/track-import.manager'
-import TrackManager from '../../backend/src/managers/track.manager'
-import { createUser, login } from '../utils'
+import { startMinimaps } from '../setup'
+import { assertResponse, createTracks, loginAs, waitForMinimap } from '../utils'
 
 export const EXTERNAL_TIMEOUT_MS = 30_000
 
-export function trackImporter(name: string) {
-  const moderator = createUser(name, 'moderator')
-  return async (url: string) =>
-    TrackImportManager.onImportTrack(await login({ email: moderator.email }), {
-      type: 'ImportTrackRequest',
-      url,
-    })
+export async function importTrack(url: string) {
+  const moderator = await loginAs(Bun.randomUUIDv7(), 'moderator')
+  const response = await TrackImportManager.onImportTrack(moderator, {
+    type: 'ImportTrackRequest',
+    url,
+  })
+  assertResponse(response)
+  return response.track
 }
 
-export async function generateMinimap(track: CreateTrack & { uid: string }) {
-  const existing = TrackSource.findByUid(track.game, track.uid)
-  const id = (existing ?? TrackSource.create(track)).id
-  const minimap = await MinimapManager.generate(id)
-  const tracks = await TrackManager.getAllTracks()
-  const route = tracks.find(t => t.id === id)?.metadata?.route ?? []
+export async function generateMinimap(fields: CreateTrack & { uid: string }) {
+  await startMinimaps()
+  const [{ id }] = await createTracks(1, fields)
+  const { minimap, track } = await waitForMinimap(
+    id,
+    EXTERNAL_TIMEOUT_MS - 2000
+  )
+  const { status, failureReason, sourceUrl } = minimap
+  assert(
+    status === 'ready',
+    typeof failureReason === 'string' ? failureReason : 'No minimap'
+  )
+  assert(track.metadata)
   return {
-    minimap,
-    route,
-    sectors: route.filter(p => p.kind !== 'point').length - 1,
+    sourceUrl,
+    sectors: track.metadata.route.filter(p => p.kind !== 'point').length - 1,
   }
 }

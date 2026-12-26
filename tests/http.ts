@@ -1,0 +1,56 @@
+import { afterAll, beforeAll } from 'bun:test'
+import express from 'express'
+import assert from 'node:assert/strict'
+import { createServer, type RequestListener } from 'node:http'
+import { createCalendarRouter } from '../backend/src/endpoints/calendar'
+import { createPreviewRouter } from '../backend/src/endpoints/preview'
+import { createWebhookRouter } from '../backend/src/endpoints/webhook'
+
+function routes() {
+  const origin = new URL('https://chugmania.test')
+  return express().use(
+    createWebhookRouter(),
+    createCalendarRouter(origin),
+    createPreviewRouter(origin, () => Bun.file('index.html').text())
+  )
+}
+
+export function setupHttp(handler: RequestListener = routes()) {
+  const unmockedFetch = fetch
+  const server = createServer(handler)
+  let base: string
+  beforeAll(async () => {
+    await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve))
+    const address = server.address()
+    assert(address && typeof address !== 'string')
+    base = `http://127.0.0.1:${address.port}`
+  })
+
+  afterAll(
+    () =>
+      new Promise<void>((resolve, reject) =>
+        server.close(error => (error ? reject(error) : resolve()))
+      )
+  )
+
+  return (path: string, init?: RequestInit) => unmockedFetch(base + path, init)
+}
+
+export function webhook(
+  request: ReturnType<typeof setupHttp>,
+  token: string | undefined,
+  event: { type: string; eventId: string; sequence: number },
+  body = JSON.stringify(event)
+) {
+  const headers = {
+    'Content-Type': 'application/json',
+    event_type: event.type,
+    'event-id': event.eventId,
+    'event-sequence': String(event.sequence),
+  }
+  return request('/api/webhook', {
+    method: 'POST',
+    headers: token ? { ...headers, Authorization: 'Bearer ' + token } : headers,
+    body,
+  })
+}

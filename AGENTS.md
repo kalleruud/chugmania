@@ -26,16 +26,15 @@
 
 ## Writing Tests
 
-- Never write tests for frontend code; test backend behavior only.
-- Follow [tests/tournament.test.ts](tests/tournament.test.ts); place new tests in `tests/<feature>.test.ts`.
-- Use `bun:test` (`describe`, `test`, `expect`) and `node:assert/strict` for narrowing and rejected operations. Do not introduce another test framework.
-- Write behavior-focused integration scenarios that call real manager request handlers and verify the returned or fetched state. Arrange data, perform the action, then assert the outcome.
-- Reuse [tests/utils.ts](tests/utils.ts) for users, login, tracks, sessions, RSVPs, and `assertResponse`. Keep feature-specific helpers in the test file; share them only when another test file needs them.
-- Use the migrated in-memory SQLite database from [tests/setup.ts](tests/setup.ts). Keep database and server boundary mocks there; exercise real authentication, business logic, ratings, and tournament generation.
-- Group related workflows with `describe` and use `test.serial` when cases share state or build on earlier steps. Await every mutation before checking its effects.
-- Give separate scenarios distinct user names and IDs because the database is shared across the run.
-- Cover the meaningful success path and relevant invalid requests, permissions, or regressions. Use `assertResponse` for successful responses, `assert.rejects` for thrown failures, and verify broadcast payloads when testing reactive changes.
-- Run `bun run test` and `bun run check` before committing test or behavior changes. Formatting and typechecking do not run the tests.
+- Test backend behavior only. Place scenarios in `tests/<feature>.test.ts` using `bun:test` and `node:assert/strict`.
+- Cover the main success path and relevant invalid requests, permissions and regressions.
+- Use registered request handlers or public HTTP routes for every action, including setup. Reuse [tests/utils.ts](tests/utils.ts) and [tests/http.ts](tests/http.ts). Use `importRows` for bulk or historical data and states the feature handler cannot create.
+- [tests/setup.ts](tests/setup.ts) configures in-memory SQLite, broadcast mocks and teardown. Keep direct database access there. Exercise real authentication and business logic.
+- Await each mutation. Check successful responses with `assertResponse`, failures with `assert.rejects`, and visible state through responses or broadcasts.
+- Use `latest` for shared events as in [tests/active-entry.test.ts](tests/active-entry.test.ts) and `listen` for role-specific events as in [tests/api-token.test.ts](tests/api-token.test.ts).
+- Call `startMinimaps` before creating tracks for minimap tests. Use [tests/downloads.ts](tests/downloads.ts) for outbound fetch mocks. Keep live requests in `tests/external/`.
+- Keep dependent steps together and feature-specific helpers local. Bun isolates files, so give scenarios within a file distinct names and IDs.
+- Run `bun run test` and `bun run check` before committing test or behavior changes.
 
 ## External Tests
 
