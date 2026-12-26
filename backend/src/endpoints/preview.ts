@@ -1,4 +1,3 @@
-import { tryCatchAsync } from '@common/utils/try-catch'
 import express, {
   type NextFunction,
   type Request,
@@ -39,18 +38,8 @@ async function sendImage(req: Request, res: Response): Promise<void> {
   }
 
   const pathname = PreviewManager.fromImagePath(segments)
-  const { data, error } = await tryCatchAsync(PreviewManager.getImage(pathname))
-  if (error) {
-    console.error(
-      new Date().toISOString(),
-      `Failed to render preview image for '${pathname}'`,
-      error
-    )
-    res.sendStatus(500)
-    return
-  }
-
-  res.type('png').setHeader('Cache-Control', 'public, max-age=3600').send(data)
+  const image = await PreviewManager.getImage(pathname)
+  res.type('png').setHeader('Cache-Control', 'public, max-age=3600').send(image)
 }
 
 async function sendPage(
@@ -65,15 +54,7 @@ async function sendPage(
     return
   }
 
-  const { data, error } = await tryCatchAsync(
-    loadTemplate(req.originalUrl).then(html =>
-      PreviewManager.injectMeta(html, req.path, origin)
-    )
-  )
-  if (error) {
-    next(error)
-    return
-  }
-
-  res.type('html').setHeader('Cache-Control', 'no-cache').send(data)
+  const template = await loadTemplate(req.originalUrl)
+  const html = await PreviewManager.injectMeta(template, req.path, origin)
+  res.type('html').setHeader('Cache-Control', 'no-cache').send(html)
 }

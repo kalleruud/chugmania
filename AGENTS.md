@@ -7,7 +7,7 @@
 - `bun run check` – Drizzle, ESLint, TypeScript, and Prettier checks (run before commits)
 - `bun run test` – run Bun tests with `tests/setup.ts` preloaded
 - `bun run test tests/tournament.test.ts` – run a specific test file
-- `bun run test:coverage` – run all tests and fail when they cover less than 90% of all lines in the loaded files
+- `bun run test --coverage` – run all tests and fail when any loaded file has less than 90% line or function coverage (`coverageThreshold` in `bunfig.toml`)
 - `bun run test:external` – run the external tests against the real third-party sites
 - `bun run build` – build frontend + backend
 - `bun run db:gen` – generate Drizzle migration after schema changes
@@ -27,7 +27,8 @@
 
 ## Writing Tests
 
-- Test backend behavior only. Place scenarios in `tests/<feature>.test.ts` using `bun:test` and `node:assert/strict`.
+- Emulate what a real client does: log in, send the same requests as the app, and check what players then see. Do not write tests for individual functions.
+- Do not render the frontend. Check what a page shows by passing broadcast data to the shared `common/` functions the page uses, as in the race night scenario in [tests/session.test.ts](tests/session.test.ts). Place scenarios in `tests/<feature>.test.ts` using `bun:test` and `node:assert/strict`.
 - Cover the main success path, plus the permission rules and failures that would corrupt data or expose private data. Follow the limits in Test Suite Size.
 - Use registered request handlers or public HTTP routes for every action, including setup. Reuse [tests/utils.ts](tests/utils.ts) and [tests/http.ts](tests/http.ts). Use `importRows` for bulk or historical data and states the feature handler cannot create.
 - [tests/setup.ts](tests/setup.ts) configures in-memory SQLite, broadcast mocks and teardown. Keep direct database access there. Exercise real authentication and business logic.
@@ -35,7 +36,7 @@
 - Use `latest` for shared events as in [tests/active-entry.test.ts](tests/active-entry.test.ts) and `listen` for role-specific events as in [tests/api-token.test.ts](tests/api-token.test.ts).
 - Call `startMinimaps` before creating tracks for minimap tests. Use [tests/downloads.ts](tests/downloads.ts) for outbound fetch mocks. Keep live requests in `tests/external/`.
 - Keep dependent steps together and feature-specific helpers local. Bun isolates files, so give scenarios within a file distinct names and IDs.
-- Run `bun run test:coverage` and `bun run check` before committing test or behavior changes.
+- Run `bun run test --coverage` and `bun run check` before committing test or behavior changes.
 
 ## Test Suite Size
 
@@ -48,7 +49,7 @@ The suite once grew to 8,887 lines because almost every PR added tests, and had 
 - For a bug fix, add an assertion to the closest scenario. Skip it when the bug is cosmetic or unlikely to return.
 - Do not test the same rule twice, every invalid input, display text, log output, or behavior the type checker or a library already guarantees.
 - When a change makes a test obsolete or redundant, delete or merge it in the same PR.
-- Line coverage of 90% is a minimum, not a goal. While `bun run test:coverage` passes, never add tests to raise it. If it fails, remove dead code first, then extend an existing scenario through the main path of the new code. Never lower the minimum or exclude files to make it pass.
+- Coverage of 90% per file is a minimum, not a goal. While `bun run test --coverage` passes, never add tests to raise it. When a file fails, delete its unused code first, then extend the scenario of the user flow that reaches the missing code, with as few test lines as possible. Never call an internal function only to cover it, lower the threshold, or ignore more files. Only `tests/` and the UI texts in `common/locale/` are ignored.
 - Reviewers: do not ask for more tests unless a main path, permission rule, or data-loss risk is uncovered. Flag tests that break these limits.
 
 ## External Tests

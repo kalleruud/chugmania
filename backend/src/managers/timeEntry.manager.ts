@@ -29,9 +29,6 @@ type TimeEntryUpdates = Partial<CreateTimeEntry> & {
 export default class TimeEntryManager {
   static readonly table = TimeEntrySource.table
 
-  static import = TimeEntrySource.import
-  static getAllLatestAfterSession = TimeEntrySource.getAllLatestAfterSession
-
   static async onPostTimeEntry(
     socket: TypedSocket,
     request: EventReq<'post_time_entry'>

@@ -1,5 +1,6 @@
 import { trackLinks } from '@common/models/track'
 import { beforeAll, expect, test } from 'bun:test'
+import { lzo1xCompress } from 'lzo1x'
 import assert from 'node:assert/strict'
 import { deflateSync } from 'node:zlib'
 import AdminManager from '../backend/src/managers/admin.manager'
@@ -32,19 +33,23 @@ function packedPosition({ x, y, z }: GhostPoint): Buffer {
 
 function nextRecording(path: GhostPoint[]) {
   const vehicle = u32(0, 0, 1, 0x0a018000, 0, 0, 0, 0, 0, 0)
-  const deltas = path.map(({ x, y, z }, i) => {
+  const states = path.map(({ x, y, z }) => {
     const state = Buffer.alloc(59)
     state.writeFloatLE(x, 47)
     state.writeFloatLE(y, 51)
     state.writeFloatLE(z, 55)
-    return Buffer.concat([Buffer.of(1), u32(i * 100, state.length), state])
+    return state
   })
+  const columns = Array.from({ length: 59 }, (_, column) =>
+    Buffer.from(
+      states.map((state, i) => state[column] - (i ? states[i - 1][column] : 0))
+    )
+  )
   return Buffer.concat([
     vehicle,
     Buffer.of(1),
-    u32(0, 0, 0, 0, 0),
-    ...deltas,
-    Buffer.of(0, 0, 0),
+    u32(0, 0, 0, 0, 0, path.length, 59, ...path.map((_, i) => (i ? 100 : 0))),
+    ...columns,
   ])
 }
 
@@ -64,9 +69,10 @@ function ghostFile(
   game: 'turbo' | 'next' = 'turbo'
 ) {
   const recording = game === 'next' ? nextRecording(path) : turboRecording(path)
-  const chunk = game === 'next' ? [0x0911f000, 0x0911f000, 10] : [0x0303f006, 1]
+  const chunk = game === 'next' ? [0x0911f000, 0x0911f000, 11] : [0x0303f006, 1]
   const compressed = deflateSync(recording)
   const body = Buffer.concat([
+    Buffer.alloc(game === 'next' ? 16 : 0),
     Buffer.from(uid),
     u32(...chunk, recording.length, compressed.length),
     compressed,
@@ -77,14 +83,7 @@ function ghostFile(
       u32(checkpoints.length, ...checkpoints.flatMap(time => [time, 0]))
     ),
   ])
-  const literals = body.subarray(0, -3)
-  const extra = literals.length - 19
-  const lzo = Buffer.concat([
-    Buffer.alloc(1 + Math.floor(extra / 255)),
-    Buffer.from([1 + (extra % 255)]),
-    literals,
-    Buffer.from([64, 0, 17, 0, 0]),
-  ])
+  const lzo = lzo1xCompress(body)
   return Buffer.concat([
     Buffer.from('GBX'),
     Buffer.from([6, 0]),

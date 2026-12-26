@@ -1,5 +1,9 @@
 import loc from '@common/locale/locales'
-import { MAX_API_TOKENS, type ApiToken } from '@common/models/apiToken'
+import {
+  isApiTokenExpired,
+  MAX_API_TOKENS,
+  type ApiToken,
+} from '@common/models/apiToken'
 import { expect, setSystemTime, test } from 'bun:test'
 import assert from 'node:assert/strict'
 import ApiTokenManager from '../backend/src/managers/apiToken.manager'
@@ -117,7 +121,9 @@ test('revocation and expiry release token names and slots', async () => {
   })
   for (let i = 1; i < MAX_API_TOKENS; i++) await create(String(i))
   expect(await access(expiring.value)).toBe(200)
+  expect(isApiTokenExpired(expiring.token)).toBe(false)
   setSystemTime(expires)
+  expect(isApiTokenExpired(expiring.token)).toBe(true)
   expect(await access(expiring.value)).toBe(401)
   await assert.rejects(reveal(socket, expiring.token.id), {
     message: loc.no.apiTokens.expired,

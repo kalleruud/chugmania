@@ -3,6 +3,7 @@ import { getSessionQueue } from '@common/utils/activeEntry'
 import {
   firstPendingMatch,
   pendingMatches,
+  stageName,
   upperStage,
 } from '@common/utils/tournament'
 import { expect, test } from 'bun:test'
@@ -42,6 +43,8 @@ test('opening rounds separate top seeds and group rivals in 8- and 16-player bra
     expect(seats, `${groupsCount} qualifying groups`).toEqual(
       order.map(seed => seeds[seed - 1])
     )
+    const names = new Set(matches.map(m => stageName(m.stage)))
+    expect(names.has('Åttendelsfinale')).toBe(size === 16)
   }
 }, 15000)
 

@@ -45,35 +45,6 @@ abstract class RatingCalculator {
       player.getRating() - RATING_CONSTANTS.DEVIATION_PENALTY * player.getRd()
     )
   }
-
-  public predict(
-    user1: UserInfo['id'],
-    user2: UserInfo['id']
-  ): number | undefined {
-    if (!user1 || !user2) return undefined
-
-    const p1 = this.players.get(user1)
-    const p2 = this.players.get(user2)
-
-    if (!p1 || !p2) {
-      console.warn('Player(s) has no rating', user1, user2)
-      return undefined
-    }
-
-    return this.glicko2.predict(p1, p2)
-  }
-
-  public getOdds(
-    user1: UserInfo['id'],
-    user2: UserInfo['id']
-  ): { p1Odds: number; p2Odds: number } | undefined {
-    const p1WinProbability = this.predict(user1, user2)
-    if (p1WinProbability === undefined) return undefined
-    return {
-      p1Odds: 1 / p1WinProbability,
-      p2Odds: 1 / (1 - p1WinProbability),
-    }
-  }
 }
 
 export class MatchRatingCalculator extends RatingCalculator {

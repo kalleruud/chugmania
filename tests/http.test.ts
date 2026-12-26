@@ -63,6 +63,8 @@ test('calendar links reuse a private token until revoked and encode attendee res
   api.assertResponse(replacement)
   expect(replacement.created).toBe(true)
   expect(replacement.path).not.toBe(first.path)
+  await api.importRows('sessions', [{ id: 'bad id', name: 'Cup', date: 0 }])
+  expect((await request(replacement.path)).status).toBe(500)
 })
 
 test('webhooks validate rosters and bind retries to the capture owner across a merge', async () => {
