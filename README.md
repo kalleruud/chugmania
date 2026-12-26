@@ -41,7 +41,7 @@ Chugmania is a full-stack Trackmania Turbo companion for logging lap times, shar
 
 ### Testing
 
-Run the backend suite with `bun run test`, or pass a file such as `bun run test tests/tournament.test.ts`. To produce an LCOV report, run `bun run test --coverage --coverage-reporter=lcov`.
+Run the backend suite with `bun run test`, or pass a file such as `bun run test tests/tournament.test.ts`. Pull requests must cover at least 90% of all lines in the files the tests load; check it with `bun run test:coverage`. To produce an LCOV report, run `bun run test --coverage --coverage-reporter=lcov`.
 
 ## Project Layout
 
