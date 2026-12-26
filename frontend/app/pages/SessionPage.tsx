@@ -30,13 +30,14 @@ import { useAuth } from '@/contexts/AuthContext'
 import { useConnection } from '@/contexts/ConnectionContext'
 import { useData } from '@/contexts/DataContext'
 import { useTimeEntryInput } from '@/contexts/TimeEntryInputContext'
+import { useDetailRecord } from '@/hooks/useDetailRecord'
 import loc from '@common/locale/locales'
 import { isDatePollOpen, type SessionWithSignups } from '@common/models/session'
 import { isUpcoming } from '@common/utils/date'
 import { isInactiveFinalReset } from '@common/utils/tournament'
 import { PencilIcon, PlusIcon, Trash2 } from 'lucide-react'
 import { useState } from 'react'
-import { useParams, useSearchParams } from 'react-router'
+import { useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import { SubscribeButton } from './SessionsContent'
 
@@ -57,13 +58,17 @@ function getDefaultTab(
 }
 
 export default function SessionPage() {
-  const { id } = useParams()
   const [searchParams] = useSearchParams()
   const { socket, isConnected } = useConnection()
   const { open, openMatch } = useTimeEntryInput()
   const { sessions, tracks, timeEntries, matches, tournaments, isLoadingData } =
     useData()
   const { loggedInUser, isLoggedIn, isLoading } = useAuth()
+  const session = useDetailRecord(
+    isLoading ? undefined : sessions,
+    'sessions',
+    loc.no.session.deleted
+  )
   const [editDialogOpen, setEditDialogOpen] = useState(false)
 
   const isAdmin = isLoggedIn && loggedInUser.role === 'admin'
@@ -83,23 +88,18 @@ export default function SessionPage() {
         }),
       {
         loading: 'Sletter session...',
-        success: 'Sesjonen ble slettet',
         error: (err: Error) => `Sletting feilet: ${err.message}`,
       }
     )
   }
 
-  if (isLoadingData || isLoading) {
+  if (isLoadingData || !session) {
     return (
       <div className='flex h-dvh w-full items-center-safe justify-center-safe'>
         <Spinner className='size-6' />
       </div>
     )
   }
-
-  const session = sessions.find(s => s.id === id)
-  if (!session)
-    throw new Error(loc.no.error.messages.not_in_db(`sessions/${id}`))
 
   const isCancelled = session.status === 'cancelled'
   const isPollOpen = isDatePollOpen(session)

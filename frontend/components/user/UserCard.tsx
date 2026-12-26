@@ -62,7 +62,6 @@ export default function UserCard({
         }),
       {
         loading: 'Sletter bruker...',
-        success: 'Brukeren ble slettet',
         error: (err: Error) => `Sletting feilet: ${err.message}`,
       }
     )
