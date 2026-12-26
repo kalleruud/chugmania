@@ -248,7 +248,7 @@ export default class TournamentManager {
           !TournamentSource.getAvailableTrackIds().includes(request.track))
       )
         throw new Error(loc.no.tournament.tracks)
-      TournamentSource.saveTournament(updated)
+      TournamentSource.saveTournament(updated, state)
       TournamentManager.reconcile(row.session, state, request.id)
     })
     return true
@@ -261,7 +261,7 @@ export default class TournamentManager {
     TournamentSource.transaction(() => {
       const state = TournamentSource.loadTournament(row.session)
       if (!state) throw new Error(loc.no.tournament.roster)
-      TournamentSource.saveTournament(swapTournamentSeats(state, id))
+      TournamentSource.saveTournament(swapTournamentSeats(state, id), state)
       TournamentManager.reconcile(row.session, state, id)
     })
     return true
@@ -287,7 +287,7 @@ export default class TournamentManager {
       if (!refreshed) return
       const resolved = resolveTournament(refreshed)
       protectResults(before ?? state, resolved, editing)
-      TournamentSource.saveTournament(resolved)
+      TournamentSource.saveTournament(resolved, refreshed)
     })
   }
 
