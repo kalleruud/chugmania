@@ -51,7 +51,7 @@ The suite once grew to 8,887 lines because almost every PR added tests, and had 
 - Do not test the same rule twice, every invalid input, fixed UI text, log output, or behavior the type checker or a library already guarantees.
 - When a change makes a test obsolete or redundant, delete or merge it in the same PR.
 - Coverage of 90% per file is a minimum, not a goal. While `bun run test --coverage` passes, never add tests to raise it.
-- When a file falls below 90%, delete its unused code first. Then extend the user flow that reaches the missing code, with as few test lines as possible. Never call an internal function only to cover it.
+- When a file falls below 90%, delete its unused code first. Then extend the user flow that reaches the missing code, with as few test lines as possible. Every added step must change something the test asserts. Never call an internal function only to cover it.
 - Never lower the threshold or ignore more files. Only `tests/` and the UI texts in `common/locale/` are ignored.
 - Reviewers: do not ask for more tests unless a main path, permission rule, or data-loss risk is uncovered. Flag tests that break these limits.
 

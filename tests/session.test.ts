@@ -189,14 +189,14 @@ test('a race night starts on time and highlights bests as laps are typed and cor
     user1: alice.id,
     user2: bob.id,
     user1DurationMs: 50000,
-    user2DurationMs: 49000,
+    user2DurationMs: 42500,
     user1ChugDurationMs: 5500,
     winner: bob.id,
     status: 'completed',
   })
   expect(highlights()).toEqual([
     ['36.623', 'global', 'personal'],
-    ['38.500', 'personal', 'global'],
+    ['38.500', undefined, 'global'],
     ['39.000', undefined, undefined],
   ])
   const [lap] = latest('all_time_entries')
@@ -204,7 +204,7 @@ test('a race night starts on time and highlights bests as laps are typed and cor
   digits[3] = '4'
   await api.editLap(mod, { id: lap.id, duration: inputListToMs(digits) })
   expect(highlights()).toEqual([
-    ['38.500', 'global', 'global'],
+    ['38.500', undefined, 'global'],
     ['38.623', 'personal', 'personal'],
     ['39.000', undefined, undefined],
   ])

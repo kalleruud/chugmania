@@ -83,6 +83,7 @@ function ghostFile(
   const chunk = version === 1 ? [0x0303f006] : [0x0911f000, 0x0911f000]
   const compressed = deflateSync(recording)
   const body = Buffer.concat([
+    // Leading zeros make the LZO stream open with a short literal run.
     Buffer.alloc(version === 1 ? 0 : 16),
     Buffer.from(uid),
     u32(...chunk, version, recording.length, compressed.length),
