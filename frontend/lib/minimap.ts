@@ -152,30 +152,11 @@ function bounds(points: Point[], degrees = 0) {
   return { minX, minY, width: maxX - minX, height: maxY - minY }
 }
 
-function hullSide(sorted: Point[]): Point[] {
-  const side: Point[] = []
-  for (const p of sorted) {
-    while (side.length > 1) {
-      const [a, b] = side.slice(-2)
-      if (cross(b.x - a.x, b.y - a.y, p.x - a.x, p.y - a.y) > 0) break
-      side.pop()
-    }
-    side.push(p)
-  }
-  return side
-}
-
-function convexHull(points: Point[]): Point[] {
-  const sorted = points.toSorted((a, b) => a.x - b.x || a.y - b.y)
-  return [...hullSide(sorted), ...hullSide(sorted.toReversed())]
-}
-
 function landscape(points: Point[]): Point[] {
-  const hull = convexHull(points)
   let best: number | undefined
   let bestHeight = Infinity
   for (let step = 0; step < 360; step++) {
-    const { width, height } = bounds(hull, step / 2)
+    const { width, height } = bounds(points, step / 2)
     if (width >= height && height < bestHeight - 0.5) {
       best = step / 2
       bestHeight = height
