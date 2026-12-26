@@ -6,7 +6,7 @@ import AuthManager from '../backend/src/managers/auth.manager'
 import { latest } from './setup'
 import * as api from './utils'
 
-test('registration rejects elevated roles and duplicate emails, and login verifies credentials', async () => {
+test('registration rejects elevated roles and duplicate emails', async () => {
   const player = await api.loginAs('registration-player')
   const mod = await api.loginAs('registration-mod', 'moderator')
   const socket = api.createTestSocket('anonymous')
@@ -18,18 +18,9 @@ test('registration rejects elevated roles and duplicate emails, and login verifi
   await assert.rejects(api.register(socket, 'new'), {
     message: loc.no.error.messages.email_already_exists,
   })
-  const { email } = user
   const auth = await AuthManager.refreshToken(await api.login(user))
   api.assertResponse(auth)
   expect(auth.userId).toBe(user.id)
-  await assert.rejects(
-    AuthManager.onLogin(socket, {
-      type: 'LoginRequest',
-      email,
-      password: 'invalid',
-    }),
-    { message: loc.no.error.messages.incorrect_login }
-  )
 })
 
 test('profile changes require the current password or administrator access', async () => {
@@ -44,11 +35,27 @@ test('profile changes require the current password or administrator access', asy
   await assert.rejects(api.editUser(player, { ...edit, id: user.id }), {
     message: loc.no.error.messages.incorrect_password,
   })
-  await api.editUser(await api.adminSocket(), { ...edit, id: user.id })
-  expect(latest('all_users').find(u => u.id === user.id)?.lastName).toBe(
-    'Racer'
-  )
-})
+  await api.editUser(await api.adminSocket(), { ...edit, id: peer.id })
+  const profile = (id: string) => latest('all_users').find(u => u.id === id)
+  expect(profile(peer.id)?.lastName).toBe('Racer')
+  const newPassword = 'updated-password'
+  await api.editUser(player, {
+    id: user.id,
+    password: api.PASSWORD,
+    newPassword,
+    lastName: 'Driver',
+    role: 'admin',
+  })
+  expect(profile(user.id)).toMatchObject({ lastName: 'Driver', role: 'user' })
+  const [event, data] = player.emit.mock.lastCall ?? []
+  expect(event).toBe('user_data')
+  expect(data).toMatchObject({ success: true, userId: user.id })
+  expect(data).toHaveProperty('token', expect.any(String))
+  await assert.rejects(api.login(user), {
+    message: loc.no.error.messages.incorrect_login,
+  })
+  await api.login(user, newPassword)
+}, 15000)
 
 test('admin merges preserve signups and results unless players raced each other', async () => {
   const admin = await api.adminSocket()

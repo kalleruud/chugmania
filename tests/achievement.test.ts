@@ -28,10 +28,7 @@ test('Chugger unlocks once at twenty results and transfers on merge', async () =
   const unlocks = () =>
     broadcast.mock.calls.filter(([key]) => key === 'achievement_unlocked')
   expect(unlocks()).toEqual([
-    [
-      'achievement_unlocked',
-      [expect.objectContaining({ user, type: 'chugger' })],
-    ],
+    ['achievement_unlocked', [{ user, type: 'chugger', name: 'ach-driver' }]],
   ])
   expect(held(user)).toContain('chugger')
   await api.postLap(socket, { user, track, duration: 58000 })

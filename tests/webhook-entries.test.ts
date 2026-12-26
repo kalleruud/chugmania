@@ -307,7 +307,7 @@ test('skipping before a valid throttle releases the planned lap', async () => {
   ])
 })
 
-test('sector records include DNF splits but only finished laps can set the best time', async () => {
+test('a planned lap survives a competing capture, sets records after late throttle and resets after a rival DNF', async () => {
   const { session, socket, user, send, laps } = await startSessionToday()
   const { start, throttle, checkpoint, finish, end } = turbo
   const lap = turbo.rows.find(row => row.type === 'lap')

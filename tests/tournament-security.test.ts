@@ -185,7 +185,7 @@ test('stale edits and unauthorized draft changes are rejected before starting', 
   )
 })
 
-test('demotion, withdrawal and deletion change access before and after launch', async () => {
+test('role changes, withdrawal and deletion update access before and after launch', async () => {
   const cup = await prepareDraft('roles')
   const { clients, session } = cup
   const { socket, user: owner } = clients.owner
@@ -198,6 +198,10 @@ test('demotion, withdrawal and deletion change access before and after launch', 
   const demote = (id: string) => api.editUser(editor, { id, role: 'user' })
   await demote(admin.id)
   cup.editors.delete(admin.id)
+  await checkViews(cup, draft, 'stats_only', editor.id)
+  const moderator = clients.mod.user.id
+  await api.editUser(editor, { id: moderator, role: 'admin' })
+  cup.editors.add(moderator)
   await checkViews(cup, draft, 'stats_only', editor.id)
   await api.rsvp(socket, session, player.id, 'no')
   const conflict = await TournamentManager.onStart(socket, {

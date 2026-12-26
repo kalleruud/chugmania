@@ -27,6 +27,7 @@
 ## Writing Tests
 
 - Test backend behavior only. Place scenarios in `tests/<feature>.test.ts` using `bun:test` and `node:assert/strict`.
+- Cover the main success path and relevant invalid requests, permissions and regressions.
 - Use registered request handlers or public HTTP routes for every action, including setup. Reuse [tests/utils.ts](tests/utils.ts) and [tests/http.ts](tests/http.ts). Use `importRows` for bulk or historical data and states the feature handler cannot create.
 - [tests/setup.ts](tests/setup.ts) configures in-memory SQLite, broadcast mocks and teardown. Keep direct database access there. Exercise real authentication and business logic.
 - Await each mutation. Check successful responses with `assertResponse`, failures with `assert.rejects`, and visible state through responses or broadcasts.

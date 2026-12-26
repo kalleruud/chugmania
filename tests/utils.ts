@@ -43,7 +43,7 @@ import { broadcastTournaments, latest } from './setup'
 export const denied = {
   message: loc.no.error.messages.insufficient_permissions,
 }
-const PASSWORD = 'test-password'
+export const PASSWORD = 'test-password'
 
 export async function register(
   socket: TypedSocket,
@@ -97,12 +97,15 @@ export function createTestSocket(id: string) {
   }
 }
 
-export async function login(user: Pick<UserInfo, 'email'>) {
+export async function login(
+  user: Pick<UserInfo, 'email'>,
+  password = PASSWORD
+) {
   const socket = createTestSocket(Bun.randomUUIDv7())
   const response = await AuthManager.onLogin(socket, {
     type: 'LoginRequest',
     email: user.email,
-    password: PASSWORD,
+    password,
   })
   assert(response.success)
   socket.handshake.auth.token = response.token
