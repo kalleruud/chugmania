@@ -1,15 +1,13 @@
-import { parseRequest } from '@backend/src/models/requests'
 import loc from '@common/locale/locales'
 import {
   type CreateMatchRequest,
   type EditMatchRequest,
   type Match,
 } from '@common/models/match'
-import type { EventReq, EventRes } from '@common/models/socket.io'
 import type { TournamentDetails } from '@common/models/tournament'
 import MatchSource from '../../database/sources/match.source'
 import TournamentSource from '../../database/sources/tournament.source'
-import { broadcast, type TypedSocket } from '../server'
+import { broadcast } from '../server'
 import AchievementManager from './achievement.manager'
 import AuthManager from './auth.manager'
 import ChugTimeManager from './chugtime.manager'
@@ -17,6 +15,7 @@ import RatingManager from './rating.manager'
 import ResultManager from './result.manager'
 import { seatWinner } from './tournament/tournament'
 import TournamentManager from './tournament/tournament.manager'
+import { validated } from './validated'
 import WebhookManager from './webhook.manager'
 
 export default class MatchManager {
@@ -89,12 +88,7 @@ export default class MatchManager {
     )
   }
 
-  static async onCreateMatch(
-    socket: TypedSocket,
-    raw: EventReq<'create_match'>
-  ): Promise<EventRes<'create_match'>> {
-    const request = parseRequest('create_match', raw)
-
+  static onCreateMatch = validated('create_match', async (socket, request) => {
     await AuthManager.checkAuth(socket, ['admin', 'moderator'])
 
     MatchManager.validateMatchState(request)
@@ -112,14 +106,9 @@ export default class MatchManager {
     TournamentManager.publish(socket.id, results.tournaments)
 
     return { success: true }
-  }
+  })
 
-  static async onEditMatch(
-    socket: TypedSocket,
-    raw: EventReq<'edit_match'>
-  ): Promise<EventRes<'edit_match'>> {
-    let request = parseRequest('edit_match', raw)
-
+  static onEditMatch = validated('edit_match', async (socket, request) => {
     await AuthManager.checkAuth(socket, ['admin', 'moderator'])
 
     const preImageMatch = MatchSource.findById(request.id)
@@ -170,57 +159,50 @@ export default class MatchManager {
     TournamentManager.publish(socket.id, results.tournaments)
 
     return { success: true }
-  }
+  })
 
-  static async onSwapMatchSeats(
-    socket: TypedSocket,
-    raw: EventReq<'swap_match_seats'>
-  ): Promise<EventRes<'swap_match_seats'>> {
-    const request = parseRequest('swap_match_seats', raw)
+  static onSwapMatchSeats = validated(
+    'swap_match_seats',
+    async (socket, request) => {
+      await AuthManager.checkAuth(socket, ['admin', 'moderator'])
 
-    await AuthManager.checkAuth(socket, ['admin', 'moderator'])
+      const match = MatchSource.findById(request.id)
+      if (!match || match.deletedAt) {
+        throw new Error(loc.no.error.messages.not_in_db(request.id))
+      }
+      if (!match.user1 || !match.user2) {
+        throw new Error(loc.no.match.error.swap_players)
+      }
 
-    const match = MatchSource.findById(request.id)
-    if (!match || match.deletedAt) {
-      throw new Error(loc.no.error.messages.not_in_db(request.id))
+      if (!TournamentManager.swapSeats(match.id)) {
+        MatchSource.update(match.id, {
+          user1: match.user2,
+          user2: match.user1,
+          winner: seatWinner(match),
+        })
+      }
+
+      console.debug(
+        new Date().toISOString(),
+        socket.id,
+        'Swapped seats',
+        match.id
+      )
+
+      RatingManager.recalculate()
+      const results = ResultManager.load()
+      broadcast('all_matches', results.matches)
+      broadcast('all_time_entries', results.timeEntries)
+      broadcast('all_rankings', RatingManager.onGetRatings())
+      AchievementManager.publish(results)
+      ChugTimeManager.publish(results)
+      TournamentManager.publish(socket.id, results.tournaments)
+
+      return { success: true }
     }
-    if (!match.user1 || !match.user2) {
-      throw new Error(loc.no.match.error.swap_players)
-    }
+  )
 
-    if (!TournamentManager.swapSeats(match.id)) {
-      MatchSource.update(match.id, {
-        user1: match.user2,
-        user2: match.user1,
-        winner: seatWinner(match),
-      })
-    }
-
-    console.debug(
-      new Date().toISOString(),
-      socket.id,
-      'Swapped seats',
-      match.id
-    )
-
-    RatingManager.recalculate()
-    const results = ResultManager.load()
-    broadcast('all_matches', results.matches)
-    broadcast('all_time_entries', results.timeEntries)
-    broadcast('all_rankings', RatingManager.onGetRatings())
-    AchievementManager.publish(results)
-    ChugTimeManager.publish(results)
-    TournamentManager.publish(socket.id, results.tournaments)
-
-    return { success: true }
-  }
-
-  static async onDeleteMatch(
-    socket: TypedSocket,
-    raw: EventReq<'delete_match'>
-  ): Promise<EventRes<'delete_match'>> {
-    const request = parseRequest('delete_match', raw)
-
+  static onDeleteMatch = validated('delete_match', async (socket, request) => {
     await MatchManager.onEditMatch(socket, {
       ...request,
       deletedAt: new Date(),
@@ -229,5 +211,5 @@ export default class MatchManager {
     return {
       success: true,
     }
-  }
+  })
 }

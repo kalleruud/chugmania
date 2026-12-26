@@ -1,6 +1,4 @@
-import { parseRequest } from '@backend/src/models/requests'
 import loc from '@common/locale/locales'
-import type { EventReq, EventRes } from '@common/models/socket.io'
 import {
   type LoginResponse,
   type User,
@@ -12,7 +10,7 @@ import db, { database } from '../../database/database'
 import { users } from '../../database/schema'
 import TransactionSource from '../../database/sources/transaction.source'
 import UserSource from '../../database/sources/user.source'
-import { broadcast, broadcastApiTokens, type TypedSocket } from '../server'
+import { broadcast, broadcastApiTokens } from '../server'
 import AchievementManager from './achievement.manager'
 import AuthManager from './auth.manager'
 import ChugTimeManager from './chugtime.manager'
@@ -21,6 +19,7 @@ import ResultManager from './result.manager'
 import SessionManager from './session.manager'
 import TimeEntryManager from './timeEntry.manager'
 import TournamentManager from './tournament/tournament.manager'
+import { validated } from './validated'
 
 export const DEV_ADMIN = {
   email: 'admin@chugmania.dev',
@@ -97,12 +96,7 @@ export default class UserManager {
     return !!data
   }
 
-  static async onEditUser(
-    socket: TypedSocket,
-    raw: EventReq<'edit_user'>
-  ): Promise<EventRes<'edit_user'>> {
-    const request = parseRequest('edit_user', raw)
-
+  static onEditUser = validated('edit_user', async (socket, request) => {
     const actor = await AuthManager.checkAuth(socket, undefined, true)
 
     const isSelf = actor.id === request.id
@@ -171,14 +165,9 @@ export default class UserManager {
     return {
       success: true,
     }
-  }
+  })
 
-  static async onDeleteUser(
-    socket: TypedSocket,
-    raw: EventReq<'delete_user'>
-  ): Promise<EventRes<'delete_user'>> {
-    const request = parseRequest('delete_user', raw)
-
+  static onDeleteUser = validated('delete_user', async (socket, request) => {
     await AuthManager.checkAuth(socket, ['admin'])
 
     const deletedUser = await UserManager.getUserById(request.id)
@@ -211,14 +200,9 @@ export default class UserManager {
     return {
       success: true,
     }
-  }
+  })
 
-  static async onMergeUsers(
-    socket: TypedSocket,
-    raw: EventReq<'merge_users'>
-  ): Promise<EventRes<'merge_users'>> {
-    const request = parseRequest('merge_users', raw)
-
+  static onMergeUsers = validated('merge_users', async (socket, request) => {
     await AuthManager.checkAuth(socket, ['admin'])
     const errors = loc.no.user.merge.error
     if (request.source === request.target) throw new Error(errors.same_user)
@@ -260,14 +244,9 @@ export default class UserManager {
     TournamentManager.publish(socket.id, results.tournaments)
 
     return { success: true }
-  }
+  })
 
-  static async onRegister(
-    socket: TypedSocket,
-    raw: EventReq<'register'>
-  ): Promise<EventRes<'register'>> {
-    const request = parseRequest('register', raw)
-
+  static onRegister = validated('register', async (socket, request) => {
     const { data: actor } = await tryCatchAsync(AuthManager.checkAuth(socket))
     const userAlreadyExists = await UserManager.userExists(request.email)
     if (userAlreadyExists) {
@@ -298,7 +277,7 @@ export default class UserManager {
     AchievementManager.publish()
 
     return { success: true }
-  }
+  })
 
   static async getAllUsers(): Promise<UserInfo[]> {
     const data = await db.select().from(users).where(isNull(users.deletedAt))

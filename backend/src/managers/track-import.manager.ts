@@ -1,6 +1,4 @@
-import { parseRequest } from '@backend/src/models/requests'
 import loc from '@common/locale/locales'
-import type { EventReq, EventRes } from '@common/models/socket.io'
 import {
   getTrackName,
   sanitizeTrackName,
@@ -11,11 +9,12 @@ import {
 import { tryCatchAsync } from '@common/utils/try-catch'
 import { z } from 'zod'
 import TrackSource from '../../database/sources/track.source'
-import { broadcast, type TypedSocket } from '../server'
+import { broadcast } from '../server'
 import AchievementManager from './achievement.manager'
 import AuthManager from './auth.manager'
 import MinimapManager from './minimap/minimap.manager'
 import TrackManager from './track.manager'
+import { validated } from './validated'
 
 type TrackMetadata = Omit<
   CreateTrack,
@@ -345,12 +344,7 @@ export default class TrackImportManager {
     return { track: TrackManager.restoreOrCreate(metadata), created: true }
   }
 
-  static async onImportTrack(
-    socket: TypedSocket,
-    raw: EventReq<'import_track'>
-  ): Promise<EventRes<'import_track'>> {
-    const request = parseRequest('import_track', raw)
-
+  static onImportTrack = validated('import_track', async (socket, request) => {
     await AuthManager.checkAuth(socket, ['admin', 'moderator'])
 
     const metadata = await fetchTrackFromLink(request.url)
@@ -369,5 +363,5 @@ export default class TrackImportManager {
     MinimapManager.refresh()
     const [enriched] = TrackManager.withMetadata([track])
     return { success: true, track: enriched, created }
-  }
+  })
 }

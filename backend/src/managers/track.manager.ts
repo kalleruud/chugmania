@@ -1,6 +1,4 @@
-import { parseRequest } from '@backend/src/models/requests'
 import loc from '@common/locale/locales'
-import type { EventReq, EventRes } from '@common/models/socket.io'
 import {
   MAX_TRACK_NICKNAME_LENGTH,
   type CreateTrack,
@@ -10,10 +8,11 @@ import {
 import type { TrackLevel } from '../../database/schema'
 import MinimapSource from '../../database/sources/minimap.source'
 import TrackSource from '../../database/sources/track.source'
-import { broadcast, type TypedSocket } from '../server'
+import { broadcast } from '../server'
 import { fetchNextMapId } from '../utils/trackmania-io'
 import AchievementManager from './achievement.manager'
 import AuthManager from './auth.manager'
+import { validated } from './validated'
 
 const CAMPAIGN_LEVELS: TrackLevel[] = ['white', 'green', 'blue', 'red', 'black']
 const TRACKS_PER_LEVEL = 40
@@ -89,12 +88,7 @@ export default class TrackManager {
     return TrackSource.update(track.id, empty)
   }
 
-  static async onEditTrack(
-    socket: TypedSocket,
-    raw: EventReq<'edit_track'>
-  ): Promise<EventRes<'edit_track'>> {
-    const request = parseRequest('edit_track', raw)
-
+  static onEditTrack = validated('edit_track', async (socket, request) => {
     await AuthManager.checkAuth(socket, ['admin', 'moderator'])
 
     const nickname = request.nickname?.trim() || null
@@ -108,14 +102,9 @@ export default class TrackManager {
     ])
     broadcast('all_tracks', await TrackManager.getAllTracks())
     return { success: true, track }
-  }
+  })
 
-  static async onDeleteTrack(
-    socket: TypedSocket,
-    raw: EventReq<'delete_track'>
-  ): Promise<EventRes<'delete_track'>> {
-    const request = parseRequest('delete_track', raw)
-
+  static onDeleteTrack = validated('delete_track', async (socket, request) => {
     const actor = await AuthManager.checkAuth(socket, ['admin', 'moderator'])
 
     if (!TrackSource.getActiveById(request.id))
@@ -130,5 +119,5 @@ export default class TrackManager {
     AchievementManager.publish()
     broadcast('all_tracks', await TrackManager.getAllTracks())
     return { success: true }
-  }
+  })
 }
