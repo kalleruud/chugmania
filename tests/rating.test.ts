@@ -56,10 +56,11 @@ test('overall rank movement spans three result sessions including track-only ses
   expect(rating(newcomer).recentChange).toBeNull()
 }, 15000)
 
-test('track rating counts every track a player raced in a session', async () => {
-  const [fastest, middle, slowest] = (
-    await api.createUsers(['fastest', 'middle', 'slowest'])
-  ).map(u => u.id)
+test('ratings count every raced track, skip drafts and deleted results, and keep the order of ties', async () => {
+  const [fastest, middle, slowest, older, tied, tiedLast, unrated, ...losers] =
+    (
+      await api.createUsers(Array.from({ length: 10 }, (_, i) => `rated-${i}`))
+    ).map(u => u.id)
   const [first, second] = await api.createTracks(2)
   const date = (hour = 0) => new Date(Date.UTC(2299, 0, 1, hour))
   const session = await api.createSession(await api.adminSocket(), [], date())
@@ -79,4 +80,29 @@ test('track rating counts every track a player raced in a session', async () => 
   const mid = rating(middle).trackRating
   expect(rating(fastest).trackRating).toBeGreaterThan(mid)
   expect(mid).toBeGreaterThan(rating(slowest).trackRating)
+
+  const row = { session, status: 'completed', deletedAt: null }
+  const skipped = [{ status: 'draft' }, { deletedAt: date() }]
+  const match = (winner: string, i: number, hour: number) => ({
+    ...row,
+    user1: winner,
+    user2: losers[i],
+    winner,
+    createdAt: date(hour),
+  })
+  await api.importRows('matches', [
+    match(older, 0, 1),
+    match(tied, 1, 2),
+    match(tiedLast, 2, 2),
+    ...skipped.map(fields => ({ ...match(unrated, 0, 3), ...fields })),
+  ])
+  const lap = { ...row, ...time(unrated, first.id, 100, 5) }
+  await api.importRows(
+    'timeEntries',
+    skipped.map(fields => ({ ...lap, ...fields }))
+  )
+  expect(latest('all_rankings').map(r => r.user)).not.toContain(unrated)
+  const { ranking } = rating(tied)
+  expect(rating(tiedLast).ranking).toBe(ranking + 1)
+  expect(rating(older).ranking).toBe(ranking + 2)
 }, 15000)

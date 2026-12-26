@@ -24,13 +24,17 @@ export default class RatingManager {
       matchCalculator.processMatches(period.matches)
       trackCalculator.processTimeEntries(period.entries)
     }
+    const matchesBySession = RatingManager.groupBySession(
+      MatchSource.getAllCompleted().filter(m => m.user1 && m.user2 && m.winner)
+    )
+    const entriesBySession = RatingManager.groupBySession(
+      TimeEntrySource.getAllCompleted().filter(
+        e => e.user && e.track && e.duration
+      )
+    )
     for (const { id } of SessionSource.getRatingSessionIds()) {
-      const matches = MatchSource.getAllBySession(id).filter(
-        m => m.status === 'completed' && m.user1 && m.user2 && m.winner
-      )
-      const entries = TimeEntrySource.getAllBySession(id).filter(
-        e => e.status === 'completed' && e.user && e.track && e.duration
-      )
+      const matches = matchesBySession.get(id) ?? []
+      const entries = entriesBySession.get(id) ?? []
       if (!matches.length && !entries.length) continue
       recent.push({ matches, entries })
       if (recent.length > 3) {
@@ -59,6 +63,16 @@ export default class RatingManager {
         ]
       })
     )
+  }
+
+  private static groupBySession<T extends Match | TimeEntry>(rows: T[]) {
+    const groups = new Map<T['session'], T[]>()
+    for (const row of rows) {
+      const group = groups.get(row.session)
+      if (group) group.push(row)
+      else groups.set(row.session, [row])
+    }
+    return groups
   }
 
   private static standings(
