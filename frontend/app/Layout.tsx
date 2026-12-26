@@ -6,12 +6,14 @@ import { useAuth } from '@/contexts/AuthContext'
 import { useTimeEntryInput } from '@/contexts/TimeEntryInputContext'
 import { PlusIcon } from '@heroicons/react/24/solid'
 import { Hammer } from 'lucide-react'
-import { Outlet } from 'react-router'
+import { Outlet, useMatch } from 'react-router'
+import { twMerge } from 'tailwind-merge'
 import LoginPage from './pages/LoginPage'
 
 export default function Layout() {
   const { isLoggedIn, isLoading } = useAuth()
   const { open } = useTimeEntryInput()
+  const isWidePage = !!useMatch('/sessions/:id')
 
   if (isLoading) {
     return (
@@ -27,7 +29,8 @@ export default function Layout() {
     <>
       <AchievementToasts />
       <div className='flex flex-col items-center-safe py-safe-or-4 px-safe-or-2'>
-        <div className='w-full max-w-2xl'>
+        <div
+          className={twMerge('w-full max-w-2xl', isWidePage && 'lg:max-w-7xl')}>
           <main className='z-0 pb-28'>
             <Outlet />
           </main>

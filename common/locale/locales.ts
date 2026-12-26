@@ -302,6 +302,7 @@ const no = {
     time: 'Tid',
     participants: 'Deltakere',
     attendance: 'Påmelding',
+    results: 'Resultater',
     next: 'Neste session',
     form: {
       name: 'Navn',
@@ -339,6 +340,7 @@ const no = {
       subtitle:
         'Velg alle datoer du har mulighet til å møte opp. Du blir automatisk påmeldt om en dato du velger blir valgt.',
       edit: 'Datoavstemning',
+      editActive: 'Rediger datoavstemning',
       description: 'Velg datoene spillerne kan stemme på.',
       choose: 'Velg og lukk',
       chooseHint:
@@ -489,6 +491,7 @@ const no = {
     groupMatches: 'Gruppematcher',
     bracketMatches: 'Turneringsmatcher',
     create: 'Opprett turnering',
+    edit: 'Rediger turnering',
     preview: 'Forhåndsvisning',
     start: 'Start turnering',
     startConfirm: 'Bekreft start og lås turneringen',

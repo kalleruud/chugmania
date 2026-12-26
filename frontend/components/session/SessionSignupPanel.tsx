@@ -178,15 +178,17 @@ export default function SessionSignupPanel({
   }
 
   return (
-    <div className={twMerge('flex flex-col gap-4', className)} {...rest}>
-      <div className='flex items-center justify-between gap-2 px-2 pt-2'>
+    <div
+      className={twMerge('@container flex flex-col gap-4', className)}
+      {...rest}>
+      <div className='flex flex-wrap items-center justify-between gap-2 px-2 pt-2'>
         <h3>
           {isUpcoming(session)
             ? loc.no.session.attendance
             : loc.no.session.participants}
         </h3>
         {canPlanPoll && (
-          <div className='flex items-center gap-2'>
+          <div className='flex flex-wrap items-center gap-2'>
             {!!session.dateOptions?.length && (
               <ConfirmationButton size='sm' variant='outline' onClick={reopen}>
                 <RotateCcwIcon />
@@ -199,7 +201,7 @@ export default function SessionSignupPanel({
       </div>
 
       <div
-        className='flex items-center justify-center gap-2'
+        className='flex flex-wrap items-center justify-center gap-2'
         hidden={
           isPollOpen || (!canManageSignups && (isPast(session) || selfRsvp))
         }>
@@ -211,7 +213,7 @@ export default function SessionSignupPanel({
           />
         )}
         <div
-          className='flex items-center gap-2'
+          className='flex flex-wrap items-center justify-center gap-2'
           hidden={isPast(session) || selfRsvp}>
           {RESPONSE_OPTIONS.map(({ response, Icon, variant }) => (
             <Button
@@ -240,24 +242,26 @@ export default function SessionSignupPanel({
         </Empty>
       )}
 
-      {RESPONSE_OPTIONS.map(({ response }) => {
-        const responseSignups = sortedSignups.filter(
-          s => s.response === response
-        )
-        if (responseSignups.length === 0) return undefined
-        return (
-          <SessionUserGroup
-            key={response}
-            title={loc.no.session.rsvp.responses[response]}
-            items={responseSignups.map(({ id, user }) => ({
-              key: id,
-              user,
-              highlight: loggedInUser?.id === user.id,
-              actions: renderActions(id, user, response),
-            }))}
-          />
-        )
-      })}
+      <div className='grid gap-4 @3xl:grid-cols-3 @3xl:items-start'>
+        {RESPONSE_OPTIONS.map(({ response }) => {
+          const responseSignups = sortedSignups.filter(
+            s => s.response === response
+          )
+          if (responseSignups.length === 0) return undefined
+          return (
+            <SessionUserGroup
+              key={response}
+              title={loc.no.session.rsvp.responses[response]}
+              items={responseSignups.map(({ id, user }) => ({
+                key: id,
+                user,
+                highlight: loggedInUser?.id === user.id,
+                actions: renderActions(id, user, response),
+              }))}
+            />
+          )
+        })}
+      </div>
     </div>
   )
 }
