@@ -1,4 +1,4 @@
-import { parseRequest, requests } from '@backend/src/models/requests'
+import { parseRequest } from '@backend/src/models/requests'
 import loc from '@common/locale/locales'
 import type { EventReq, EventRes } from '@common/models/socket.io'
 import {
@@ -93,7 +93,7 @@ export default class TrackManager {
     socket: TypedSocket,
     raw: EventReq<'edit_track'>
   ): Promise<EventRes<'edit_track'>> {
-    const request = parseRequest(requests.edit_track, raw)
+    const request = parseRequest('edit_track', raw)
 
     await AuthManager.checkAuth(socket, ['admin', 'moderator'])
 
@@ -114,7 +114,7 @@ export default class TrackManager {
     socket: TypedSocket,
     raw: EventReq<'delete_track'>
   ): Promise<EventRes<'delete_track'>> {
-    const request = parseRequest(requests.delete_track, raw)
+    const request = parseRequest('delete_track', raw)
 
     const actor = await AuthManager.checkAuth(socket, ['admin', 'moderator'])
 

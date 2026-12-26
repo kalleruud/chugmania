@@ -1,4 +1,4 @@
-import { parseRequest, requests } from '@backend/src/models/requests'
+import { parseRequest } from '@backend/src/models/requests'
 import loc from '@common/locale/locales'
 import type { EventReq, EventRes } from '@common/models/socket.io'
 import {
@@ -349,7 +349,7 @@ export default class TrackImportManager {
     socket: TypedSocket,
     raw: EventReq<'import_track'>
   ): Promise<EventRes<'import_track'>> {
-    const request = parseRequest(requests.import_track, raw)
+    const request = parseRequest('import_track', raw)
 
     await AuthManager.checkAuth(socket, ['admin', 'moderator'])
 

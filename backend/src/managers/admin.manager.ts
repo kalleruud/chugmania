@@ -1,8 +1,7 @@
-import { parseRequest, requests } from '@backend/src/models/requests'
+import { parseRequest, safeParseRequest } from '@backend/src/models/requests'
 import loc from '@common/locale/locales'
 import type { CsvTable } from '@common/models/importCsv'
 import type { EventReq, EventRes } from '@common/models/socket.io'
-import type { z } from 'zod'
 import AdminSource from '../../database/sources/admin.source'
 import RecycleBinSource from '../../database/sources/recycleBin.source'
 import {
@@ -29,7 +28,7 @@ export default class AdminManager {
     raw: EventReq<'get_recycle_record'>
   ): Promise<EventRes<'get_recycle_record'>> {
     await AuthManager.checkAuth(socket, ['admin'])
-    const request = parseRequest(requests.get_recycle_record, raw)
+    const request = parseRequest('get_recycle_record', raw)
     return { success: true, ...RecycleBinSource.getRecord(request) }
   }
 
@@ -46,7 +45,7 @@ export default class AdminManager {
     raw: EventReq<'get_recycle_bin'>
   ): Promise<EventRes<'get_recycle_bin'>> {
     await AuthManager.checkAuth(socket, ['admin'])
-    const request = parseRequest(requests.get_recycle_bin, raw)
+    const request = parseRequest('get_recycle_bin', raw)
     return { success: true, ...RecycleBinSource.getPage(request) }
   }
 
@@ -55,7 +54,7 @@ export default class AdminManager {
     raw: EventReq<'mutate_recycle_bin'>
   ): Promise<EventRes<'mutate_recycle_bin'>> {
     await AuthManager.checkAuth(socket, ['admin'])
-    const request = parseRequest(requests.mutate_recycle_bin, raw)
+    const request = parseRequest('mutate_recycle_bin', raw)
     const before = TournamentManager.getAllTournaments().flatMap(tournament => {
       const state = TournamentManager.getState(tournament.config.session)
       return state ? [state] : []
@@ -101,20 +100,18 @@ export default class AdminManager {
     })
   }
 
-  private static async csvRequest<T extends z.ZodType>(
+  private static async csvRequest<E extends 'import_csv' | 'export_csv'>(
     socket: TypedSocket,
-    schema: T,
+    event: E,
     raw: { table?: unknown } | null | undefined
-  ): Promise<z.output<T>> {
-    const result = schema.safeParse(raw)
+  ) {
+    const result = safeParseRequest(event, raw)
     if (
       !result.success &&
       (typeof raw?.table !== 'string' ||
         result.error.issues.some(issue => issue.path[0] !== 'table'))
     ) {
-      throw new Error(
-        loc.no.error.messages.invalid_request(schema.description ?? 'Request')
-      )
+      throw new Error(loc.no.error.messages.invalid_request(event))
     }
     await AuthManager.checkAuth(socket, ['admin'])
     if (!result.success) throw new Error('Unknown CSV table')
@@ -125,11 +122,7 @@ export default class AdminManager {
     socket: TypedSocket,
     raw: EventReq<'import_csv'>
   ): Promise<EventRes<'import_csv'>> {
-    const request = await AdminManager.csvRequest(
-      socket,
-      requests.import_csv,
-      raw
-    )
+    const request = await AdminManager.csvRequest(socket, 'import_csv', raw)
 
     console.debug(
       new Date().toISOString(),
@@ -196,11 +189,7 @@ export default class AdminManager {
     socket: TypedSocket,
     raw: EventReq<'export_csv'>
   ): Promise<EventRes<'export_csv'>> {
-    const request = await AdminManager.csvRequest(
-      socket,
-      requests.export_csv,
-      raw
-    )
+    const request = await AdminManager.csvRequest(socket, 'export_csv', raw)
 
     console.debug(
       new Date().toISOString(),

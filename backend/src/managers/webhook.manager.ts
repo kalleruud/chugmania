@@ -1,4 +1,4 @@
-import { parseRequest, requests } from '@backend/src/models/requests'
+import { parseRequest } from '@backend/src/models/requests'
 import {
   type SectorRecord,
   type TimeRecord,
@@ -172,7 +172,7 @@ export default class WebhookManager {
     socket: TypedSocket,
     raw: EventReq<'get_track_sectors'>
   ): Promise<EventRes<'get_track_sectors'>> {
-    const request = parseRequest(requests.get_track_sectors, raw)
+    const request = parseRequest('get_track_sectors', raw)
     await AuthManager.checkAuth(socket)
     return { success: true, ...WebhookManager.trackRecords(request.track) }
   }

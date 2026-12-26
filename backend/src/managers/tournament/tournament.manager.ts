@@ -1,14 +1,12 @@
-import { parseRequest, requests } from '@backend/src/models/requests'
+import { parseRequest } from '@backend/src/models/requests'
 import loc from '@common/locale/locales'
 import type { EditMatchRequest, Match } from '@common/models/match'
 import type { EventReq, EventRes } from '@common/models/socket.io'
 import {
   type Participant,
-  type StartTournamentRequest,
   type TournamentConfig,
   type TournamentDetails,
   type TournamentState,
-  type UpdateTournamentRequest,
 } from '@common/models/tournament'
 import { RATING_CONSTANTS } from '@common/utils/constants'
 import { isPast } from '@common/utils/date'
@@ -202,7 +200,7 @@ export default class TournamentManager {
 
   private static changeDraft(
     userId: string,
-    request: UpdateTournamentRequest | StartTournamentRequest,
+    request: EventReq<'update_tournament' | 'start_tournament'>,
     change: (details: TournamentDetails) => void
   ): EventRes<'update_tournament'> {
     const updating = 'config' in request
@@ -326,11 +324,7 @@ export default class TournamentManager {
     raw: EventReq<'create_tournament'>
   ): Promise<EventRes<'create_tournament'>> {
     const user = await AuthManager.checkAuth(socket, ['admin', 'moderator'])
-    const request = parseRequest(
-      requests.create_tournament,
-      raw,
-      invalidTournament
-    )
+    const request = parseRequest('create_tournament', raw, invalidTournament)
     TournamentManager.session(request.session)
     const response = TournamentSource.transaction(() => {
       if (TournamentSource.findActiveTournament(request.session))
@@ -356,11 +350,7 @@ export default class TournamentManager {
     raw: EventReq<'update_tournament'>
   ): Promise<EventRes<'update_tournament'>> {
     const user = await AuthManager.checkAuth(socket)
-    const request = parseRequest(
-      requests.update_tournament,
-      raw,
-      invalidTournament
-    )
+    const request = parseRequest('update_tournament', raw, invalidTournament)
     const response = TournamentManager.changeDraft(
       user.id,
       request,
@@ -377,11 +367,7 @@ export default class TournamentManager {
     raw: EventReq<'start_tournament'>
   ): Promise<EventRes<'start_tournament'>> {
     const user = await AuthManager.checkAuth(socket)
-    const request = parseRequest(
-      requests.start_tournament,
-      raw,
-      invalidTournament
-    )
+    const request = parseRequest('start_tournament', raw, invalidTournament)
     const response = TournamentManager.changeDraft(
       user.id,
       { session: request.session, previewKey: request.previewKey },
@@ -411,11 +397,7 @@ export default class TournamentManager {
     raw: EventReq<'get_tournament'>
   ): Promise<EventRes<'get_tournament'>> {
     const user = await AuthManager.checkAuth(socket)
-    const request = parseRequest(
-      requests.get_tournament,
-      raw,
-      invalidTournament
-    )
+    const request = parseRequest('get_tournament', raw, invalidTournament)
     TournamentManager.session(request.session, true)
     return TournamentManager.response(request.session, user.id)
   }
@@ -426,7 +408,7 @@ export default class TournamentManager {
   ): Promise<EventRes<'rename_tournament_group'>> {
     const user = await AuthManager.checkAuth(socket)
     const request = parseRequest(
-      requests.rename_tournament_group,
+      'rename_tournament_group',
       raw,
       loc.no.tournament.invalidGroupName
     )
@@ -455,11 +437,7 @@ export default class TournamentManager {
     raw: EventReq<'delete_tournament'>
   ): Promise<EventRes<'delete_tournament'>> {
     const user = await AuthManager.checkAuth(socket)
-    const request = parseRequest(
-      requests.delete_tournament,
-      raw,
-      invalidTournament
-    )
+    const request = parseRequest('delete_tournament', raw, invalidTournament)
     TournamentManager.session(request.session, true)
     const row = TournamentSource.findActiveTournament(request.session)
     if (row)

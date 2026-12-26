@@ -1,4 +1,4 @@
-import { parseRequest, requests } from '@backend/src/models/requests'
+import { parseRequest } from '@backend/src/models/requests'
 import loc from '@common/locale/locales'
 import {
   isDatePollOpen,
@@ -104,7 +104,7 @@ export default class SessionManager {
     socket: TypedSocket,
     raw: EventReq<'create_session'>
   ): Promise<EventRes<'create_session'>> {
-    const request = parseRequest(requests.create_session, raw)
+    const request = parseRequest('create_session', raw)
 
     await AuthManager.checkAuth(socket, ['admin', 'moderator'])
 
@@ -131,7 +131,7 @@ export default class SessionManager {
     socket: TypedSocket,
     raw: EventReq<'edit_session'>
   ): Promise<EventRes<'edit_session'>> {
-    const request = parseRequest(requests.edit_session, raw)
+    const request = parseRequest('edit_session', raw)
 
     await AuthManager.checkAuth(socket, ['admin', 'moderator'])
 
@@ -189,7 +189,7 @@ export default class SessionManager {
     socket: TypedSocket,
     raw: EventReq<'rsvp_session'>
   ): Promise<EventRes<'rsvp_session'>> {
-    const request = parseRequest(requests.rsvp_session, raw)
+    const request = parseRequest('rsvp_session', raw)
 
     const actor = await AuthManager.checkAuth(socket)
     const isModerator = actor.role !== 'user'
@@ -231,7 +231,7 @@ export default class SessionManager {
     socket: TypedSocket,
     raw: EventReq<'delete_session_signup'>
   ): Promise<EventRes<'delete_session_signup'>> {
-    const request = parseRequest(requests.delete_session_signup, raw)
+    const request = parseRequest('delete_session_signup', raw)
 
     const actor = await AuthManager.checkAuth(socket, ['admin', 'moderator'])
 
@@ -264,7 +264,7 @@ export default class SessionManager {
     socket: TypedSocket,
     raw: EventReq<'vote_session_date'>
   ): Promise<EventRes<'vote_session_date'>> {
-    const request = parseRequest(requests.vote_session_date, raw)
+    const request = parseRequest('vote_session_date', raw)
 
     const actor = await AuthManager.checkAuth(socket)
 
@@ -281,7 +281,7 @@ export default class SessionManager {
     const options = new Set(session.dateOptions)
     if (!request.dates.every(date => options.has(date))) {
       throw new Error(
-        loc.no.error.messages.invalid_request('VoteSessionDateRequest')
+        loc.no.error.messages.invalid_request('vote_session_date')
       )
     }
 
@@ -308,7 +308,7 @@ export default class SessionManager {
     socket: TypedSocket,
     raw: EventReq<'delete_session'>
   ): Promise<EventRes<'delete_session'>> {
-    const request = parseRequest(requests.delete_session, raw)
+    const request = parseRequest('delete_session', raw)
 
     await SessionManager.onEditSession(socket, {
       ...request,

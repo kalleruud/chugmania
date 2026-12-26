@@ -15,11 +15,7 @@ import type { TrackSectorsResponse } from './minimap'
 import type { Ranking } from './ranking'
 import type { RecyclePage, RecycleRecord } from './recycleBin'
 import type { SessionWithSignups } from './session'
-import type {
-  AbsoluteTimeEntriesRequest,
-  AbsoluteTimeEntriesResponse,
-  TimeEntry,
-} from './timeEntry'
+import type { TimeEntry } from './timeEntry'
 import type {
   TournamentConflictResponse,
   TournamentDetails,
@@ -72,7 +68,6 @@ type Results = {
   get_user_data: LoginResponse
   import_csv: ImportCsvResponse
   export_csv: ExportCsvResponse
-  get_absolute_time_entries: AbsoluteTimeEntriesResponse
   edit_track: SuccessResponse & { track: Track }
   get_track_sectors: TrackSectorsResponse
   import_track: SuccessResponse & { track: Track; created: boolean }
@@ -87,17 +82,9 @@ export type ClientToServerEvents = {
     callback: (r: EventRes<E>) => void
   ) => void
 } & {
-  connect: () => void
-  disconnect: () => void
-  connect_error: (err: Error) => void
   get_user_data: (callback: (r: EventRes<'get_user_data'>) => void) => void
   get_calendar_url: (
-    r: Record<string, never>,
     callback: (r: EventRes<'get_calendar_url'>) => void
-  ) => void
-  get_absolute_time_entries: (
-    r: AbsoluteTimeEntriesRequest,
-    callback: (r: EventRes<'get_absolute_time_entries'>) => void
   ) => void
 }
 
@@ -111,11 +98,7 @@ export interface SocketData {
 }
 
 export type EventReq<E extends keyof ClientToServerEvents> =
-  E extends keyof Requests
-    ? z.input<Requests[E]>
-    : Parameters<ClientToServerEvents[E]> extends [infer R, unknown]
-      ? R
-      : undefined
+  E extends keyof Requests ? z.input<Requests[E]> : undefined
 export type EventRes<E extends keyof ClientToServerEvents> =
   ErrorResponse | (E extends keyof Results ? Results[E] : SuccessResponse)
 export type ParsedRequest<E extends keyof Requests> = z.output<Requests[E]>

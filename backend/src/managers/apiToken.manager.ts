@@ -1,4 +1,4 @@
-import { parseRequest, requests } from '@backend/src/models/requests'
+import { parseRequest } from '@backend/src/models/requests'
 import loc from '@common/locale/locales'
 import {
   CALENDAR_TOKEN_NAME,
@@ -159,7 +159,7 @@ export default class ApiTokenManager {
     socket: TypedSocket,
     raw: EventReq<'create_api_token'>
   ): Promise<EventRes<'create_api_token'>> {
-    const request = parseRequest(requests.create_api_token, raw)
+    const request = parseRequest('create_api_token', raw)
     const owner = await AuthManager.checkAuth(socket)
     const created = ApiTokenManager.create(owner, request)
     console.info(
@@ -174,7 +174,7 @@ export default class ApiTokenManager {
     socket: TypedSocket,
     raw: EventReq<'revoke_api_token'>
   ): Promise<EventRes<'revoke_api_token'>> {
-    const request = parseRequest(requests.revoke_api_token, raw)
+    const request = parseRequest('revoke_api_token', raw)
     const actor = await AuthManager.checkAuth(socket, undefined, true)
     const token = ApiTokenSource.findActiveById(request.id)
     if (!token) throw new Error(loc.no.error.messages.not_in_db(request.id))
@@ -197,7 +197,7 @@ export default class ApiTokenManager {
     socket: TypedSocket,
     raw: EventReq<'reveal_api_token'>
   ): Promise<EventRes<'reveal_api_token'>> {
-    const request = parseRequest(requests.reveal_api_token, raw)
+    const request = parseRequest('reveal_api_token', raw)
     const actor = await AuthManager.checkAuth(socket, undefined, true)
     const token = ApiTokenSource.findActiveById(request.id)
     if (!token) throw new Error(loc.no.error.messages.not_in_db(request.id))

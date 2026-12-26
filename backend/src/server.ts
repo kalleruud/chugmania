@@ -273,16 +273,17 @@ function setup<Ev extends keyof ClientToServerEvents>(
     s as TypedSocket & {
       on: (
         event: Ev,
-        listener: (r: EventReq<Ev>, callback: SocketCallback<Ev>) => void
+        listener: (r: EventReq<Ev>, callback?: SocketCallback<Ev>) => void
       ) => void
     }
-  ).on(event, (r, callback) =>
-    Promise.resolve(handler(s, r))
-      .then(callback)
+  ).on(event, (r, callback) => {
+    const ack = typeof r === 'function' ? r : callback
+    return Promise.resolve(handler(s, r))
+      .then(ack)
       .catch((e: unknown) => {
         const message = e instanceof Error ? e.message : String(e)
         console.warn(message)
-        callback({ success: false, message })
+        ack?.({ success: false, message })
       })
-  )
+  })
 }

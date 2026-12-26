@@ -47,7 +47,7 @@ test('undated sessions must be tentative, preserve markdown and show how far awa
     })
   }
   check(description)
-  const message = loc.no.error.messages.invalid_request('EditSessionRequest')
+  const message = loc.no.error.messages.invalid_request('edit_session')
   const calls = broadcast.mock.calls.length
   await assert.rejects(api.editSession(owner, { id, date: 'invalid' }), {
     message,
@@ -99,7 +99,7 @@ test('RSVP permissions apply before a poll, then votes determine signups until r
     return session
   }
   await assert.rejects(api.rsvp(owner, id, bob.id, 'oops' as never), {
-    message: loc.no.error.messages.invalid_request('RsvpSessionRequest'),
+    message: loc.no.error.messages.invalid_request('rsvp_session'),
   })
   await assert.rejects(api.rsvp(player, id, bob.id), api.denied)
   await assert.rejects(api.rsvp(player, id, alice.id), {
@@ -117,7 +117,7 @@ test('RSVP permissions apply before a poll, then votes determine signups until r
   await api.vote(player, id, [dates[0]])
   await api.vote(await api.login(bob), id, [dates[1]])
   await assert.rejects(api.vote(player, id, [0]), {
-    message: loc.no.error.messages.invalid_request('VoteSessionDateRequest'),
+    message: loc.no.error.messages.invalid_request('vote_session_date'),
   })
   const poll = read()
   expect(poll.dateVotes.find(v => v.user.id === alice.id)?.dates).toEqual([
@@ -208,7 +208,7 @@ test('a race night starts on time and highlights bests as laps are typed and cor
   const sent = broadcast.mock.calls.length
   await assert.rejects(
     api.editLap(mod, { id: first.id, duration: '42000' as never }),
-    { message: loc.no.error.messages.invalid_request('EditTimeEntryRequest') }
+    { message: loc.no.error.messages.invalid_request('edit_time_entry') }
   )
   expect(broadcast.mock.calls.length).toBe(sent)
   const highlights = () => {

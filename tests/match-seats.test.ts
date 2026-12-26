@@ -14,7 +14,7 @@ test('seat swaps preserve manual winners and require two seats', async () => {
   broadcast.mockClear()
   const blank = MatchManager.onCreateMatch(mod, {})
   await assert.rejects(blank, {
-    message: loc.no.error.messages.invalid_request('CreateMatchRequest'),
+    message: loc.no.error.messages.invalid_request('create_match'),
   })
   await assert.rejects(api.postLap(mod, {}))
   expect(broadcast).not.toHaveBeenCalled()
@@ -26,7 +26,7 @@ test('seat swaps preserve manual winners and require two seats', async () => {
   })
   await assert.rejects(
     api.editMatch(mod, { id, status: 'incorrect' as never }),
-    { message: loc.no.error.messages.invalid_request('EditMatchRequest') }
+    { message: loc.no.error.messages.invalid_request('edit_match') }
   )
   const edit = { id, comment: 'updated', webhookCapture: 'not_writable' }
   await api.editMatch(mod, edit)

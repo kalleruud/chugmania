@@ -117,5 +117,3 @@ export type TournamentConflictResponse = {
 export const MAX_TOURNAMENT_GROUP_NAME_LENGTH = 100
 
 export type MatchResult = { status: EntryStatus; winner: string | null }
-export type StartTournamentRequest = EventReq<'start_tournament'>
-export type UpdateTournamentRequest = EventReq<'update_tournament'>

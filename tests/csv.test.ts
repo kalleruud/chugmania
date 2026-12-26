@@ -20,7 +20,7 @@ test('CSV is admin-only and excludes private tables and password hashes', async 
     api.denied
   )
   await assert.rejects(AdminManager.onImportCsv(admin, users as never), {
-    message: loc.no.error.messages.invalid_request('ImportCsvRequest'),
+    message: loc.no.error.messages.invalid_request('import_csv'),
   })
   await assert.rejects(
     AdminManager.onExportCsv(player, { table: 'apiTokens' as never }),

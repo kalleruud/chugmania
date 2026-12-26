@@ -7,11 +7,12 @@ import type {
   MatchStage,
 } from '@common/models/match'
 import type { RecycleRequest } from '@common/models/recycleBin'
+import type { EditSessionRequest } from '@common/models/session'
 import type {
-  EditSessionRequest,
-  RsvpSessionRequest,
-} from '@common/models/session'
-import type { ErrorResponse, SuccessResponse } from '@common/models/socket.io'
+  ErrorResponse,
+  EventReq,
+  SuccessResponse,
+} from '@common/models/socket.io'
 import type {
   CreateTimeEntry,
   EditTimeEntryRequest,
@@ -21,11 +22,12 @@ import type {
   TournamentDetails,
 } from '@common/models/tournament'
 import type { CreateTrack } from '@common/models/track'
-import type { EditUserRequest, UserInfo } from '@common/models/user'
+import type { UserInfo } from '@common/models/user'
 import { getTournamentStages } from '@common/utils/tournament'
 import { tryCatchAsync } from '@common/utils/try-catch'
 import { expect, mock } from 'bun:test'
 import assert from 'node:assert/strict'
+import type { SessionResponse } from '../backend/database/schema'
 import ActiveEntryManager from '../backend/src/managers/activeEntry.manager'
 import AdminManager from '../backend/src/managers/admin.manager'
 import ApiTokenManager from '../backend/src/managers/apiToken.manager'
@@ -217,7 +219,7 @@ export function mergeUsers(
   }).then(assertResponse)
 }
 
-export function editUser(socket: TypedSocket, fields: EditUserRequest) {
+export function editUser(socket: TypedSocket, fields: EventReq<'edit_user'>) {
   return UserManager.onEditUser(socket, fields).then(assertResponse)
 }
 
@@ -248,7 +250,7 @@ export function editLap(socket: TypedSocket, fields: EditTimeEntryRequest) {
 
 export async function createSession(
   socket: TypedSocket,
-  players: { id: string; response?: RsvpSessionRequest['response'] }[] = [],
+  players: { id: string; response?: SessionResponse }[] = [],
   date = new Date(0)
 ): Promise<string> {
   const id = Bun.randomUUIDv7()
@@ -268,7 +270,7 @@ export function rsvp(
   socket: TypedSocket,
   session: string,
   user: string,
-  response: RsvpSessionRequest['response'] = 'yes'
+  response: SessionResponse = 'yes'
 ) {
   return SessionManager.onRsvpSession(socket, {
     session,

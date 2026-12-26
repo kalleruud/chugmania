@@ -1,4 +1,4 @@
-import { parseRequest, requests } from '@backend/src/models/requests'
+import { parseRequest } from '@backend/src/models/requests'
 import loc from '@common/locale/locales'
 import {
   type ActiveEntryOverrides,
@@ -46,7 +46,7 @@ export default class ActiveEntryManager {
     socket: TypedSocket,
     raw: EventReq<'set_active_entry'>
   ): Promise<EventRes<'set_active_entry'>> {
-    const request = parseRequest(requests.set_active_entry, raw)
+    const request = parseRequest('set_active_entry', raw)
     await AuthManager.checkAuth(socket, ['admin', 'moderator'])
 
     const session = await SessionManager.getSession(request.session)

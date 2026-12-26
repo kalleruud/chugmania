@@ -31,4 +31,3 @@ export function isDatePollOpen(
 }
 
 export type EditSessionRequest = EventReq<'edit_session'>
-export type RsvpSessionRequest = EventReq<'rsvp_session'>

@@ -28,7 +28,7 @@ test('only admins can inspect and restore deleted users, without password hashes
     AdminManager.onGetRecycleBin(socket, { offset, limit: 1 })
   await assert.rejects(page(0, player), api.denied)
   await assert.rejects(page(-1), {
-    message: loc.no.error.messages.invalid_request('RecyclePageRequest'),
+    message: loc.no.error.messages.invalid_request('get_recycle_bin'),
   })
   for (const [offset, user] of deleted.toReversed().entries()) {
     const result = await page(offset)

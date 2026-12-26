@@ -1,7 +1,5 @@
 import type { timeEntries } from '../../backend/database/schema'
-import type { ParsedRequest, SuccessResponse } from './socket.io'
-import type { Track } from './track'
-import type { User } from './user'
+import type { ParsedRequest } from './socket.io'
 
 export type TimeEntry = typeof timeEntries.$inferSelect
 export type CreateTimeEntry = typeof timeEntries.$inferInsert
@@ -24,13 +22,6 @@ export type LeaderboardEntryGap =
 
 export type LeaderboardEntry = Omit<TimeEntry, 'track'> & {
   gap?: LeaderboardEntryGap
-}
-
-export type AbsoluteTimeEntriesRequest =
-  { user: User['id'] } | { track: Track['id'] }
-
-export type AbsoluteTimeEntriesResponse = SuccessResponse & {
-  entries: LeaderboardEntry[]
 }
 
 export type GapType = 'leader' | 'interval'

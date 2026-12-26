@@ -1,4 +1,4 @@
-import { parseRequest, requests } from '@backend/src/models/requests'
+import { parseRequest } from '@backend/src/models/requests'
 import loc from '@common/locale/locales'
 import {
   type CreateMatchRequest,
@@ -93,7 +93,7 @@ export default class MatchManager {
     socket: TypedSocket,
     raw: EventReq<'create_match'>
   ): Promise<EventRes<'create_match'>> {
-    const request = parseRequest(requests.create_match, raw)
+    const request = parseRequest('create_match', raw)
 
     await AuthManager.checkAuth(socket, ['admin', 'moderator'])
 
@@ -118,7 +118,7 @@ export default class MatchManager {
     socket: TypedSocket,
     raw: EventReq<'edit_match'>
   ): Promise<EventRes<'edit_match'>> {
-    let request = parseRequest(requests.edit_match, raw)
+    let request = parseRequest('edit_match', raw)
 
     await AuthManager.checkAuth(socket, ['admin', 'moderator'])
 
@@ -176,7 +176,7 @@ export default class MatchManager {
     socket: TypedSocket,
     raw: EventReq<'swap_match_seats'>
   ): Promise<EventRes<'swap_match_seats'>> {
-    const request = parseRequest(requests.swap_match_seats, raw)
+    const request = parseRequest('swap_match_seats', raw)
 
     await AuthManager.checkAuth(socket, ['admin', 'moderator'])
 
@@ -219,7 +219,7 @@ export default class MatchManager {
     socket: TypedSocket,
     raw: EventReq<'delete_match'>
   ): Promise<EventRes<'delete_match'>> {
-    const request = parseRequest(requests.delete_match, raw)
+    const request = parseRequest('delete_match', raw)
 
     await MatchManager.onEditMatch(socket, {
       ...request,

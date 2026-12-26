@@ -1,4 +1,4 @@
-import { parseRequest, requests } from '@backend/src/models/requests'
+import { parseRequest } from '@backend/src/models/requests'
 import loc from '@common/locale/locales'
 import type { EventReq, EventRes } from '@common/models/socket.io'
 import type {
@@ -30,7 +30,7 @@ export default class TimeEntryManager {
     socket: TypedSocket,
     raw: EventReq<'post_time_entry'>
   ): Promise<EventRes<'post_time_entry'>> {
-    const request = parseRequest(requests.post_time_entry, raw)
+    const request = parseRequest('post_time_entry', raw)
     if (request.tieBreaker) throw new Error(loc.no.tournament.owned)
     const user = await AuthManager.checkAuth(socket)
 
@@ -106,7 +106,7 @@ export default class TimeEntryManager {
     socket: TypedSocket,
     raw: EventReq<'edit_time_entry'>
   ): Promise<{ lapTime: TimeEntry; updates: TimeEntryUpdates }> {
-    const request = parseRequest(requests.edit_time_entry, raw)
+    const request = parseRequest('edit_time_entry', raw)
     if (request.tieBreaker !== undefined)
       throw new Error(loc.no.tournament.owned)
     const user = await AuthManager.checkAuth(socket)

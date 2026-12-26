@@ -1,4 +1,4 @@
-import { parseRequest, requests } from '@backend/src/models/requests'
+import { parseRequest } from '@backend/src/models/requests'
 import loc from '@common/locale/locales'
 import type { EventReq, EventRes } from '@common/models/socket.io'
 import { type User, type UserInfo } from '@common/models/user'
@@ -120,7 +120,7 @@ export default class AuthManager {
     raw: EventReq<'login'>
   ): Promise<EventRes<'login'>> {
     try {
-      const request = parseRequest(requests.login, raw)
+      const request = parseRequest('login', raw)
 
       const { email, password } = request
       const data = await UserManager.getUser(email)

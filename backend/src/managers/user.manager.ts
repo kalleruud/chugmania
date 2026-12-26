@@ -1,4 +1,4 @@
-import { parseRequest, requests } from '@backend/src/models/requests'
+import { parseRequest } from '@backend/src/models/requests'
 import loc from '@common/locale/locales'
 import type { EventReq, EventRes } from '@common/models/socket.io'
 import {
@@ -101,7 +101,7 @@ export default class UserManager {
     socket: TypedSocket,
     raw: EventReq<'edit_user'>
   ): Promise<EventRes<'edit_user'>> {
-    const request = parseRequest(requests.edit_user, raw)
+    const request = parseRequest('edit_user', raw)
 
     const actor = await AuthManager.checkAuth(socket, undefined, true)
 
@@ -177,7 +177,7 @@ export default class UserManager {
     socket: TypedSocket,
     raw: EventReq<'delete_user'>
   ): Promise<EventRes<'delete_user'>> {
-    const request = parseRequest(requests.delete_user, raw)
+    const request = parseRequest('delete_user', raw)
 
     await AuthManager.checkAuth(socket, ['admin'])
 
@@ -217,7 +217,7 @@ export default class UserManager {
     socket: TypedSocket,
     raw: EventReq<'merge_users'>
   ): Promise<EventRes<'merge_users'>> {
-    const request = parseRequest(requests.merge_users, raw)
+    const request = parseRequest('merge_users', raw)
 
     await AuthManager.checkAuth(socket, ['admin'])
     const errors = loc.no.user.merge.error
@@ -266,7 +266,7 @@ export default class UserManager {
     socket: TypedSocket,
     raw: EventReq<'register'>
   ): Promise<EventRes<'register'>> {
-    const request = parseRequest(requests.register, raw)
+    const request = parseRequest('register', raw)
 
     const { data: actor } = await tryCatchAsync(AuthManager.checkAuth(socket))
     const userAlreadyExists = await UserManager.userExists(request.email)
