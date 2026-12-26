@@ -242,7 +242,6 @@ export default function TimeEntryInput({
     toast.promise(
       socket
         .emitWithAck('edit_time_entry', {
-          type: 'EditTimeEntryRequest',
           id,
           ...request,
         })
@@ -263,7 +262,6 @@ export default function TimeEntryInput({
     toast.promise(
       socket
         .emitWithAck('post_time_entry', {
-          type: 'CreateTimeEntryRequest',
           ...request,
           user,
           track,

@@ -52,7 +52,6 @@ export async function register(
 ) {
   const email = firstName + '@example.test'
   await UserManager.onRegister(socket, {
-    type: 'RegisterRequest',
     firstName,
     lastName: '',
     shortName: firstName,
@@ -103,7 +102,6 @@ export async function login(
 ) {
   const socket = createTestSocket(Bun.randomUUIDv7())
   const response = await AuthManager.onLogin(socket, {
-    type: 'LoginRequest',
     email: user.email,
     password,
   })
@@ -189,7 +187,6 @@ export async function createToken(
   expiresAt?: number
 ) {
   const result = await ApiTokenManager.onCreateApiToken(socket, {
-    type: 'CreateApiTokenRequest',
     name,
     expiresAt,
   })
@@ -199,14 +196,12 @@ export async function createToken(
 
 export function revokeToken(socket: TypedSocket, id: string) {
   return ApiTokenManager.onRevokeApiToken(socket, {
-    type: 'ApiTokenRequest',
     id,
   }).then(assertResponse)
 }
 
 export function deleteTrack(socket: TypedSocket, id: string) {
   return TrackManager.onDeleteTrack(socket, {
-    type: 'DeleteTrackRequest',
     id,
   }).then(assertResponse)
 }
@@ -217,25 +212,17 @@ export function mergeUsers(
   target: string
 ) {
   return UserManager.onMergeUsers(socket, {
-    type: 'MergeUsersRequest',
     source,
     target,
   }).then(assertResponse)
 }
 
-export function editUser(
-  socket: TypedSocket,
-  fields: Omit<EditUserRequest, 'type'>
-) {
-  return UserManager.onEditUser(socket, {
-    type: 'EditUserRequest',
-    ...fields,
-  }).then(assertResponse)
+export function editUser(socket: TypedSocket, fields: EditUserRequest) {
+  return UserManager.onEditUser(socket, fields).then(assertResponse)
 }
 
 export function deleteUser(socket: TypedSocket, id: string) {
   return UserManager.onDeleteUser(socket, {
-    type: 'DeleteUserRequest',
     id,
   }).then(assertResponse)
 }
@@ -252,20 +239,11 @@ export function mutateBin(
 }
 
 export function postLap(socket: TypedSocket, fields: CreateTimeEntry) {
-  return TimeEntryManager.onPostTimeEntry(socket, {
-    type: 'CreateTimeEntryRequest',
-    ...fields,
-  }).then(assertResponse)
+  return TimeEntryManager.onPostTimeEntry(socket, fields).then(assertResponse)
 }
 
-export function editLap(
-  socket: TypedSocket,
-  fields: Omit<EditTimeEntryRequest, 'type'>
-) {
-  return TimeEntryManager.onEditTimeEntry(socket, {
-    type: 'EditTimeEntryRequest',
-    ...fields,
-  }).then(assertResponse)
+export function editLap(socket: TypedSocket, fields: EditTimeEntryRequest) {
+  return TimeEntryManager.onEditTimeEntry(socket, fields).then(assertResponse)
 }
 
 export async function createSession(
@@ -276,7 +254,6 @@ export async function createSession(
   const id = Bun.randomUUIDv7()
 
   await SessionManager.onCreateSession(socket, {
-    type: 'CreateSessionRequest',
     id,
     name: 'Test Cup',
     date,
@@ -294,21 +271,14 @@ export function rsvp(
   response: RsvpSessionRequest['response'] = 'yes'
 ) {
   return SessionManager.onRsvpSession(socket, {
-    type: 'RsvpSessionRequest',
     session,
     user,
     response,
   }).then(assertResponse)
 }
 
-export function editSession(
-  socket: TypedSocket,
-  fields: Omit<EditSessionRequest, 'type'>
-) {
-  return SessionManager.onEditSession(socket, {
-    type: 'EditSessionRequest',
-    ...fields,
-  }).then(assertResponse)
+export function editSession(socket: TypedSocket, fields: EditSessionRequest) {
+  return SessionManager.onEditSession(socket, fields).then(assertResponse)
 }
 
 export async function createPoll(socket: TypedSocket, dateOptions: number[]) {
@@ -325,7 +295,6 @@ export async function createPoll(socket: TypedSocket, dateOptions: number[]) {
 
 export function vote(socket: TypedSocket, session: string, dates: number[]) {
   return SessionManager.onVoteSessionDate(socket, {
-    type: 'VoteSessionDateRequest',
     session,
     dates,
   }).then(assertResponse)
@@ -449,14 +418,8 @@ export async function cup(
   }
 }
 
-export function editMatch(
-  socket: TypedSocket,
-  fields: Omit<EditMatchRequest, 'type'>
-) {
-  return MatchManager.onEditMatch(socket, {
-    type: 'EditMatchRequest',
-    ...fields,
-  }).then(assertResponse)
+export function editMatch(socket: TypedSocket, fields: EditMatchRequest) {
+  return MatchManager.onEditMatch(socket, fields).then(assertResponse)
 }
 
 export function pinEntry(
@@ -465,7 +428,6 @@ export function pinEntry(
   entry: EntryRef | null
 ) {
   return ActiveEntryManager.onSetActiveEntry(socket, {
-    type: 'SetActiveEntryRequest',
     session,
     entry,
   }).then(assertResponse)
@@ -473,7 +435,6 @@ export function pinEntry(
 
 export function swapSeats(socket: TypedSocket, id: string) {
   return MatchManager.onSwapMatchSeats(socket, {
-    type: 'SwapMatchSeatsRequest',
     id,
   }).then(assertResponse)
 }
@@ -485,7 +446,6 @@ export async function createMatch(
 ) {
   const comment = Bun.randomUUIDv7()
   await MatchManager.onCreateMatch(socket, {
-    type: 'CreateMatchRequest',
     session,
     status: 'planned',
     ...fields,

@@ -63,7 +63,6 @@ export default function ApiTokenRow({
   const handleCopy = async () => {
     const { data: response, error } = await tryCatchAsync(
       socket.emitWithAck('reveal_api_token', {
-        type: 'ApiTokenRequest',
         id: token.id,
       })
     )

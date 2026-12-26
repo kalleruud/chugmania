@@ -31,7 +31,6 @@ test('undated sessions must be tentative, preserve markdown and show how far awa
   const description = '# Cup\n\n- [ ] **Race** <b>raw</b>\n'
   const create = (status: 'confirmed' | 'tentative') =>
     SessionManager.onCreateSession(owner, {
-      type: 'CreateSessionRequest',
       id,
       name: 'Cup',
       status,
@@ -90,7 +89,6 @@ test('RSVP permissions apply before a poll, then votes determine signups until r
     api.editSession(socket, { id, ...fields })
   const remove = (socket: TypedSocket, id: string) =>
     SessionManager.onDeleteSessionSignup(socket, {
-      type: 'DeleteSessionSignupRequest',
       id,
     })
   const open = { date: null, dateOptions: dates, dateVotingClosed: false }
@@ -167,7 +165,6 @@ test('RSVP permissions apply before a poll, then votes determine signups until r
     bob.id,
   ])
   await SessionManager.onDeleteSession(owner, {
-    type: 'DeleteSessionRequest',
     id,
   }).then(api.assertResponse)
   expect(latest('all_sessions').map(row => row.id)).not.toContain(id)

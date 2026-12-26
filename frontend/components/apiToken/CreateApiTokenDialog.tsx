@@ -61,7 +61,6 @@ export default function CreateApiTokenDialog({
       : undefined
     const request = socket
       .emitWithAck('create_api_token', {
-        type: 'CreateApiTokenRequest',
         name,
         expiresAt: mode === 'never' ? null : expiresAt,
       })

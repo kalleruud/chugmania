@@ -120,7 +120,6 @@ test('cup deletion retains group names and enforces restore and purge order', as
   api.assertResponse(removed)
   expect(removed.details).toBeNull()
   await SessionManager.onDeleteSession(socket, {
-    type: 'DeleteSessionRequest',
     id: session,
   }).then(api.assertResponse)
   const added = (await bin(socket)).filter(row => !previous.has(row.id))
@@ -237,7 +236,6 @@ test('dependent signups block deletion but date votes are removed with a session
   const id = latest('all_sessions').find(s => s.id === session)?.signups[0].id
   assert(id)
   await SessionManager.onDeleteSession(admin, {
-    type: 'DeleteSessionRequest',
     id: session,
   }).then(api.assertResponse)
   const remove = () => api.mutateBin(admin, 'delete', 'sessions', session)
@@ -254,7 +252,6 @@ test('dependent signups block deletion but date votes are removed with a session
   await signup('delete')
   await remove()
   await SessionManager.onCreateSession(admin, {
-    type: 'CreateSessionRequest',
     id: session,
     name: 'Reused ID',
     date: new Date(0),

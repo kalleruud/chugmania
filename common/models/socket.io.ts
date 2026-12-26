@@ -4,7 +4,6 @@ import type { AchievementSnapshot, UnlockedAchievement } from './achievement'
 import type { ActiveEntryOverrides } from './activeEntry'
 import type {
   ApiToken,
-  CalendarUrlRequest,
   CalendarUrlResponse,
   CreateApiTokenResponse,
   RevealApiTokenResponse,
@@ -93,7 +92,7 @@ export type ClientToServerEvents = {
   connect_error: (err: Error) => void
   get_user_data: (callback: (r: EventRes<'get_user_data'>) => void) => void
   get_calendar_url: (
-    r: CalendarUrlRequest,
+    r: Record<string, never>,
     callback: (r: EventRes<'get_calendar_url'>) => void
   ) => void
   get_absolute_time_entries: (

@@ -26,16 +26,8 @@ export type LeaderboardEntry = Omit<TimeEntry, 'track'> & {
   gap?: LeaderboardEntryGap
 }
 
-export type AbsoluteTimeEntriesRequest = {
-  type: 'AbsoluteTimeEntriesRequest'
-} & (
-  | {
-      user: User['id']
-    }
-  | {
-      track: Track['id']
-    }
-)
+export type AbsoluteTimeEntriesRequest =
+  { user: User['id'] } | { track: Track['id'] }
 
 export type AbsoluteTimeEntriesResponse = SuccessResponse & {
   entries: LeaderboardEntry[]

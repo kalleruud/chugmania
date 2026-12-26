@@ -28,10 +28,6 @@ export function parseRequest<S extends z.ZodType>(
   return result.data
 }
 
-function tagged<T extends string, S extends z.ZodRawShape>(type: T, fields: S) {
-  return z.object({ type: z.literal(type), ...fields }).describe(type)
-}
-
 const id = z.string()
 const date = z.union([
   z.date(),
@@ -104,70 +100,85 @@ const config = tournament.extend({
   tieBreakerTrack: id.nullable(),
 })
 
-const token = tagged('ApiTokenRequest', { id })
+const byId = z.object({ id })
+const token = byId.describe('ApiTokenRequest')
 const record = z
   .object({ table: z.enum(recycleTables), id })
   .describe('RecycleRecordRequest')
 const csv = z.object({ table: z.enum(csvTables) }).describe('ExportCsvRequest')
 
 export const requests = {
-  login: tagged('LoginRequest', credentials),
-  register: tagged('RegisterRequest', {
-    ...profile.shape,
-    password: credentials.password,
-    lastName: z.string(),
-    shortName: z.string(),
-  }),
-  edit_user: tagged('EditUserRequest', {
-    ...profile.partial().shape,
-    id,
-    deletedAt,
-    password: credentials.password.optional(),
-    newPassword: z.string().optional(),
-  }),
-  delete_user: tagged('DeleteUserRequest', { id }),
-  merge_users: tagged('MergeUsersRequest', { source: id, target: id }),
-  create_session: tagged('CreateSessionRequest', {
-    ...session.shape,
-    id: id.optional(),
-  }),
-  edit_session: tagged('EditSessionRequest', {
-    ...session.partial().shape,
-    id,
-    deletedAt,
-    dateOptions: dates.nullish(),
-    dateVotingClosed: z.boolean().optional(),
-  }),
-  rsvp_session: tagged('RsvpSessionRequest', signup.shape),
-  vote_session_date: tagged('VoteSessionDateRequest', { session: id, dates }),
-  delete_session_signup: tagged('DeleteSessionSignupRequest', { id }),
-  delete_session: tagged('DeleteSessionRequest', { id }),
-  post_time_entry: tagged('CreateTimeEntryRequest', {
-    ...lap.shape,
-    id: id.optional(),
-    createdAt: date.optional(),
-    webhookCapture: id.nullish(),
-  }).refine(({ user, track, session }) => !!(user || track || session)),
-  edit_time_entry: tagged('EditTimeEntryRequest', {
-    ...lap.shape,
-    id,
-    deletedAt,
-    createdAt: date.optional(),
-    updatedAt: date.nullish(),
-  }),
-  create_match: tagged('CreateMatchRequest', {
-    ...match.shape,
-    webhookCapture: id.nullish(),
-  }).refine(
-    ({ user1, user2, track, session }) => !!(user1 || user2 || track || session)
-  ),
-  edit_match: tagged('EditMatchRequest', { ...match.shape, id, deletedAt }),
-  delete_match: tagged('DeleteMatchRequest', { id }),
-  swap_match_seats: tagged('SwapMatchSeatsRequest', { id }),
-  set_active_entry: tagged('SetActiveEntryRequest', {
-    session: id,
-    entry: z.object({ kind: z.enum(['match', 'timeEntry']), id }).nullable(),
-  }),
+  login: z.object(credentials).describe('LoginRequest'),
+  register: profile
+    .extend({
+      password: credentials.password,
+      lastName: z.string(),
+      shortName: z.string(),
+    })
+    .describe('RegisterRequest'),
+  edit_user: profile
+    .partial()
+    .extend({
+      id,
+      deletedAt,
+      password: credentials.password.optional(),
+      newPassword: z.string().optional(),
+    })
+    .describe('EditUserRequest'),
+  delete_user: byId.describe('DeleteUserRequest'),
+  merge_users: z
+    .object({ source: id, target: id })
+    .describe('MergeUsersRequest'),
+  create_session: session
+    .extend({ id: id.optional() })
+    .describe('CreateSessionRequest'),
+  edit_session: session
+    .partial()
+    .extend({
+      id,
+      deletedAt,
+      dateOptions: dates.nullish(),
+      dateVotingClosed: z.boolean().optional(),
+    })
+    .describe('EditSessionRequest'),
+  rsvp_session: signup.describe('RsvpSessionRequest'),
+  vote_session_date: z
+    .object({ session: id, dates })
+    .describe('VoteSessionDateRequest'),
+  delete_session_signup: byId.describe('DeleteSessionSignupRequest'),
+  delete_session: byId.describe('DeleteSessionRequest'),
+  post_time_entry: lap
+    .extend({
+      id: id.optional(),
+      createdAt: date.optional(),
+      webhookCapture: id.nullish(),
+    })
+    .describe('CreateTimeEntryRequest')
+    .refine(({ user, track, session }) => !!(user || track || session)),
+  edit_time_entry: lap
+    .extend({
+      id,
+      deletedAt,
+      createdAt: date.optional(),
+      updatedAt: date.nullish(),
+    })
+    .describe('EditTimeEntryRequest'),
+  create_match: match
+    .extend({ webhookCapture: id.nullish() })
+    .describe('CreateMatchRequest')
+    .refine(
+      ({ user1, user2, track, session }) =>
+        !!(user1 || user2 || track || session)
+    ),
+  edit_match: match.extend({ id, deletedAt }).describe('EditMatchRequest'),
+  delete_match: byId.describe('DeleteMatchRequest'),
+  swap_match_seats: byId.describe('SwapMatchSeatsRequest'),
+  set_active_entry: z
+    .object({
+      session: id,
+      entry: z.object({ kind: z.enum(['match', 'timeEntry']), id }).nullable(),
+    })
+    .describe('SetActiveEntryRequest'),
   create_tournament: tournament,
   get_tournament: tournament,
   update_tournament: z.object({ config, configKey: z.string() }),
@@ -177,17 +188,21 @@ export const requests = {
     name: z.string().trim().min(1).max(MAX_TOURNAMENT_GROUP_NAME_LENGTH),
   }),
   delete_tournament: tournament.extend({ deleteRelatedResults: z.boolean() }),
-  import_track: tagged('ImportTrackRequest', { url: z.string() }),
-  edit_track: tagged('EditTrackRequest', {
-    id,
-    nickname: z.string().nullable(),
-  }),
-  delete_track: tagged('DeleteTrackRequest', { id }),
-  get_track_sectors: tagged('TrackSectorsRequest', { track: id }),
-  create_api_token: tagged('CreateApiTokenRequest', {
-    name: z.string(),
-    expiresAt: z.number().nullish(),
-  }),
+  import_track: z.object({ url: z.string() }).describe('ImportTrackRequest'),
+  edit_track: z
+    .object({
+      id,
+      nickname: z.string().nullable(),
+    })
+    .describe('EditTrackRequest'),
+  delete_track: byId.describe('DeleteTrackRequest'),
+  get_track_sectors: z.object({ track: id }).describe('TrackSectorsRequest'),
+  create_api_token: z
+    .object({
+      name: z.string(),
+      expiresAt: z.number().nullish(),
+    })
+    .describe('CreateApiTokenRequest'),
   revoke_api_token: token,
   reveal_api_token: token,
   get_recycle_record: record,

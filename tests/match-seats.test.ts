@@ -12,7 +12,7 @@ test('seat swaps preserve manual winners and require two seats', async () => {
   const user2 = (await api.createUser('seat-right')).id
   const session = await api.createSession(mod)
   broadcast.mockClear()
-  const blank = MatchManager.onCreateMatch(mod, { type: 'CreateMatchRequest' })
+  const blank = MatchManager.onCreateMatch(mod, {})
   await assert.rejects(blank, {
     message: loc.no.error.messages.invalid_request('CreateMatchRequest'),
   })
@@ -42,7 +42,6 @@ test('seat swaps preserve manual winners and require two seats', async () => {
     winner: user1,
   })
   await MatchManager.onDeleteMatch(mod, {
-    type: 'DeleteMatchRequest',
     id,
   }).then(api.assertResponse)
   await assert.rejects(api.swapSeats(mod, id), {

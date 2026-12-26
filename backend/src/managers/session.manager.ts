@@ -112,8 +112,7 @@ export default class SessionManager {
       throw new Error(loc.no.session.datePoll.invalidPoll)
     }
 
-    const { type, ...fields } = request
-    SessionSource.create(fields)
+    SessionSource.create(request)
 
     console.debug(
       new Date().toISOString(),
@@ -142,7 +141,7 @@ export default class SessionManager {
       throw new Error(loc.no.error.messages.not_in_db(request.id))
     }
 
-    const { type, id, ...changes } = request
+    const { id, ...changes } = request
     const next = {
       date: orCurrent(request.date, session.date),
       status: request.status ?? session.status,
@@ -313,7 +312,6 @@ export default class SessionManager {
 
     await SessionManager.onEditSession(socket, {
       ...request,
-      type: 'EditSessionRequest',
       deletedAt: new Date(),
     })
 

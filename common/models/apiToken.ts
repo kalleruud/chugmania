@@ -22,10 +22,6 @@ export type ApiToken = {
   lastUsedAt: number | null
 }
 
-export type CalendarUrlRequest = {
-  type: 'CalendarUrlRequest'
-}
-
 export type CreateApiTokenResponse = SuccessResponse & {
   token: ApiToken
   value: string

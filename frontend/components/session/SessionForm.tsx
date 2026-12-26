@@ -64,7 +64,6 @@ export default function SessionForm({
         return toast.promise(
           socket
             .emitWithAck('create_session', {
-              type: 'CreateSessionRequest',
               name,
               description: description || undefined,
               date: date ?? null,
@@ -87,7 +86,6 @@ export default function SessionForm({
         return toast.promise(
           socket
             .emitWithAck('edit_session', {
-              type: 'EditSessionRequest',
               id: session.id,
               name,
               description: description || undefined,

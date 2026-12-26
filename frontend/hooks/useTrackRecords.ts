@@ -13,12 +13,10 @@ export function useTrackRecords(track: string): TrackRecords {
 
   useEffect(() => {
     let active = true
-    void socket
-      .emitWithAck('get_track_sectors', { type: 'TrackSectorsRequest', track })
-      .then(response => {
-        if (!active || !response.success) return
-        setRecords({ sectors: response.sectors, bestLap: response.bestLap })
-      })
+    void socket.emitWithAck('get_track_sectors', { track }).then(response => {
+      if (!active || !response.success) return
+      setRecords({ sectors: response.sectors, bestLap: response.bestLap })
+    })
     return () => {
       active = false
     }

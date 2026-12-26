@@ -174,9 +174,7 @@ export function SubscribeButton({
     action: CalendarAction
   ): Promise<string | undefined> => {
     const { data: response, error } = await tryCatchAsync(
-      socket.emitWithAck('get_calendar_url', {
-        type: 'CalendarUrlRequest',
-      })
+      socket.emitWithAck('get_calendar_url', {})
     )
     if (error) {
       toast.error(loc.no.error.messages.connection_failed(error))

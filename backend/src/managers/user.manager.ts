@@ -122,8 +122,7 @@ export default class UserManager {
       throw new Error(loc.no.error.messages.incorrect_password)
     }
 
-    const { type, id, password, newPassword, role, createdAt, ...fields } =
-      request
+    const { id, password, newPassword, role, createdAt, ...fields } = request
     const updates = {
       ...fields,
       role: isAdmin ? role : undefined,
@@ -280,7 +279,7 @@ export default class UserManager {
     if (!isFirstUser && role !== 'user' && actor?.role !== 'admin')
       throw new Error(loc.no.error.messages.insufficient_permissions)
 
-    const { type, password, ...profile } = request
+    const { password, ...profile } = request
     const createdUser = UserSource.create({
       ...profile,
       role,

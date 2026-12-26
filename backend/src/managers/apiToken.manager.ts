@@ -18,8 +18,6 @@ import { broadcastApiTokens, type TypedSocket } from '../server'
 import AuthManager from './auth.manager'
 import UserManager from './user.manager'
 
-type CreateOptions = Omit<EventReq<'create_api_token'>, 'type'>
-
 export default class ApiTokenManager {
   private static readonly TOUCH_INTERVAL_MS = 60_000
 
@@ -110,7 +108,7 @@ export default class ApiTokenManager {
 
   static create(
     owner: Pick<User, 'id' | 'role'>,
-    options: CreateOptions,
+    options: EventReq<'create_api_token'>,
     now = new Date()
   ): { token: ApiToken; value: string } {
     const name = ApiTokenManager.parseName(options.name)

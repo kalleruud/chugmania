@@ -53,7 +53,6 @@ export default function UserCard({
     toast.promise(
       socket
         .emitWithAck('delete_user', {
-          type: 'DeleteUserRequest',
           id: user.id,
         })
         .then(r => {

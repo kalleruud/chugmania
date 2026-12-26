@@ -37,7 +37,6 @@ export default function TrackNicknameDialog({
     setPending(true)
     try {
       const response = await socket.emitWithAck('edit_track', {
-        type: 'EditTrackRequest',
         id: track.id,
         nickname: trimmed || null,
       })

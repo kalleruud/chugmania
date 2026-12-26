@@ -99,8 +99,7 @@ export default class MatchManager {
 
     MatchManager.validateMatchState(request)
 
-    const { type, ...matchData } = request
-    MatchSource.create(matchData)
+    MatchSource.create(request)
 
     console.debug(new Date().toISOString(), socket.id, 'Created match')
 
@@ -143,7 +142,7 @@ export default class MatchManager {
     request = MatchManager.inferWebhookResult(request, preImageMatch)
     MatchManager.validateMatchState(request, preImageMatch)
 
-    const { type, id, ...changes } = request
+    const { id, ...changes } = request
     const reset = request.status === 'planned' && !!preImageMatch.webhookCapture
     MatchSource.update(
       id,
@@ -224,7 +223,6 @@ export default class MatchManager {
 
     await MatchManager.onEditMatch(socket, {
       ...request,
-      type: 'EditMatchRequest',
       deletedAt: new Date(),
     })
 

@@ -40,7 +40,7 @@ export default class TimeEntryManager {
       throw new Error(loc.no.error.messages.insufficient_permissions)
     }
 
-    const { type, tieBreaker, webhookCapture, ...entry } = request
+    const { tieBreaker, webhookCapture, ...entry } = request
     const signupChanged = TransactionSource.run(() => {
       TimeEntrySource.create({
         ...entry,
@@ -122,7 +122,7 @@ export default class TimeEntryManager {
     request: EditTimeEntryRequest,
     lapTime: TimeEntry
   ): TimeEntryUpdates {
-    const { type, id, tieBreaker, ...processed } = request
+    const { id, tieBreaker, ...processed } = request
     const duration =
       processed.duration === undefined ? lapTime.duration : processed.duration
     const status =

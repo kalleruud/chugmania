@@ -33,7 +33,6 @@ export default function ImportTrackDialog() {
     setPending(true)
     try {
       const response = await socket.emitWithAck('import_track', {
-        type: 'ImportTrackRequest',
         url: url.trim(),
       })
       if (!response.success) throw new Error(response.message)
