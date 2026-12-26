@@ -11,24 +11,21 @@ import {
 import { Spinner } from '@/components/ui/spinner'
 import UserCard from '@/components/user/UserCard'
 import { useData } from '@/contexts/DataContext'
+import { useDetailRecord } from '@/hooks/useDetailRecord'
 import loc from '@common/locale/locales'
 import { getUserFullName } from '@common/models/user'
-import { useParams } from 'react-router'
 
 export default function UserPage() {
-  const { id } = useParams()
   const { users, tracks, isLoadingData } = useData()
+  const user = useDetailRecord(users, 'users', loc.no.user.deleted)
 
-  if (isLoadingData) {
+  if (isLoadingData || !user) {
     return (
       <div className='flex h-dvh w-full items-center-safe justify-center-safe'>
         <Spinner className='size-6' />
       </div>
     )
   }
-
-  const user = users.find(u => u.id === id)
-  if (!user) throw new Error(loc.no.error.messages.not_in_db(`users/${id}`))
 
   const fullName = getUserFullName(user)
 

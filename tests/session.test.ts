@@ -144,6 +144,7 @@ test('RSVP permissions apply before a poll, then votes determine signups until r
 
   const admin = await api.adminSocket()
   await api.deleteUser(admin, alice.id)
+  expect(latest('all_users').map(row => row.id)).not.toContain(alice.id)
   await edit({ name: 'Without Alice' })
   const { signups, dateVotes } = read()
   expect([...signups, ...dateVotes].map(row => row.user.id)).toEqual([

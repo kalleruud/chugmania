@@ -209,6 +209,7 @@ const no = {
   },
   user: {
     notLoggedIn: 'Du er ikke logget inn',
+    deleted: 'Spilleren ble slettet',
     joined: 'Chugget siden',
     login: {
       title: 'Logg inn',
@@ -297,6 +298,7 @@ const no = {
     all: 'Alle sessions',
     edit: 'Rediger session',
     delete: 'Slett session',
+    deleted: 'Sesjonen ble slettet',
     location: 'Sted',
     date: 'Dato',
     time: 'Tid',
