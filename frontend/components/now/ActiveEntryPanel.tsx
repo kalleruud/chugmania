@@ -1,6 +1,7 @@
 import { useAuth } from '@/contexts/AuthContext'
 import { useData } from '@/contexts/DataContext'
 import { useTimeEntryInput } from '@/contexts/TimeEntryInputContext'
+import { useOpenBroadcast } from '@/hooks/useOpenBroadcast'
 import loc from '@common/locale/locales'
 import type { QueuedEntry } from '@common/models/activeEntry'
 import type { SessionWithSignups } from '@common/models/session'
@@ -28,13 +29,14 @@ export default function ActiveEntryPanel({
 }: Readonly<ActiveEntryPanelProps>) {
   const { activeEntryQueues, tournaments } = useData()
   const { loggedInUser } = useAuth()
-  const { open, openMatch } = useTimeEntryInput()
+  const { open } = useTimeEntryInput()
+  const openBroadcast = useOpenBroadcast()
   const queue = activeEntryQueues.get(session.id)
   if (!queue?.now) return null
 
   const onOpen = (queued: QueuedEntry) => () => {
     if (queued.kind === 'timeEntry') open(queued.entry)
-    else if (!queued.entry.tournament?.readOnly) openMatch(queued.entry)
+    else openBroadcast(queued.entry)
   }
 
   const nowTrack = queue.now.entry.track
@@ -108,9 +110,7 @@ export default function ActiveEntryPanel({
             item={ownNext}
             hideTrack={ownNext.track === nowTrack}
             className='bg-background-secondary px-4 py-3'
-            onClick={() => {
-              if (!ownNext.tournament?.readOnly) openMatch(ownNext)
-            }}
+            onClick={() => openBroadcast(ownNext)}
           />
         </div>
       )}
