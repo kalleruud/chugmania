@@ -20,6 +20,7 @@ import type {
   SQLiteTable,
   SQLiteUpdateSetSource,
 } from 'drizzle-orm/sqlite-core'
+import { isDeepStrictEqual } from 'node:util'
 import db, { database } from '../database'
 import {
   matches,
@@ -50,6 +51,11 @@ function activeTournamentRows(
   tournament: string
 ) {
   return and(eq(table.tournament, tournament), isNull(table.deletedAt))
+}
+
+function changed<T>(rows: T[], key: (row: T) => string, stored: T[] = []): T[] {
+  const byKey = new Map(stored.map(row => [key(row), row]))
+  return rows.filter(row => !isDeepStrictEqual(row, byKey.get(key(row))))
 }
 
 export default class TournamentSource {
@@ -415,12 +421,28 @@ export default class TournamentSource {
     })
   }
 
-  static saveTournament(state: TournamentState): void {
+  // Skips what `stored` already holds. Pass only a state loaded in the same
+  // transaction with no tournament writes since; without it, everything is written.
+  static saveTournament(
+    state: TournamentState,
+    stored?: TournamentState
+  ): void {
     this.transaction(() => {
-      this.saveConfig(state.id, state.config, state)
-      for (const group of state.groups)
+      if (
+        !stored ||
+        !isDeepStrictEqual(
+          [state.config, state.frozenAt, state.notReadyReason],
+          [stored.config, stored.frozenAt, stored.notReadyReason]
+        )
+      )
+        this.saveConfig(state.id, state.config, state)
+      for (const group of changed(state.groups, g => g.id, stored?.groups))
         this.upsert(tournamentGroups, { ...group, tournament: state.id })
-      for (const player of state.participants) {
+      for (const player of changed(
+        state.participants,
+        p => p.user,
+        stored?.participants
+      )) {
         this.upsert(
           tournamentPlayers,
           {
@@ -432,7 +454,12 @@ export default class TournamentSource {
           [tournamentPlayers.tournament, tournamentPlayers.user]
         )
       }
-      for (const fixture of state.fixtures) this.saveFixture(state.id, fixture)
+      for (const fixture of changed(
+        state.fixtures,
+        f => f.id,
+        stored?.fixtures
+      ))
+        this.saveFixture(state.id, fixture)
     })
   }
 

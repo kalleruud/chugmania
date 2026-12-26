@@ -16,6 +16,18 @@ export default class TimeEntrySource {
       .all()
   }
 
+  // Ratings depend on row order, so entries keep insertion order.
+  static getAllCompleted(): TimeEntry[] {
+    return db
+      .select()
+      .from(timeEntries)
+      .where(
+        and(eq(timeEntries.status, 'completed'), isNull(timeEntries.deletedAt))
+      )
+      .orderBy(asc(sql`${timeEntries}.rowid`))
+      .all()
+  }
+
   static findById(id: string): TimeEntry | undefined {
     return db.select().from(timeEntries).where(eq(timeEntries.id, id)).get()
   }
@@ -35,8 +47,8 @@ export default class TimeEntrySource {
       .run()
   }
 
-  static async getAll(): Promise<TimeEntry[]> {
-    return await db
+  static getAll(): TimeEntry[] {
+    return db
       .select()
       .from(timeEntries)
       .where(isNull(timeEntries.deletedAt))
@@ -47,6 +59,7 @@ export default class TimeEntrySource {
         asc(timeEntries.duration),
         asc(timeEntries.createdAt)
       )
+      .all()
   }
   static findTrackRecord(
     trackId: string

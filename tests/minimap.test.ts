@@ -138,7 +138,7 @@ test('recognizes an airborne checkpoint and picks a lap without respawns', async
   for (const point of path.slice(295, 306)) point.y += 15
   for (const point of path.slice(330, 335)) point.x += 500
   const data = ghostFile(uid, path, [10000, 20000, 30000, 40000, 50000, 60000])
-  const { track: row } = await loadGhost(uid, () => new Response(data))
+  const { track: row, minimap } = await loadGhost(uid, () => new Response(data))
   expect(row).toMatchObject({
     totalLaps: 3,
     isLaps: true,
@@ -155,6 +155,9 @@ test('recognizes an airborne checkpoint and picks a lap without respawns', async
   expect(Math.round(route.reduce((sum, p) => sum + p.distanceM, 0))).toBe(
     lengthM
   )
+  await api.importRows('trackMetadata', [{ ...minimap, lengthM: 4321 }])
+  const imported = latest('all_tracks').find(t => t.id === row.id)
+  expect(imported?.metadata).toEqual({ ...row.metadata, lengthM: 4321 })
 }, 15000)
 
 test.each([1, 3])(

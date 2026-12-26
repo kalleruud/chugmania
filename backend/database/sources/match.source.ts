@@ -1,6 +1,7 @@
 import type { CreateMatch, Match } from '@common/models/match'
 import {
   and,
+  asc,
   desc,
   eq,
   getTableColumns,
@@ -12,22 +13,26 @@ import db from '../database'
 import { matches, sessions, tournamentMatches } from '../schema'
 
 export default class MatchSource {
-  static async getAll(): Promise<Match[]> {
-    return await db
+  static getAll(): Match[] {
+    return db
       .select({ ...getTableColumns(matches) })
       .from(matches)
       .leftJoin(sessions, eq(matches.session, sessions.id))
       .where(isNull(matches.deletedAt))
       .orderBy(desc(sql`COALESCE(${sessions.date}, ${matches.createdAt})`))
+      .all()
   }
-  static getAllBySession(sessionId: string): Match[] {
+
+  // Ratings depend on row order, so matches created together keep insertion order.
+  static getAllCompleted(): Match[] {
     return db
       .select()
       .from(matches)
-      .where(and(eq(matches.session, sessionId), isNull(matches.deletedAt)))
-      .orderBy(desc(matches.createdAt))
+      .where(and(eq(matches.status, 'completed'), isNull(matches.deletedAt)))
+      .orderBy(desc(matches.createdAt), asc(sql`${matches}.rowid`))
       .all()
   }
+
   static getStandaloneBySession(session: string): Match[] {
     return db
       .select()

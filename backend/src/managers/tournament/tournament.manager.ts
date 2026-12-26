@@ -26,9 +26,8 @@ import AchievementManager from '../achievement.manager'
 import ActiveEntryManager from '../activeEntry.manager'
 import AuthManager from '../auth.manager'
 import ChugTimeManager from '../chugtime.manager'
-import MatchManager from '../match.manager'
 import RatingManager from '../rating.manager'
-import TimeEntryManager from '../timeEntry.manager'
+import ResultManager from '../result.manager'
 import {
   editTournamentMatch,
   protectResults,
@@ -248,7 +247,7 @@ export default class TournamentManager {
           !TournamentSource.getAvailableTrackIds().includes(request.track))
       )
         throw new Error(loc.no.tournament.tracks)
-      TournamentSource.saveTournament(updated)
+      TournamentSource.saveTournament(updated, state)
       TournamentManager.reconcile(row.session, state, request.id)
     })
     return true
@@ -261,7 +260,7 @@ export default class TournamentManager {
     TournamentSource.transaction(() => {
       const state = TournamentSource.loadTournament(row.session)
       if (!state) throw new Error(loc.no.tournament.roster)
-      TournamentSource.saveTournament(swapTournamentSeats(state, id))
+      TournamentSource.saveTournament(swapTournamentSeats(state, id), state)
       TournamentManager.reconcile(row.session, state, id)
     })
     return true
@@ -287,7 +286,7 @@ export default class TournamentManager {
       if (!refreshed) return
       const resolved = resolveTournament(refreshed)
       protectResults(before ?? state, resolved, editing)
-      TournamentSource.saveTournament(resolved)
+      TournamentSource.saveTournament(resolved, refreshed)
     })
   }
 
@@ -310,8 +309,10 @@ export default class TournamentManager {
     this.previews.delete(session)
   }
 
-  static publish(actor: string | null = null): void {
-    const details = TournamentManager.getAllTournaments()
+  static publish(
+    actor: string | null = null,
+    details = TournamentManager.getAllTournaments()
+  ): void {
     broadcastTournaments(details, actor)
   }
 
@@ -390,9 +391,10 @@ export default class TournamentManager {
       }
     )
     if (response.success) {
-      broadcast('all_matches', await MatchManager.getAllMatches())
-      broadcast('all_time_entries', await TimeEntryManager.getAllTimeEntries())
-      TournamentManager.publish(socket.id)
+      const results = ResultManager.load()
+      broadcast('all_matches', results.matches)
+      broadcast('all_time_entries', results.timeEntries)
+      TournamentManager.publish(socket.id, results.tournaments)
     }
     return response
   }
@@ -462,18 +464,19 @@ export default class TournamentManager {
       })
     )
     RatingManager.recalculate()
+    const results = ResultManager.load()
     broadcast('all_rankings', RatingManager.onGetRatings())
-    await AchievementManager.publish()
-    await ChugTimeManager.publish()
-    broadcast('all_matches', await MatchManager.getAllMatches())
-    broadcast('all_time_entries', await TimeEntryManager.getAllTimeEntries())
-    TournamentManager.publish(socket.id)
+    AchievementManager.publish(results)
+    ChugTimeManager.publish(results)
+    broadcast('all_matches', results.matches)
+    broadcast('all_time_entries', results.timeEntries)
+    TournamentManager.publish(socket.id, results.tournaments)
     return { success: true, details: null }
   }
 
-  static enrich(rows: Match[]): Match[] {
+  static enrich(rows: Match[], tournaments: TournamentDetails[]): Match[] {
     const details = new Map(
-      this.getAllTournaments()
+      tournaments
         .filter(t => t.status === 'started')
         .flatMap(t => t.matches.map(m => [m.id, m]))
     )

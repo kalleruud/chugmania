@@ -19,8 +19,8 @@ import { broadcast, broadcastApiTokens, type TypedSocket } from '../server'
 import AchievementManager from './achievement.manager'
 import AuthManager from './auth.manager'
 import ChugTimeManager from './chugtime.manager'
-import MatchManager from './match.manager'
 import RatingManager from './rating.manager'
+import ResultManager from './result.manager'
 import SessionManager from './session.manager'
 import TimeEntryManager from './timeEntry.manager'
 import TournamentManager from './tournament/tournament.manager'
@@ -196,16 +196,17 @@ export default class UserManager {
     }
 
     broadcast('all_users', await UserManager.getAllUsers())
-    broadcast('all_time_entries', await TimeEntryManager.getAllTimeEntries())
+    broadcast('all_time_entries', TimeEntryManager.loadTimeEntries())
     if (request.deletedAt !== undefined) {
       RatingManager.recalculate()
+      const allSessions = await SessionManager.getAllSessions()
+      const results = ResultManager.load()
       broadcast('all_rankings', RatingManager.onGetRatings())
-      await AchievementManager.publish()
-      await ChugTimeManager.publish()
-      broadcast('all_sessions', await SessionManager.getAllSessions())
-    }
-    if (request.deletedAt !== undefined || request.role !== undefined)
-      TournamentManager.publish(socket.id)
+      AchievementManager.publish(results)
+      ChugTimeManager.publish(results)
+      broadcast('all_sessions', allSessions)
+      TournamentManager.publish(socket.id, results.tournaments)
+    } else if (request.role !== undefined) TournamentManager.publish(socket.id)
     if (updates.deletedAt !== undefined || updates.role !== undefined)
       broadcastApiTokens(request.id)
 
@@ -244,12 +245,14 @@ export default class UserManager {
     RatingManager.recalculate()
     broadcast('all_users', await UserManager.getAllUsers())
     broadcastApiTokens(request.id)
-    broadcast('all_time_entries', await TimeEntryManager.getAllTimeEntries())
+    const allSessions = await SessionManager.getAllSessions()
+    const results = ResultManager.load()
+    broadcast('all_time_entries', results.timeEntries)
     broadcast('all_rankings', RatingManager.onGetRatings())
-    await AchievementManager.publish()
-    await ChugTimeManager.publish()
-    broadcast('all_sessions', await SessionManager.getAllSessions())
-    TournamentManager.publish(socket.id)
+    AchievementManager.publish(results)
+    ChugTimeManager.publish(results)
+    broadcast('all_sessions', allSessions)
+    TournamentManager.publish(socket.id, results.tournaments)
 
     return {
       success: true,
@@ -291,21 +294,20 @@ export default class UserManager {
     )
 
     RatingManager.recalculate()
-    const [allUsers, sessions, timeEntries, matches] = await Promise.all([
+    const [allUsers, sessions] = await Promise.all([
       UserManager.getAllUsers(),
       SessionManager.getAllSessions(),
-      TimeEntryManager.getAllTimeEntries(),
-      MatchManager.getAllMatches(),
     ])
+    const results = ResultManager.load()
     broadcast('all_users', allUsers)
     broadcastApiTokens(merged.target.id)
     broadcast('all_sessions', sessions)
-    broadcast('all_time_entries', timeEntries)
-    broadcast('all_matches', matches)
+    broadcast('all_time_entries', results.timeEntries)
+    broadcast('all_matches', results.matches)
     broadcast('all_rankings', RatingManager.onGetRatings())
-    await AchievementManager.publish()
-    await ChugTimeManager.publish()
-    TournamentManager.publish(socket.id)
+    AchievementManager.publish(results)
+    ChugTimeManager.publish(results)
+    TournamentManager.publish(socket.id, results.tournaments)
 
     return { success: true }
   }
@@ -356,7 +358,7 @@ export default class UserManager {
     )
 
     broadcast('all_users', await UserManager.getAllUsers())
-    await AchievementManager.publish()
+    AchievementManager.publish()
 
     return { success: true }
   }

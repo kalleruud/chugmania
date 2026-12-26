@@ -141,6 +141,20 @@ test('RSVP permissions apply before a poll, then votes determine signups until r
   expect(read().signups.filter(s => s.user.id === alice.id)).toMatchObject([
     { id: active, response: 'yes' },
   ])
+
+  const admin = await api.adminSocket()
+  await api.deleteUser(admin, alice.id)
+  await edit({ name: 'Without Alice' })
+  const { signups, dateVotes } = read()
+  expect([...signups, ...dateVotes].map(row => row.user.id)).toEqual([
+    bob.id,
+    bob.id,
+  ])
+  await SessionManager.onDeleteSession(owner, {
+    type: 'DeleteSessionRequest',
+    id,
+  }).then(api.assertResponse)
+  expect(latest('all_sessions').map(row => row.id)).not.toContain(id)
 })
 
 test('a race night starts on time and highlights bests as laps are typed and corrected', async () => {

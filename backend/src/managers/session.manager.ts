@@ -13,24 +13,37 @@ import {
 } from '@common/models/session'
 import type { EventReq, EventRes } from '@common/models/socket.io'
 import { isPast } from '@common/utils/date'
-import { and, asc, desc, eq, isNull } from 'drizzle-orm'
+import { eq } from 'drizzle-orm'
 import db from '../../database/database'
-import { sessions, sessionSignups, users } from '../../database/schema'
+import { sessions, sessionSignups } from '../../database/schema'
 import SessionSource from '../../database/sources/session.source'
 import TransactionSource from '../../database/sources/transaction.source'
 import { broadcast, type TypedSocket } from '../server'
 import AchievementManager from './achievement.manager'
 import AuthManager from './auth.manager'
 import ChugTimeManager from './chugtime.manager'
-import MatchManager from './match.manager'
 import RatingManager from './rating.manager'
+import ResultManager from './result.manager'
 import SessionScheduler from './session.scheduler'
-import TimeEntryManager from './timeEntry.manager'
 import TournamentManager from './tournament/tournament.manager'
 import UserManager from './user.manager'
 
 function orCurrent<T>(value: T | undefined, current: T): T {
   return value === undefined ? current : value
+}
+
+type SignupRow = ReturnType<typeof SessionSource.getSignups>[number]
+type DateVoteRow = ReturnType<typeof SessionSource.getDateVotes>[number]
+
+function toSessionSignup(row: SignupRow): SessionSignup {
+  return { ...row, user: UserManager.toUserInfo(row.user).userInfo }
+}
+
+function toSessionDateVote(row: DateVoteRow): SessionDateVote {
+  return {
+    dates: row.dates,
+    user: UserManager.toUserInfo(row.user).userInfo,
+  }
 }
 
 export default class SessionManager {
@@ -48,11 +61,7 @@ export default class SessionManager {
   }
 
   public static async getAllSessions(): Promise<SessionWithSignups[]> {
-    const sessionRows = await db
-      .select()
-      .from(sessions)
-      .where(isNull(sessions.deletedAt))
-      .orderBy(desc(sessions.date), asc(sessions.createdAt))
+    const sessionRows = SessionSource.getAll()
 
     if (sessionRows.length === 0) {
       console.debug(
@@ -62,23 +71,26 @@ export default class SessionManager {
       return []
     }
 
-    return Promise.all(
-      sessionRows.map(async session => ({
-        ...session,
-        signups: await SessionManager.getSessionSignups(session.id),
-        dateVotes: SessionManager.getSessionDateVotes(session.id),
-      }))
+    const byId = new Map<string, SessionWithSignups>(
+      sessionRows.map(session => [
+        session.id,
+        { ...session, signups: [], dateVotes: [] },
+      ])
     )
+    for (const row of SessionSource.getSignups())
+      byId.get(row.session)?.signups.push(toSessionSignup(row))
+    for (const row of SessionSource.getDateVotes())
+      byId.get(row.session)?.dateVotes.push(toSessionDateVote(row))
+
+    return Promise.resolve([...byId.values()])
   }
 
   public static async getSession(
     id: string
   ): Promise<SessionWithSignups | null> {
-    const session = await db.query.sessions.findFirst({
-      where: and(eq(sessions.id, id), isNull(sessions.deletedAt)),
-    })
+    const session = SessionSource.getActiveById(id)
 
-    if (!session || session.deletedAt) {
+    if (!session) {
       console.warn(
         new Date().toISOString(),
         loc.no.error.messages.not_in_db(id)
@@ -86,52 +98,11 @@ export default class SessionManager {
       return null
     }
 
-    return {
+    return Promise.resolve({
       ...session,
-      signups: await SessionManager.getSessionSignups(session.id),
-      dateVotes: SessionManager.getSessionDateVotes(session.id),
-    }
-  }
-
-  public static getSessionDateVotes(sessionId: string): SessionDateVote[] {
-    return SessionSource.getDateVotes(sessionId).map(row => ({
-      dates: row.dates,
-      user: UserManager.toUserInfo(row.user).userInfo,
-    }))
-  }
-
-  public static async getSessionSignups(
-    sessionId: string
-  ): Promise<SessionSignup[]> {
-    const signupRows = await db
-      .select({
-        id: sessionSignups.id,
-        createdAt: sessionSignups.createdAt,
-        updatedAt: sessionSignups.updatedAt,
-        deletedAt: sessionSignups.deletedAt,
-        response: sessionSignups.response,
-        session: sessionSignups.session,
-        user: users,
-      })
-      .from(sessionSignups)
-      .innerJoin(users, eq(sessionSignups.user, users.id))
-      .where(
-        and(
-          eq(sessionSignups.session, sessionId),
-          isNull(users.deletedAt),
-          isNull(sessionSignups.deletedAt)
-        )
-      )
-      .orderBy(asc(sessionSignups.createdAt))
-
-    if (signupRows.length === 0) {
-      return []
-    }
-
-    return signupRows.map(row => ({
-      ...row,
-      user: UserManager.toUserInfo(row.user).userInfo,
-    }))
+      signups: SessionSource.getSignups(id).map(toSessionSignup),
+      dateVotes: SessionSource.getDateVotes(id).map(toSessionDateVote),
+    })
   }
 
   static async onCreateSession(
@@ -231,15 +202,17 @@ export default class SessionManager {
     console.debug(new Date().toISOString(), socket.id, 'Updated session', id)
 
     RatingManager.recalculate()
+    const allSessions = await SessionManager.getAllSessions()
+    const results = ResultManager.load()
     if (request.deletedAt) {
-      broadcast('all_matches', await MatchManager.getAllMatches())
-      broadcast('all_time_entries', await TimeEntryManager.getAllTimeEntries())
+      broadcast('all_matches', results.matches)
+      broadcast('all_time_entries', results.timeEntries)
     }
-    broadcast('all_sessions', await SessionManager.getAllSessions())
+    broadcast('all_sessions', allSessions)
     broadcast('all_rankings', RatingManager.onGetRatings())
-    await AchievementManager.publish()
-    await ChugTimeManager.publish()
-    TournamentManager.publish(socket.id)
+    AchievementManager.publish(results)
+    ChugTimeManager.publish(results)
+    TournamentManager.publish(socket.id, results.tournaments)
     await SessionScheduler.start()
 
     return { success: true }
