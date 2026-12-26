@@ -5,13 +5,14 @@ import {
   type ComponentProps,
   type DragEventHandler,
 } from 'react'
+import { Button } from './ui/button'
 import { Spinner } from './ui/spinner'
 
 type FileDropProps = {
   accept?: string
   isLoading?: boolean
   onSelect: (files: File[]) => void
-} & Omit<ComponentProps<'button'>, 'onSelect'>
+} & Omit<ComponentProps<typeof Button>, 'asChild' | 'onSelect'>
 
 export default function FileDrop({
   accept,
@@ -53,9 +54,10 @@ export default function FileDrop({
 
   return (
     <>
-      <button
+      <Button
         type='button'
-        className={'relative'}
+        className='relative'
+        aria-busy={isLoading}
         onClick={() => inputRef.current?.click()}
         onDragEnter={handleDragOver}
         onDragOver={handleDragOver}
@@ -63,19 +65,20 @@ export default function FileDrop({
         onDrop={handleDrop}
         {...props}>
         {(isLoading || isDragging) && (
-          <div className='absolute flex size-full items-center justify-center bg-background/25 p-0.5'>
-            {isLoading ? <Spinner /> : undefined}
-          </div>
+          <span
+            aria-hidden='true'
+            className='absolute flex size-full items-center justify-center bg-background/25 p-0.5'>
+            {isLoading && <Spinner />}
+          </span>
         )}
         {children}
-      </button>
+      </Button>
 
       <input
         ref={inputRef}
         type='file'
-        aria-label='Velg fil'
         accept={accept}
-        className='sr-only'
+        hidden
         onChange={handleInputChange}
       />
     </>
