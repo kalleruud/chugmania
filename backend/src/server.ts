@@ -56,6 +56,8 @@ const io = new Server<
     origin: [ORIGIN.toString()],
     credentials: true,
   },
+  // Context takeover would keep a compressor per socket and ignore the threshold.
+  perMessageDeflate: { threshold: 1024, serverNoContextTakeover: true },
 })
 
 export type TypedSocket = Socket<
