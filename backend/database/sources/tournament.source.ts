@@ -53,6 +53,11 @@ function activeTournamentRows(
   return and(eq(table.tournament, tournament), isNull(table.deletedAt))
 }
 
+function changed<T>(rows: T[], key: (row: T) => string, stored: T[] = []): T[] {
+  const byKey = new Map(stored.map(row => [key(row), row]))
+  return rows.filter(row => !isDeepStrictEqual(row, byKey.get(key(row))))
+}
+
 export default class TournamentSource {
   private static upsert<T extends SQLiteTable>(
     table: T,
@@ -416,102 +421,83 @@ export default class TournamentSource {
     })
   }
 
-  // Skips rows that `stored` already holds. Pass only a state loaded in the same
-  // transaction with no tournament writes since; without it, every row is written.
+  // Skips what `stored` already holds. Pass only a state loaded in the same
+  // transaction with no tournament writes since; without it, everything is written.
   static saveTournament(
     state: TournamentState,
     stored?: TournamentState
   ): void {
     this.transaction(() => {
-      if (!stored || !this.sameConfig(state, stored))
-        this.saveConfig(state.id, state.config, state)
-      const rows = this.tournamentRows(state)
-      const storedRows = stored && this.tournamentRows(stored)
-      this.upsertChanged(tournamentGroups, rows.groups, storedRows?.groups)
-      this.upsertChanged(tournamentPlayers, rows.players, storedRows?.players, [
-        tournamentPlayers.tournament,
-        tournamentPlayers.user,
-      ])
-      this.upsertChanged(matches, rows.matches, storedRows?.matches)
-      this.upsertChanged(
-        tournamentMatches,
-        rows.tournamentMatches,
-        storedRows?.tournamentMatches
+      if (
+        !stored ||
+        !isDeepStrictEqual(
+          [state.config, state.frozenAt, state.notReadyReason],
+          [stored.config, stored.frozenAt, stored.notReadyReason]
+        )
       )
-      this.upsertChanged(tournamentMatchSlots, rows.slots, storedRows?.slots, [
-        tournamentMatchSlots.tournamentMatch,
-        tournamentMatchSlots.position,
-      ])
+        this.saveConfig(state.id, state.config, state)
+      for (const group of changed(state.groups, g => g.id, stored?.groups))
+        this.upsert(tournamentGroups, { ...group, tournament: state.id })
+      for (const player of changed(
+        state.participants,
+        p => p.user,
+        stored?.participants
+      )) {
+        this.upsert(
+          tournamentPlayers,
+          {
+            ...player,
+            id: `${state.id}:${player.user}`,
+            tournament: state.id,
+            deletedAt: null,
+          },
+          [tournamentPlayers.tournament, tournamentPlayers.user]
+        )
+      }
+      for (const fixture of changed(
+        state.fixtures,
+        f => f.id,
+        stored?.fixtures
+      ))
+        this.saveFixture(state.id, fixture)
     })
   }
 
-  private static sameConfig(a: TournamentState, b: TournamentState): boolean {
-    return (
-      a.id === b.id &&
-      a.notReadyReason === b.notReadyReason &&
-      isDeepStrictEqual(a.frozenAt, b.frozenAt) &&
-      isDeepStrictEqual(a.config, b.config)
-    )
-  }
-
-  private static upsertChanged<
-    T extends SQLiteTable,
-    R extends T['$inferInsert'] & SQLiteUpdateSetSource<T> & { id: string },
-  >(
-    table: T,
-    rows: R[],
-    stored: R[] = [],
-    target?: IndexColumn | IndexColumn[]
+  private static saveFixture(
+    tournament: string,
+    fixture: TournamentFixture
   ): void {
-    const storedById = new Map(stored.map(row => [row.id, row]))
-    for (const row of rows) {
-      if (!isDeepStrictEqual(row, storedById.get(row.id)))
-        this.upsert(table, row, target)
-    }
+    const { tournament: metadata, ...match } = fixture.match
+    this.upsert(matches, match)
+    const { match: ignored, slot1, slot2, ...fields } = fixture
+    this.upsert(tournamentMatches, { ...fields, tournament, matchId: match.id })
+    this.saveSlot(fixture.id, 1, slot1)
+    this.saveSlot(fixture.id, 2, slot2)
   }
 
-  private static tournamentRows(state: TournamentState) {
-    return {
-      groups: state.groups.map(group => ({ ...group, tournament: state.id })),
-      players: state.participants.map(player => ({
-        ...player,
-        id: `${state.id}:${player.user}`,
-        tournament: state.id,
-        deletedAt: null,
-      })),
-      matches: state.fixtures.map(({ match }) => {
-        const { tournament: metadata, ...row } = match
-        return row
-      }),
-      tournamentMatches: state.fixtures.map(
-        ({ match, slot1, slot2, ...fields }) => ({
-          ...fields,
-          tournament: state.id,
-          matchId: match.id,
-        })
-      ),
-      slots: state.fixtures.flatMap(({ id, slot1, slot2 }) => [
-        this.slotRow(id, 1, slot1),
-        this.slotRow(id, 2, slot2),
-      ]),
-    }
-  }
-
-  private static slotRow(tournamentMatch: string, position: 1 | 2, slot: Slot) {
+  private static saveSlot(
+    tournamentMatch: string,
+    position: 1 | 2,
+    slot: Slot
+  ): void {
     let slotHolderId: string
     if (slot.kind === 'player') slotHolderId = slot.user
     else if (slot.kind === 'group_rank') slotHolderId = slot.groupId
     else slotHolderId = slot.matchId
-    return {
-      id: `${tournamentMatch}:${position}`,
-      tournamentMatch,
-      position,
-      kind: slot.kind,
-      slotHolderId,
-      rank: slot.kind === 'group_rank' ? slot.rank : null,
-      overrideUser: slot.override ?? null,
-      deletedAt: null,
-    }
+    this.upsert(
+      tournamentMatchSlots,
+      {
+        id: `${tournamentMatch}:${position}`,
+        tournamentMatch,
+        position,
+        kind: slot.kind,
+        slotHolderId,
+        rank: slot.kind === 'group_rank' ? slot.rank : null,
+        overrideUser: slot.override ?? null,
+        deletedAt: null,
+      },
+      [tournamentMatchSlots.tournamentMatch, tournamentMatchSlots.position]
+    )
   }
 
   static removeTournament(
