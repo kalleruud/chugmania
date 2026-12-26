@@ -3,7 +3,7 @@ import MatchSource from '../../database/sources/match.source'
 import TimeEntrySource from '../../database/sources/timeEntry.source'
 import TransactionSource from '../../database/sources/transaction.source'
 import type { WebhookCapture } from '../../database/sources/webhook.source'
-import type { Event } from '../models/webhook.generated'
+import type { Event, PlayerCheckpointEvent } from '../models/webhook.generated'
 import { broadcast } from '../server'
 import AchievementManager from './achievement.manager'
 import ActiveEntryManager from './activeEntry.manager'
@@ -26,12 +26,27 @@ export function isChug(event: Event): boolean {
   return event.type === 'first_throttle' && event.durationMs >= MIN_CHUG_MS
 }
 
+export function isTimedFinish(event: Event): event is PlayerCheckpointEvent {
+  return event.type === 'finish' && event.durationMs > 0
+}
+
+export function firstFinish(
+  events: Event[],
+  playerIndex: number
+): PlayerCheckpointEvent | undefined {
+  return events
+    .filter(isTimedFinish)
+    .filter(event => event.player.playerIndex === playerIndex)
+    .sort((a, b) => a.sequence - b.sequence)
+    .at(0)
+}
+
 function isRun(event: Event): boolean {
   return (
     isChug(event) ||
     event.type === 'checkpoint' ||
     event.type === 'lap' ||
-    event.type === 'finish'
+    isTimedFinish(event)
   )
 }
 
@@ -115,13 +130,9 @@ export default class WebhookPlanned {
       return
     const rows = this.rows(capture)
     if (!this.hasPlayers(rows)) return
-    const finished = Array.from({ length: capture.totalPlayers }, (_, index) =>
-      events.some(
-        event =>
-          event.type === 'finish' &&
-          event.player.playerIndex === index &&
-          event.durationMs > 0
-      )
+    const finished = Array.from(
+      { length: capture.totalPlayers },
+      (_, index) => !!firstFinish(events, index)
     )
     if (!finished.every(Boolean) && last.type !== 'end') return
     const { lap, match } = rows

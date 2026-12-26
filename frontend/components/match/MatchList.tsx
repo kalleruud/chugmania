@@ -2,6 +2,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import { useData } from '@/contexts/DataContext'
 import { useTimeEntryInput } from '@/contexts/TimeEntryInputContext'
 import { useActiveEntries } from '@/hooks/useActiveEntries'
+import { useOpenBroadcast } from '@/hooks/useOpenBroadcast'
 import loc from '@common/locale/locales'
 import type { Match } from '@common/models/match'
 import { PlusIcon } from '@heroicons/react/24/solid'
@@ -47,6 +48,7 @@ export default function MatchList({
   const { isLoggedIn } = useAuth()
   const { tracks } = useData()
   const { openMatch } = useTimeEntryInput()
+  const openBroadcast = useOpenBroadcast()
   const { getNow } = useActiveEntries()
 
   if (matches.length === 0) {
@@ -88,9 +90,7 @@ export default function MatchList({
                     key={match.id}
                     item={match}
                     className={isNow ? 'rounded-none px-4 py-3' : 'px-4 py-3'}
-                    onClick={() => {
-                      if (!match.tournament?.readOnly) openMatch(match)
-                    }}
+                    onClick={() => openBroadcast(match)}
                     hideTrack={
                       hideTrack || trackSeparators || (isNow && !!track)
                     }

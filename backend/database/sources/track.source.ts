@@ -75,6 +75,9 @@ export default class TrackSource {
       .where(and(eq(tracks.id, id), isNull(tracks.deletedAt)))
       .get()
   }
+  static findById(id: string): TrackRow | undefined {
+    return db.select().from(tracks).where(eq(tracks.id, id)).get()
+  }
   static findByUid(game: Game, uid: string, includeDeleted = false) {
     return db
       .select()

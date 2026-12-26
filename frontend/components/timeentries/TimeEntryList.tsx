@@ -2,6 +2,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import { useData } from '@/contexts/DataContext'
 import { useTimeEntryInput } from '@/contexts/TimeEntryInputContext'
 import { useActiveEntries } from '@/hooks/useActiveEntries'
+import { useOpenBroadcast } from '@/hooks/useOpenBroadcast'
 import loc from '@common/locale/locales'
 import type { Match } from '@common/models/match'
 import {
@@ -241,7 +242,8 @@ export function TimeEntryList({
   const [gapType, setGapType] = useState<GapType>('interval')
   const [filterType, setFilterType] = useState<FilterType>(filter)
   const [drivingTime, setDrivingTime] = useState(false)
-  const { open, openMatch } = useTimeEntryInput()
+  const { open } = useTimeEntryInput()
+  const openBroadcast = useOpenBroadcast()
 
   const durationOf = drivingTime ? getDrivingDuration : totalDuration
   const allEntries: ListEntry[] = [
@@ -345,8 +347,8 @@ export function TimeEntryList({
             ),
             drivingTime,
             onClick: () => {
-              if (!entry.match) open(entry)
-              else if (!entry.match.tournament?.readOnly) openMatch(entry.match)
+              if (entry.match) openBroadcast(entry.match)
+              else open(entry)
             },
             className: 'px-4 py-3',
             gapType,

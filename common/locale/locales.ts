@@ -535,6 +535,7 @@ const no = {
   activeEntry: {
     live: 'LIVE',
     now: 'Nå',
+    ready: 'Klar',
     next: 'Neste',
     ownNext: 'Din neste match',
     setNow: 'Fest som Nå',
@@ -589,6 +590,7 @@ const no = {
       session: 'Session',
       status: 'Status',
       winner: 'Vinner',
+      loser: 'Taper',
       stage: 'Nivå',
       comment: 'Kommentar',
     },
@@ -625,6 +627,7 @@ const no = {
     },
     swapSeats: 'Bytt plass',
     error: {
+      invalid_layout: 'Banen har et ugyldig oppsett.',
       planned_winner:
         'Du kan ikke sette en vinner på en match før den er ferdig.',
       invalid_winner: 'Vinneren må være en av deltakerne.',

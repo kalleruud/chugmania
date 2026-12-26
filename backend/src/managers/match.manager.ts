@@ -80,9 +80,11 @@ export default class MatchManager {
   }
 
   public static async getAllMatches(): Promise<Match[]> {
-    return TournamentManager.enrich(
-      TournamentSource.visibleMatches(await MatchSource.getAll())
-    )
+    return MatchManager.shown(await MatchSource.getAll())
+  }
+
+  public static shown(rows: Match[]): Match[] {
+    return TournamentManager.enrich(TournamentSource.visibleMatches(rows))
   }
 
   public static getAllBySession = MatchSource.getAllBySession
