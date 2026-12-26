@@ -25,7 +25,6 @@ import {
   TimePart,
 } from '../timeentries/TimeEntryRow'
 import { Badge } from '../ui/badge'
-import BroadcastLink from './BroadcastLink'
 import type { MatchProps } from './MatchProps'
 import MatchStartTime from './MatchStartTime'
 
@@ -156,7 +155,6 @@ export default function MatchRow({
         {winnerDuration !== null && (
           <TimePart duration={winnerDuration} status={match.status} />
         )}
-        {show.gap && <BroadcastLink match={match} />}
         {!isInactiveFinalReset(match) && (
           <NowButton
             kind='match'
