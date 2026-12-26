@@ -32,7 +32,25 @@ test('registration rejects elevated roles and duplicate emails, and login verifi
   )
 })
 
-test('profile edits require permission and admin merges preserve signups and results unless players raced each other', async () => {
+test('profile changes require the current password or administrator access', async () => {
+  const user = await api.createUser('profile')
+  const player = await api.login(user)
+  const peer = await api.createUser('profile-peer')
+  const edit = { lastName: 'Racer', password: 'wrong' }
+  await assert.rejects(
+    api.editUser(player, { ...edit, id: peer.id }),
+    api.denied
+  )
+  await assert.rejects(api.editUser(player, { ...edit, id: user.id }), {
+    message: loc.no.error.messages.incorrect_password,
+  })
+  await api.editUser(await api.adminSocket(), { ...edit, id: user.id })
+  expect(latest('all_users').find(u => u.id === user.id)?.lastName).toBe(
+    'Racer'
+  )
+})
+
+test('admin merges preserve signups and results unless players raced each other', async () => {
   const admin = await api.adminSocket()
   const kept = await api.createUser('merge-kept')
   const source = kept.id
@@ -40,13 +58,7 @@ test('profile edits require permission and admin merges preserve signups and res
   const target = duplicate.id
   const other = await api.createUser('merge-other', 'moderator')
   const player = await api.login(kept)
-  const edit = (socket = admin, id = target) =>
-    api.editUser(socket, { id, lastName: 'Racer', password: 'wrong' })
-  await assert.rejects(edit(player), api.denied)
-  await assert.rejects(edit(player, source), {
-    message: loc.no.error.messages.incorrect_password,
-  })
-  await edit()
+  await api.editUser(admin, { id: target, lastName: 'Racer' })
   const session = await api.createPoll(admin, [1, 2, 3])
   const moved = await api.createPoll(admin, [1, 2, 3])
   const guest = await api.login(duplicate)

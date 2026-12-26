@@ -210,12 +210,12 @@ test('tie-breaks set queue and final seats, survive reopening and remain after c
   await lap(c, { status: 'cancelled', duration: 5000 })
   expect(state().tieBreakers.find(l => l.user === c)?.status).toBe('completed')
   expect(round('final')[0]).toMatchObject({ user1: c, user2: a })
-  expect(
+  const tieBreakers = () =>
     latest('all_time_entries')
       .filter(l => l.session === session && l.tieBreaker)
-      .map(l => l.user)
-      .sort()
-  ).toEqual([a, b, c])
+      .sort((x, y) => x.id.localeCompare(y.id))
+  const recorded = tieBreakers()
+  expect(recorded.map(l => l.user).sort()).toEqual([a, b, c])
   const final = round('final')[0]
   await edit(final.id, { status: 'cancelled', winner: c })
   await assert.rejects(lap(b, { duration: 1000 }), {
@@ -232,8 +232,7 @@ test('tie-breaks set queue and final seats, survive reopening and remain after c
     status: 'completed',
     winner: c,
   })
-  const retained = latest('all_time_entries').map(l => l.id)
-  for (const lap of laps) expect(retained).toContain(lap.id)
+  expect(tieBreakers()).toEqual(recorded)
 }, 30000)
 
 test('drafts hide linked matches and planned tie-breaks from shared feeds', async () => {

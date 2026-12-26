@@ -292,7 +292,22 @@ test('mismatches and late starts preserve the planned lap while a returning trac
   })
 })
 
-test('planned laps handle skips, finishes and DNFs while sector records exclude incomplete best laps', async () => {
+test('skipping before a valid throttle releases the planned lap', async () => {
+  const { session, socket, user, send, laps } = await startSessionToday()
+  const uid = 'skip-map'
+  const [{ id: track }] = await api.createTracks(1, { uid })
+  await api.postLap(socket, { session, user, track, status: 'planned' })
+  const { post } = capture(send)
+  await post({ ...turbo.start, map: { ...turbo.start.map, uid } })
+  expect(laps()[0].status).toBe('in_progress')
+  await post({ ...turbo.throttle, durationMs: 99 })
+  await post({ ...turbo.end, sequence: 2 })
+  expect(laps()).toMatchObject([
+    { user, track, status: 'planned', webhookCapture: null },
+  ])
+})
+
+test('sector records include DNF splits but only finished laps can set the best time', async () => {
   const { session, socket, user, send, laps } = await startSessionToday()
   const { start, throttle, checkpoint, finish, end } = turbo
   const lap = turbo.rows.find(row => row.type === 'lap')
@@ -318,14 +333,6 @@ test('planned laps handle skips, finishes and DNFs while sector records exclude 
     ...start,
     map: { ...start.map, uid, checkpointsPerLap: 1, medalTimesMs },
   }
-  const skip = capture(send)
-  await skip.post(begin)
-  expect(laps()[0].status, 'initial capture').toBe('in_progress')
-  await skip.post({ ...throttle, durationMs: 99 })
-  await skip.post({ ...end, sequence: 2 })
-  expect(laps(), 'skip before a valid throttle').toMatchObject([
-    { status: 'planned', webhookCapture: null },
-  ])
   const { id: gameId, post } = capture(send)
   await post(begin)
   expect(laps()).toMatchObject([
@@ -518,16 +525,16 @@ test('captured group results can change until they determine a decided final', a
     webhookCapture,
   })
   expect((await state()).progress.groupDecided).toBe(1)
-  const [last, third] = started.participants
+  const [winless, third] = started.participants
     .map(p => p.user)
     .filter(id => id !== planned.user1 && id !== planned.user2)
-  const beats = new Map([
+  const cyclicWins = new Map([
     [planned.user1, planned.user2],
     [planned.user2, third],
     [third, planned.user1],
   ])
   for (const m of started.matches.slice(1).filter(m => m.stage === 'group')) {
-    const firstWins = m.user2 === last || beats.get(m.user1) === m.user2
+    const firstWins = m.user2 === winless || cyclicWins.get(m.user1) === m.user2
     await duel(send, uid, firstWins ? 42000 : 40000)
   }
   const laps = (await state()).tieBreakers

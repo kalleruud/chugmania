@@ -53,39 +53,40 @@ test('the schedule follows the queue and includes optional laps only when pinned
   )
   await api.editSession(socket, { id: session, date: new Date() })
   const standalone = await api.createMatch(socket, session)
-  const group = state().groups[0].id
-  const matches = round('group')
-  const circle = [
-    ...new Set(
-      matches
-        .filter(m => m.tournament?.groupId === group)
-        .flatMap(m => [m.user1, m.user2])
-    ),
-  ]
-  for (const { id, user1, user2, tournament } of matches) {
+  const group = state().groups[0]
+  const [a, b, c] = group.standings.map(row => row.user)
+  const cyclicWins = new Map([
+    [a, b],
+    [b, c],
+    [c, a],
+  ])
+  for (const { id, user1, user2, tournament } of round('group')) {
     assert(user1 && user2)
-    let winner = [user1, user2].sort()[0]
-    if (tournament?.groupId === group)
-      winner =
-        (circle.indexOf(user1) + 1) % circle.length === circle.indexOf(user2)
-          ? user1
-          : user2
-    await edit(id, { winner, status: 'completed' })
+    const firstWins =
+      tournament?.groupId === group.id
+        ? cyclicWins.get(user1) === user2
+        : user1 < user2
+    await edit(id, { winner: firstWins ? user1 : user2, status: 'completed' })
   }
   const { now, next } = getSessionQueue(session, [standalone], [], state())
   expect(now?.kind).toBe('match')
   expect(next.at(-1)?.entry.id).toBe(standalone.id)
-  const optional = state()
-    .tieBreakers.filter(l => !l.required)
-    .map(l => l.id)
-  assert(optional.length && state().tieBreakers.some(l => l.required))
+  const { tieBreakers } = state()
+  const required = tieBreakers.filter(l => l.required).map(l => l.id)
+  const optional = tieBreakers.filter(l => !l.required).map(l => l.id)
+  expect(required).toHaveLength(3)
+  assert(optional.length)
+  const laps = next.filter(q => q.kind === 'timeEntry').map(q => q.entry.id)
+  expect(laps.slice(0, required.length).sort()).toEqual(required.sort())
+  expect(laps.slice(required.length).sort()).toEqual(optional.toSorted())
   const scheduled = [now, ...next]
     .flatMap(q => q?.entry.id ?? [])
     .filter(id => id !== standalone.id && !optional.includes(id))
   const order = async () =>
     Object.keys((await api.getCup(socket, session)).schedule?.startsAt ?? {})
-  expect((await order()).slice(0, scheduled.length)).toEqual(scheduled)
-  expect((await order()).filter(id => optional.includes(id))).toEqual([])
+  const unpinned = await order()
+  expect(unpinned.slice(0, scheduled.length)).toEqual(scheduled)
+  expect(unpinned.filter(id => optional.includes(id))).toEqual([])
   await api.pinEntry(socket, session, { kind: 'timeEntry', id: optional[0] })
   expect((await order()).slice(0, 2)).toEqual([optional[0], scheduled[0]])
 }, 30000)
