@@ -10,7 +10,7 @@ import type {
 } from './apiToken'
 import type { ChugTimes } from './chugTime'
 import type { ExportCsvResponse, ImportCsvResponse } from './importCsv'
-import type { Match } from './match'
+import type { Match, MatchBroadcast } from './match'
 import type { TrackSectorsResponse } from './minimap'
 import type { Ranking } from './ranking'
 import type { RecyclePage, RecycleRecord } from './recycleBin'
@@ -69,6 +69,7 @@ type Results = {
   import_csv: ImportCsvResponse
   export_csv: ExportCsvResponse
   edit_track: SuccessResponse & { track: Track }
+  get_match_broadcast: MatchBroadcast
   get_track_sectors: TrackSectorsResponse
   import_track: SuccessResponse & { track: Track; created: boolean }
   create_api_token: CreateApiTokenResponse

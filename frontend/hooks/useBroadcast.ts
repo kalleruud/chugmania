@@ -33,7 +33,7 @@ export function useBroadcast(match: Match | undefined) {
     }
     socket.timeout(10_000)
     void socket
-      .emitWithAck('get_match_broadcast', { type: 'MatchBroadcastRequest', id })
+      .emitWithAck('get_match_broadcast', { id })
       .then(response => {
         if (request < applied.current) return
         applied.current = request

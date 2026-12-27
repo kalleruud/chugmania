@@ -88,6 +88,18 @@ export default class MatchManager {
     )
   }
 
+  static findVisible(id: string): Match | undefined {
+    const row = MatchSource.findById(id)
+    if (!row || row.deletedAt) return undefined
+    const tournament = row.session
+      ? TournamentManager.getDetails(row.session)
+      : null
+    return TournamentManager.enrich(
+      TournamentSource.visibleMatches([row]),
+      tournament ? [tournament] : []
+    ).at(0)
+  }
+
   static onCreateMatch = validated('create_match', async (socket, request) => {
     await AuthManager.checkAuth(socket, ['admin', 'moderator'])
 

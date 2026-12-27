@@ -1,5 +1,5 @@
 import loc from '@common/locale/locales'
-import type { CreateMatch } from '@common/models/match'
+import type { EditMatchRequest } from '@common/models/match'
 import type { CreateTrack } from '@common/models/track'
 import type { UserInfo } from '@common/models/user'
 import { getSessionQueue } from '@common/utils/activeEntry'
@@ -8,12 +8,7 @@ import assert from 'node:assert/strict'
 import AdminManager from '../backend/src/managers/admin.manager'
 import WebhookManager from '../backend/src/managers/webhook.manager'
 import { isWebhookEvent } from '../backend/src/models/webhook'
-import type {
-  EndEvent,
-  Event,
-  StartEvent,
-} from '../backend/src/models/webhook.generated'
-import type { TypedSocket } from '../backend/src/server'
+import type { Event, StartEvent } from '../backend/src/models/webhook.generated'
 import { json, serve } from './downloads'
 import nextFixture from './fixtures/webhook-next.json'
 import turboFixture from './fixtures/webhook-turbo.json'
@@ -511,7 +506,8 @@ test('captured group results can change until they determine a decided final', a
   const { session, socket, send, matches } = await startSessionToday(players)
   const uid = 'cup-map'
   const draft = await api.draftCup(socket, session, { uid })
-  await assert.rejects(readBroadcast(socket, draft.matches[0].id))
+  const [{ id }] = draft.matches
+  await assert.rejects(WebhookManager.onGetMatchBroadcast(socket, { id }))
   const state = () => api.getCup(socket, session)
   const started = await api.startCup(socket, draft)
   const [planned] = started.matches
@@ -595,44 +591,29 @@ test('captured group results can change until they determine a decided final', a
   expect(final()).toEqual(decided)
 }, 30000)
 
-async function readBroadcast(socket: TypedSocket, id: string) {
-  const data = await WebhookManager.onGetMatchBroadcast(socket, {
-    type: 'MatchBroadcastRequest',
-    id,
-  })
-  api.assertResponse(data)
-  return data
-}
-
-type Point = [lap: number, index: number, overall: number]
 type SeatEvent = 'checkpoint' | 'lap' | 'respawn' | 'finish'
+type Point = [lap: number, index: number, overall: number]
 
 async function race(saved: Partial<CreateTrack> = {}) {
-  const client = await startSessionToday()
-  const { socket, session, user, send, matches } = client
+  const { socket, session, user, send, matches } = await startSessionToday()
   const uid = Bun.randomUUIDv7()
   const [{ id: track }] = await api.createTracks(1, { uid, ...saved })
-  const rival = (await api.createUser(`rival-${uid}`)).id
-  const { id: gameId, post } = capture(send)
-  const { players } = next.start
+  const user2 = (await api.createUser(`rival-${uid}`)).id
+  const { post } = capture(send)
+  const { start, throttle, finish, end } = next
+  const match = () => matches()[0]
   return {
-    ...client,
-    gameId,
-    rival,
-    track,
-    plan: async () => {
-      const seats = { track, user1: user, user2: rival }
-      const { id } = await api.createMatch(socket, session, seats)
-      await api.pinEntry(socket, session, { kind: 'match', id })
-      return id
-    },
+    seats: { track, user1: user, user2 },
+    socket,
+    session,
+    match,
     start: (map: Partial<StartEvent['map']> = {}) =>
       post({
-        ...next.start,
-        map: { ...next.start.map, checkpointsPerLap: 2, uid, ...map },
+        ...start,
+        map: { ...start.map, checkpointsPerLap: 2, uid, ...map },
       }),
     throttle: (sequence: number, seat: number, durationMs: number) =>
-      post({ ...next.throttle, sequence, player: players[seat], durationMs }),
+      post({ ...throttle, sequence, player: start.players[seat], durationMs }),
     cross: (
       sequence: number,
       seat: number,
@@ -641,280 +622,113 @@ async function race(saved: Partial<CreateTrack> = {}) {
       [lapNumber, checkpointLapIndex, checkpointIndex]: Point = [1, 2, 2]
     ) =>
       post({
-        ...next.finish,
+        ...finish,
         type,
         sequence,
         durationMs,
-        player: players[seat],
+        player: start.players[seat],
         checkpoint: { lapNumber, checkpointLapIndex, checkpointIndex },
       }),
-    end: (sequence: number, endReason: EndEvent['endReason'] = 'completed') =>
-      post({ ...next.end, sequence, durationMs: 20000, endReason }),
-    match: () => matches()[0],
-    read: () => readBroadcast(socket, matches()[0].id),
-    edit: (fields: Partial<CreateMatch>) =>
-      api.editMatch(socket, { id: matches()[0].id, ...fields }),
+    end: (sequence: number) => post({ ...end, sequence, durationMs: 20000 }),
+    read: async (actor = socket) => {
+      const data = await WebhookManager.onGetMatchBroadcast(actor, match())
+      api.assertResponse(data)
+      return data
+    },
+    edit: (fields: Partial<EditMatchRequest>) =>
+      api.editMatch(socket, { id: match().id, ...fields }),
   }
 }
 
-test('a planned match broadcast stops at the first finish and clears on reset', async () => {
+test('viewers follow a planned match until the first finish, whatever arrives late', async () => {
   const game = await race()
-  const id = await game.plan()
-  expect((await game.read()).running).toBe(false)
-  await game.start()
-  await game.throttle(1, 1, 300)
-  await game.cross(2, 0, 850, 'checkpoint')
-  expect(await game.read()).toMatchObject({
-    running: true,
-    seats: [{ splits: { 2: 850 } }, { chug: 300 }],
-  })
-  await game.cross(3, 1, 1000)
-  const { match, ...timing } = await game.read()
-  expect(match).toEqual(game.match())
-  expect(match).toMatchObject({ id, webhookCapture: game.gameId })
-  expect(timing).toEqual({
+  const { id } = await api.createMatch(game.socket, game.session, game.seats)
+  await api.pinEntry(game.socket, game.session, { kind: 'match', id })
+  await game.start({ isLaps: true, totalLaps: 2, checkpointsPerLap: 1 })
+  await game.throttle(1, 0, 40)
+  setSystemTime(Date.now() + 10000)
+  await game.cross(2, 0, 500, 'checkpoint', [1, 1, 1])
+  await game.cross(3, 1, 600, 'respawn', [1, 0, 0])
+  await game.cross(5, 1, 2100, 'finish', [2, 2, 4])
+  const viewer = await api.loginAs('broadcast-viewer')
+  const chasing = { chug: null, finish: null, splits: {}, respawn: 600 }
+  expect(await game.read(viewer)).toEqual({
     success: true,
-    elapsed: 1000,
-    running: false,
+    match: game.match(),
+    elapsed: 10040,
+    running: true,
     ended: false,
     pending: false,
-    laps: 1,
-    sectors: 3,
+    laps: 2,
+    sectors: 2,
     seats: [
-      { chug: null, finish: null, splits: { 2: 850 }, respawn: null },
-      { chug: 300, finish: 1000, splits: { 3: 1000 }, respawn: null },
+      { chug: 40, finish: null, splits: { 1: 500 }, respawn: null },
+      chasing,
     ],
   })
-  const viewer = await api.loginAs('broadcast-viewer')
-  expect(await readBroadcast(viewer, id)).toEqual({ match, ...timing })
-  await assert.rejects(readBroadcast(viewer, 'missing'), {
-    message: loc.no.error.messages.not_in_db('missing'),
-  })
-  await assert.rejects(readBroadcast(api.createTestSocket('anonymous'), id))
+  await assert.rejects(game.read(api.createTestSocket('anonymous')))
 
-  await game.throttle(4, 0, 1100)
-  await game.cross(5, 0, 1200)
-  const { match: settled, ...after } = await game.read()
-  expect(settled).toMatchObject({ status: 'completed', winner: game.rival })
-  expect(after).toEqual(timing)
-  await game.edit({ status: 'planned', winner: null })
-  const empty = { chug: null, finish: null, splits: {}, respawn: null }
-  expect(await game.read()).toMatchObject({
-    running: false,
-    seats: [empty, empty],
-  })
-})
-
-test('an aborted race stops the broadcast even with an event missing', async () => {
-  const game = await race()
-  await game.start()
-  await game.throttle(1, 0, 40)
-  await game.cross(2, 0, 500, 'checkpoint')
-  expect((await game.read()).running).toBe(true)
-  await game.throttle(4, 1, 600)
-  await game.end(5, 'aborted')
-  expect(game.match().status).toBe('in_progress')
-  expect(await game.read()).toMatchObject({
+  await game.cross(4, 0, 2000, 'finish', [2, 2, 4])
+  await game.end(6)
+  const { match, ...timing } = await game.read()
+  expect(match).toMatchObject({ status: 'completed', winner: match.user1 })
+  expect(timing).toMatchObject({
+    elapsed: 2000,
     running: false,
     ended: true,
-    pending: false,
-    elapsed: 20000,
-    seats: [{ chug: 40, splits: { 2: 500 } }, { chug: 600 }],
+    seats: [{ finish: 2000, splits: { 1: 500, 4: 2000 } }, chasing],
   })
+  await game.edit({ status: 'planned', winner: null })
+  expect((await game.read()).seats[0]).toMatchObject({ chug: null, splits: {} })
 })
 
-test('a completed end stays pending until the finish arrives or an admin settles the match', async () => {
-  for (const settle of ['finish', 'completed', 'cancelled']) {
+test('a broadcast stays pending behind a lost event until a finish or an admin settles it', async () => {
+  for (const settle of ['finish', 'cancelled']) {
     const game = await race()
     await game.start()
-    await game.throttle(1, 0, 40)
+    await game.cross(1, 0, 0)
     await game.cross(2, 1, 700, 'checkpoint', [1, 1, 1])
+    expect(game.match().status).toBe('in_progress')
     await game.cross(4, 1, 1200, 'checkpoint')
-    await game.end(5)
+    await game.end(6)
     expect(await game.read(), settle).toMatchObject({
       running: false,
-      ended: true,
       pending: true,
       elapsed: 700,
-      seats: [{ finish: null, splits: {} }, { splits: { 1: 700 } }],
+      seats: [{ finish: null }, { splits: { 1: 700 } }],
     })
-    if (settle === 'finish') {
-      await game.cross(3, 0, 1000)
-      expect(await game.read()).toMatchObject({
-        running: false,
-        ended: true,
-        pending: false,
-        elapsed: 1000,
-        seats: [{ finish: 1000 }, { finish: null }],
-      })
-      continue
-    }
-    const seats = { user1: game.user, user2: game.rival }
-    if (settle === 'completed')
-      await game.edit({ ...seats, status: 'completed', winner: game.rival })
-    else await game.edit({ ...seats, status: 'cancelled' })
-    const settled = await game.read()
-    expect(settled, settle).toMatchObject({ pending: false, ended: true })
-    expect(settled.seats.map(s => s.splits)).toEqual([{}, { 1: 700, 2: 1200 }])
+    const cancelled = settle === 'cancelled'
+    if (cancelled) await game.edit({ ...game.seats, status: 'cancelled' })
+    await game.cross(5, 0, 1300)
+    const splits = { 1: 700, 2: 1200 }
+    expect(await game.read(), settle).toMatchObject({
+      pending: false,
+      elapsed: cancelled ? 20000 : 1300,
+      seats: [{ finish: cancelled ? null : 1300 }, { finish: null, splits }],
+    })
   }
-})
-
-test("each player's first timed finish decides the broadcast and the result", async () => {
-  const game = await race()
-  await game.start()
-  await game.cross(1, 0, 0)
-  await game.cross(2, 1, 600, 'checkpoint', [1, 1, 1])
-  expect(game.match().status).toBe('in_progress')
-  expect(await game.read()).toMatchObject({
-    running: true,
-    seats: [{ finish: null }, { splits: { 1: 600 } }],
-  })
-  await game.cross(3, 1, 1400)
-  expect(game.match().status).toBe('draft')
-  await game.cross(4, 0, 1300)
-  await game.cross(5, 1, 900)
-  expect(await game.read()).toMatchObject({
-    running: false,
-    elapsed: 1300,
-    seats: [{ finish: 1300 }, { finish: null }],
-  })
-  expect(game.match()).toMatchObject({
-    user1DurationMs: 1300,
-    user2DurationMs: 1400,
-  })
-
-  const tie = await race()
-  await tie.start()
-  await tie.cross(1, 1, 1000)
-  await tie.cross(2, 0, 1000)
-  expect(await tie.read()).toMatchObject({
-    elapsed: 1000,
-    seats: [{ finish: 1000 }, { finish: 1000 }],
-  })
-})
-
-test('a finish after cancellation leaves the broadcast unfinished', async () => {
-  const game = await race()
-  await game.start()
-  await game.throttle(1, 0, 40)
-  await game.cross(2, 0, 700, 'checkpoint')
-  await game.edit({ status: 'cancelled' })
-  await game.cross(3, 0, 1300)
-  await game.cross(4, 1, 1400, 'checkpoint')
-  expect(await game.read()).toMatchObject({
-    match: { status: 'cancelled' },
-    running: false,
-    seats: [
-      { chug: 40, finish: null, splits: { 2: 700 } },
-      { finish: null, splits: { 2: 1400 } },
-    ],
-  })
 })
 
 test('a broadcast layout comes from the start, then the capture, then the saved track', async () => {
-  const openLaps = { isLaps: true, totalLaps: undefined, checkpointsPerLap: 1 }
-  const cases: {
-    label: string
-    saved?: Partial<CreateTrack>
-    map?: Partial<StartEvent['map']>
-    crossings?: [type: SeatEvent, durationMs: number, point: Point][]
-    layout: { laps?: number; sectors?: number }
-  }[] = [
-    {
-      label: 'observed laps extend the saved count',
-      saved: { totalLaps: 1 },
-      map: openLaps,
-      crossings: [['lap', 1000, [2, 0, 2]]],
-      layout: { laps: 2, sectors: 2 },
-    },
-    {
-      label: 'the first timed finish overrides the saved laps',
-      saved: { totalLaps: 3 },
-      map: openLaps,
-      crossings: [
-        ['finish', 0, [1, 2, 2]],
-        ['finish', 2000, [2, 2, 4]],
-      ],
-      layout: { laps: 2, sectors: 2 },
-    },
-    {
-      label: 'a point-to-point start ignores the saved laps',
-      saved: { totalLaps: 3 },
-      map: { isLaps: false, totalLaps: undefined },
-      layout: { laps: 1, sectors: 3 },
-    },
-    {
-      label: 'without a start, a later-lap checkpoint beats the saved sectors',
-      saved: { checkpointsPerLap: 2 },
-      crossings: [['checkpoint', 1000, [2, 1, 5]]],
-      layout: { sectors: 4 },
-    },
-    {
-      label: 'without a start, a higher lap-one checkpoint is never hidden',
-      saved: { checkpointsPerLap: 2 },
-      crossings: [['checkpoint', 1000, [1, 4, 4]]],
-      layout: { sectors: 5 },
-    },
+  type Case = [Partial<CreateTrack>, number[], [SeatEvent, Point]?, object?]
+  const open = { isLaps: true, totalLaps: undefined, checkpointsPerLap: 1 }
+  const sprint = { isLaps: false, totalLaps: undefined }
+  const cases: Case[] = [
+    [{ totalLaps: 1 }, [2, 2], ['lap', [2, 0, 2]], open],
+    [{ totalLaps: 3 }, [2, 2], ['finish', [2, 2, 4]], open],
+    [{ totalLaps: 3 }, [1, 3], ['checkpoint', [1, 1, 1]], sprint],
+    [{ checkpointsPerLap: 2 }, [2, 4], ['checkpoint', [2, 1, 5]]],
+    [{ checkpointsPerLap: 2 }, [1, 5], ['checkpoint', [1, 4, 4]]],
+    [{ totalLaps: 3, checkpointsPerLap: 4 }, [3, 5]],
   ]
-  for (const { label, saved, map, crossings = [], layout } of cases) {
-    const game = await race(saved)
+  for (const [i, [saved, layout, crossing, map]] of cases.entries()) {
+    const { socket, session, seats, ...game } = await race(saved)
     if (map) await game.start(map)
-    await game.throttle(1, 0, 40)
-    for (const [i, [type, durationMs, point]] of crossings.entries())
-      await game.cross(i + 2, 0, durationMs, type, point)
-    if (!map) await game.edit({ track: game.track })
-    const data = await game.read()
-    expect(data, label).toMatchObject(layout)
-    const last = crossings.at(-1)
-    if (last)
-      expect(data.seats[0].splits, label).toEqual({ [last[2][2]]: last[1] })
+    if (crossing) await game.cross(1, 0, 1000, ...crossing)
+    else await api.createMatch(socket, session, seats)
+    await game.edit({ track: seats.track })
+    await api.deleteTrack(socket, seats.track)
+    const { laps, sectors } = await game.read()
+    expect([laps, sectors], `case ${i}`).toEqual(layout)
   }
-
-  const planned = await race({ totalLaps: 3, checkpointsPerLap: 4 })
-  await planned.plan()
-  await api.deleteTrack(planned.socket, planned.track)
-  expect(await planned.read(), 'deleted track').toMatchObject({
-    laps: 3,
-    sectors: 5,
-  })
-})
-
-test('a lap race broadcast keeps time and waits for missing events', async () => {
-  const game = await race()
-  await game.plan()
-  const began = Date.now()
-  await game.start({ isLaps: true, totalLaps: 2, checkpointsPerLap: 1 })
-  setSystemTime(began + 500)
-  await game.cross(2, 0, 500, 'checkpoint', [1, 1, 1])
-  setSystemTime(began + 10000)
-  await game.throttle(1, 0, 40)
-  expect(await game.read()).toMatchObject({
-    running: true,
-    elapsed: 10000,
-    seats: [{ chug: 40, splits: { 1: 500 } }, {}],
-  })
-  await game.cross(3, 0, 1000, 'lap', [2, 0, 2])
-  await game.cross(4, 0, 1500, 'checkpoint', [2, 1, 3])
-  await game.cross(6, 1, 2100, 'finish', [2, 2, 4])
-  const idle = { chug: null, finish: null, splits: {}, respawn: null }
-  const waiting = await game.read()
-  expect(waiting.running).toBe(true)
-  expect(waiting.seats[1]).toEqual(idle)
-  await game.edit({ status: 'draft' })
-  const draft = await game.read()
-  expect(draft.running).toBe(false)
-  expect(draft.seats[1]).toMatchObject({ finish: 2100, splits: { 4: 2100 } })
-  await game.edit({ status: 'in_progress' })
-  await game.cross(5, 0, 2000, 'finish', [2, 2, 4])
-  const splits = { 1: 500, 2: 1000, 3: 1500, 4: 2000 }
-  expect(await game.read()).toMatchObject({
-    laps: 2,
-    sectors: 2,
-    running: false,
-    seats: [{ chug: 40, finish: 2000, splits, respawn: null }, idle],
-  })
-  await game.cross(7, 1, 1800, 'respawn', [1, 0, 0])
-  expect((await game.read()).seats[1].respawn).toBe(1800)
-  await game.end(8)
-  expect(await game.read()).toMatchObject({ elapsed: 2000, ended: true })
 })

@@ -35,3 +35,22 @@ export type CreateMatch = typeof matches.$inferInsert
 
 export type CreateMatchRequest = EventReq<'create_match'>
 export type EditMatchRequest = ParsedRequest<'edit_match'>
+
+export type BroadcastSeat = {
+  chug: number | null
+  finish: number | null
+  splits: Partial<Record<number, number>>
+  respawn: number | null
+}
+
+export type MatchBroadcast = {
+  success: true
+  match: Match
+  elapsed: number
+  running: boolean
+  ended: boolean
+  pending: boolean
+  laps: number
+  sectors: number
+  seats: BroadcastSeat[]
+}

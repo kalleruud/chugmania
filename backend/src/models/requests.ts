@@ -179,6 +179,7 @@ export const requests = {
     nickname: z.string().nullable(),
   }),
   delete_track: byId,
+  get_match_broadcast: byId,
   get_track_sectors: z.object({ track: id }),
   create_api_token: z.object({
     name: z.string(),
