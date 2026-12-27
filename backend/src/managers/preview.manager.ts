@@ -302,7 +302,8 @@ export default class PreviewManager {
     origin: URL
   ): Promise<string> {
     const preview = await PreviewManager.getPreview(pathname)
-    const pageUrl = new URL(pathname, origin)
+    const pageUrl = new URL(origin)
+    pageUrl.pathname = pathname
     const imageUrl = new URL(PreviewManager.toImagePath(pathname), origin)
     imageUrl.searchParams.set('v', PreviewManager.getCardKey(preview.card))
 
