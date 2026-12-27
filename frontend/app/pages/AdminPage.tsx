@@ -181,13 +181,13 @@ function TableRow({
         ))}
 
         <FileDrop
+          size='sm'
+          variant='outline'
           onSelect={setSelectedFiles}
-          accept={'.csv'}
+          accept='.csv'
           isLoading={isLoading}>
-          <Button size='sm' variant='outline'>
-            <DocumentIcon />
-            {loc.no.admin.selectFiles}
-          </Button>
+          <DocumentIcon />
+          {loc.no.admin.selectFiles}
         </FileDrop>
 
         <Button
