@@ -495,6 +495,16 @@ export function seatWinner(match: Match): string | null {
   return match.winner === match.user1 ? match.user2 : match.user1
 }
 
+export function swappedManualTimes(match: Match) {
+  if (match.webhookCapture) return {}
+  return {
+    user1DurationMs: match.user2DurationMs,
+    user2DurationMs: match.user1DurationMs,
+    user1ChugDurationMs: match.user2ChugDurationMs,
+    user2ChugDurationMs: match.user1ChugDurationMs,
+  }
+}
+
 export function swapTournamentSeats(
   state: TournamentState,
   id: string
@@ -507,7 +517,11 @@ export function swapTournamentSeats(
   if (!fixture || !state.frozenAt) throw new Error(loc.no.tournament.invalid)
   if (isInactiveFinalReset(fixture.match))
     throw new Error(loc.no.tournament.result)
-  fixture.match.updatedAt = new Date()
+  fixture.match = {
+    ...fixture.match,
+    ...swappedManualTimes(fixture.match),
+    updatedAt: new Date(),
+  }
   ;[fixture.slot1, fixture.slot2] = [fixture.slot2, fixture.slot1]
   const moved = structuredClone(state)
   const winner = seatWinner(fixture.match)

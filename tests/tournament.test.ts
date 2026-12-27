@@ -67,6 +67,16 @@ test('single elimination locks played rounds and applies published ranks only wh
   await edit(group.id, times)
   expect(round('group')[0]).toMatchObject({ ...times, winner: al })
   await play('semi', al, bo)
+  await api.swapSeats(socket, group.id)
+  expect(round('group')[0]).toMatchObject({
+    user1: hu,
+    user2: al,
+    winner: al,
+    user1DurationMs: times.user2DurationMs,
+    user2DurationMs: times.user1DurationMs,
+    user1ChugDurationMs: times.user2ChugDurationMs,
+    user2ChugDurationMs: times.user1ChugDurationMs,
+  })
   await assert.rejects(edit(group.id, { winner: null, status: 'planned' }), {
     message: loc.no.tournament.downstream + 'SF01, SF02',
   })
