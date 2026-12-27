@@ -33,7 +33,6 @@ export default function MergeUser({
     toast.promise(
       socket
         .emitWithAck('merge_users', {
-          type: 'MergeUsersRequest',
           source: user.id,
           target: target.id,
         })

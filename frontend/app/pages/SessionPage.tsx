@@ -74,7 +74,6 @@ export default function SessionPage() {
     toast.promise(
       socket
         .emitWithAck('delete_session', {
-          type: 'DeleteSessionRequest',
           id: sessionId,
         })
         .then(r => {

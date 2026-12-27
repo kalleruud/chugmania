@@ -18,7 +18,6 @@ export default function DeleteTrackButton({
     setPending(true)
     try {
       const response = await socket.emitWithAck('delete_track', {
-        type: 'DeleteTrackRequest',
         id: track.id,
       })
       if (!response.success) throw new Error(response.message)

@@ -14,7 +14,7 @@ import { apiTokenSockets, flushApiTokens } from './setup'
 import * as api from './utils'
 
 const reveal = (socket: TypedSocket, id: string) =>
-  ApiTokenManager.onRevealApiToken(socket, { type: 'ApiTokenRequest', id })
+  ApiTokenManager.onRevealApiToken(socket, { id })
 
 const http = setupHttp()
 const access = async (token: string) =>

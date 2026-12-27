@@ -1,21 +1,20 @@
 import loc from '@common/locale/locales'
-import type { EventReq, EventRes } from '@common/models/socket.io'
 import {
   getTrackName,
-  isImportTrackRequest,
   sanitizeTrackName,
   type CreateTrack,
   type Platform,
   type TrackRow,
 } from '@common/models/track'
 import { tryCatchAsync } from '@common/utils/try-catch'
-import { isRecord } from '@common/utils/utils'
+import { z } from 'zod'
 import TrackSource from '../../database/sources/track.source'
-import { broadcast, type TypedSocket } from '../server'
+import { broadcast } from '../server'
 import AchievementManager from './achievement.manager'
 import AuthManager from './auth.manager'
 import MinimapManager from './minimap/minimap.manager'
 import TrackManager from './track.manager'
+import { validated } from './validated'
 
 type TrackMetadata = Omit<
   CreateTrack,
@@ -64,15 +63,9 @@ function stripFormatting(name: string): string {
     .trim()
 }
 
-function str(value: unknown): string | null {
-  return typeof value === 'string' && value.trim() ? value.trim() : null
-}
-
-function num(value: unknown): number | null {
-  return typeof value === 'number' && Number.isFinite(value) && value > 0
-    ? value
-    : null
-}
+const jsonObject = z.looseObject({})
+const textValue = z.string().trim().min(1).nullable().catch(null)
+const positive = z.number().positive().nullable().catch(null)
 
 function notFound(): Error {
   return new Error(loc.no.tracks.import.notFound)
@@ -101,10 +94,10 @@ const FIELDS = [
 type Author = Pick<TrackMetadata, 'author' | 'authorId'>
 
 function exchangeAuthor(user: unknown): Author | undefined {
-  if (!isRecord(user)) return undefined
-  const author = str(user.Name)
+  if (!jsonObject.validate(user)) return undefined
+  const author = textValue.parse(user.Name)
   if (!author) return undefined
-  const id = num(user.UserId)
+  const id = positive.parse(user.UserId)
   return {
     author,
     authorId: id ? String(id) : null,
@@ -115,34 +108,34 @@ function mapAuthor(map: Record<string, unknown>): Author {
   const authors: unknown[] = Array.isArray(map.Authors) ? map.Authors : []
   const [first] = authors
   return (
-    exchangeAuthor(isRecord(first) ? first.User : undefined) ??
+    exchangeAuthor(jsonObject.validate(first) ? first.User : undefined) ??
     exchangeAuthor(map.Uploader) ?? { author: null, authorId: null }
   )
 }
 
 function toMetadata(map: unknown): TrackMetadata | undefined {
-  if (!isRecord(map)) return undefined
-  const uid = str(map.MapUid)
-  const name = str(map.Name)
+  if (!jsonObject.validate(map)) return undefined
+  const uid = textValue.parse(map.MapUid)
+  const name = textValue.parse(map.Name)
   if (!uid || !name) return undefined
-  const medals = isRecord(map.Medals) ? map.Medals : {}
-  const laps = num(map.Laps)
-  const mapType = str(map.MapType)
+  const medals = jsonObject.validate(map.Medals) ? map.Medals : {}
+  const laps = positive.parse(map.Laps)
+  const mapType = textValue.parse(map.MapType)
   return {
     game: 'next',
     platform: 'pc',
     level: 'custom',
     environment: 'Stadium',
     uid,
-    mapId: str(map.OnlineMapId),
-    exchangeId: num(map.MapId),
+    mapId: textValue.parse(map.OnlineMapId),
+    exchangeId: positive.parse(map.MapId),
     name: stripFormatting(name),
     ...mapAuthor(map),
     mapType: mapType && `TrackMania\\${mapType}`,
-    authorMedalMs: num(medals.Author),
-    goldMedalMs: num(medals.Gold),
-    silverMedalMs: num(medals.Silver),
-    bronzeMedalMs: num(medals.Bronze),
+    authorMedalMs: positive.parse(medals.Author),
+    goldMedalMs: positive.parse(medals.Gold),
+    silverMedalMs: positive.parse(medals.Silver),
+    bronzeMedalMs: positive.parse(medals.Bronze),
     isLaps: laps === null ? null : laps > 1,
     totalLaps: laps !== null && laps > 1 ? laps : null,
   }
@@ -160,9 +153,9 @@ async function fetchExchangeMap(
   const body = await requestJson(
     `https://trackmania.exchange/api/maps?${params}`
   )
-  const results: unknown[] =
-    isRecord(body) && Array.isArray(body.Results) ? body.Results : []
-  return toMetadata(results[0])
+  return toMetadata(
+    z.object({ Results: z.array(z.unknown()) }).safeParse(body).data?.Results[0]
+  )
 }
 
 const exchange: TrackLinkFetcher = {
@@ -182,24 +175,26 @@ async function fetchTrackmaniaIoMap(
   const { data: map } = await tryCatchAsync(
     requestJson(`https://trackmania.io/api/map/${encodeURIComponent(uid)}`)
   )
-  if (!isRecord(map)) return undefined
-  const name = str(map.name)
-  if (!name || str(map.mapUid) !== uid) return undefined
-  const author = isRecord(map.authorplayer) ? str(map.authorplayer.name) : null
+  if (!jsonObject.validate(map)) return undefined
+  const name = textValue.parse(map.name)
+  if (!name || textValue.parse(map.mapUid) !== uid) return undefined
+  const author = jsonObject.validate(map.authorplayer)
+    ? textValue.parse(map.authorplayer.name)
+    : null
   return {
     game: 'next',
     platform: 'pc',
     level: 'custom',
-    environment: str(map.collectionName) ?? 'Stadium',
+    environment: textValue.parse(map.collectionName) ?? 'Stadium',
     uid,
-    mapId: str(map.mapId),
+    mapId: textValue.parse(map.mapId),
     name: stripFormatting(name),
     author,
-    mapType: str(map.mapType),
-    authorMedalMs: num(map.authorScore),
-    goldMedalMs: num(map.goldScore),
-    silverMedalMs: num(map.silverScore),
-    bronzeMedalMs: num(map.bronzeScore),
+    mapType: textValue.parse(map.mapType),
+    authorMedalMs: positive.parse(map.authorScore),
+    goldMedalMs: positive.parse(map.goldScore),
+    silverMedalMs: positive.parse(map.silverScore),
+    bronzeMedalMs: positive.parse(map.bronzeScore),
   }
 }
 
@@ -349,15 +344,7 @@ export default class TrackImportManager {
     return { track: TrackManager.restoreOrCreate(metadata), created: true }
   }
 
-  static async onImportTrack(
-    socket: TypedSocket,
-    request: EventReq<'import_track'>
-  ): Promise<EventRes<'import_track'>> {
-    if (!isImportTrackRequest(request))
-      throw new Error(
-        loc.no.error.messages.invalid_request('ImportTrackRequest')
-      )
-
+  static onImportTrack = validated('import_track', async (socket, request) => {
     await AuthManager.checkAuth(socket, ['admin', 'moderator'])
 
     const metadata = await fetchTrackFromLink(request.url)
@@ -376,5 +363,5 @@ export default class TrackImportManager {
     MinimapManager.refresh()
     const [enriched] = TrackManager.withMetadata([track])
     return { success: true, track: enriched, created }
-  }
+  })
 }

@@ -58,7 +58,6 @@ export default function UserForm({
         return toast.promise(
           socket
             .emitWithAck('edit_user', {
-              type: 'EditUserRequest',
               id: user.id,
               email,
               firstName,
@@ -81,7 +80,6 @@ export default function UserForm({
         return toast.promise(
           socket
             .emitWithAck('register', {
-              type: 'RegisterRequest',
               email,
               firstName,
               lastName,

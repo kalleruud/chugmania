@@ -54,7 +54,6 @@ export default function SessionDatePoll({
 
   async function emitVote(dates: number[]) {
     const r = await socket.emitWithAck('vote_session_date', {
-      type: 'VoteSessionDateRequest',
       session: session.id,
       dates,
     })

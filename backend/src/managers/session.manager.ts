@@ -1,24 +1,17 @@
 import loc from '@common/locale/locales'
 import {
-  isCreateSessionRequest,
   isDatePollOpen,
-  isDeleteSessionRequest,
-  isDeleteSessionSignupRequest,
-  isEditSessionRequest,
-  isRsvpSessionRequest,
-  isVoteSessionDateRequest,
   type SessionDateVote,
   type SessionSignup,
   type SessionWithSignups,
 } from '@common/models/session'
-import type { EventReq, EventRes } from '@common/models/socket.io'
 import { isPast } from '@common/utils/date'
 import { eq } from 'drizzle-orm'
 import db from '../../database/database'
-import { sessions, sessionSignups } from '../../database/schema'
+import { sessionSignups } from '../../database/schema'
 import SessionSource from '../../database/sources/session.source'
 import TransactionSource from '../../database/sources/transaction.source'
-import { broadcast, type TypedSocket } from '../server'
+import { broadcast } from '../server'
 import AchievementManager from './achievement.manager'
 import AuthManager from './auth.manager'
 import ChugTimeManager from './chugtime.manager'
@@ -27,6 +20,7 @@ import ResultManager from './result.manager'
 import SessionScheduler from './session.scheduler'
 import TournamentManager from './tournament/tournament.manager'
 import UserManager from './user.manager'
+import { validated } from './validated'
 
 function orCurrent<T>(value: T | undefined, current: T): T {
   return value === undefined ? current : value
@@ -105,55 +99,32 @@ export default class SessionManager {
     })
   }
 
-  static async onCreateSession(
-    socket: TypedSocket,
-    request: EventReq<'create_session'>
-  ): Promise<EventRes<'create_session'>> {
-    if (!isCreateSessionRequest(request)) {
-      throw new Error(
-        loc.no.error.messages.invalid_request('CreateSessionRequest')
+  static onCreateSession = validated(
+    'create_session',
+    async (socket, request) => {
+      await AuthManager.checkAuth(socket, ['admin', 'moderator'])
+
+      if (request.date == null && request.status !== 'tentative') {
+        throw new Error(loc.no.session.datePoll.invalidPoll)
+      }
+
+      SessionSource.create(request)
+
+      console.debug(
+        new Date().toISOString(),
+        socket.id,
+        'Created session',
+        request.name
       )
+
+      broadcast('all_sessions', await SessionManager.getAllSessions())
+      await SessionScheduler.start()
+
+      return { success: true }
     }
+  )
 
-    await AuthManager.checkAuth(socket, ['admin', 'moderator'])
-
-    const date = request.date ? new Date(request.date) : null
-    if (date === null && request.status !== 'tentative') {
-      throw new Error(loc.no.session.datePoll.invalidPoll)
-    }
-
-    await db.insert(sessions).values({
-      id: request.id,
-      name: request.name,
-      description: request.description,
-      location: request.location,
-      status: request.status,
-      date,
-    })
-
-    console.debug(
-      new Date().toISOString(),
-      socket.id,
-      'Created session',
-      request.name
-    )
-
-    broadcast('all_sessions', await SessionManager.getAllSessions())
-    await SessionScheduler.start()
-
-    return { success: true }
-  }
-
-  static async onEditSession(
-    socket: TypedSocket,
-    request: EventReq<'edit_session'>
-  ): Promise<EventRes<'edit_session'>> {
-    if (!isEditSessionRequest(request)) {
-      throw new Error(
-        loc.no.error.messages.invalid_request('EditSessionRequest')
-      )
-    }
-
+  static onEditSession = validated('edit_session', async (socket, request) => {
     await AuthManager.checkAuth(socket, ['admin', 'moderator'])
 
     const session = SessionSource.getActiveById(request.id)
@@ -162,10 +133,9 @@ export default class SessionManager {
       throw new Error(loc.no.error.messages.not_in_db(request.id))
     }
 
-    const id = request.id
-    const date = request.date ? new Date(request.date) : request.date
+    const { id, ...changes } = request
     const next = {
-      date: orCurrent(date, session.date),
+      date: orCurrent(request.date, session.date),
       status: request.status ?? session.status,
       dateOptions: orCurrent(request.dateOptions, session.dateOptions),
       dateVotingClosed: request.dateVotingClosed ?? session.dateVotingClosed,
@@ -179,19 +149,8 @@ export default class SessionManager {
     }
 
     TransactionSource.run(() => {
-      const updated = SessionSource.update(session.id, {
-        name: request.name,
-        description: request.description,
-        location: request.location,
-        status: request.status,
-        dateOptions: request.dateOptions,
-        dateVotingClosed: chosenDate === null ? request.dateVotingClosed : true,
-        date,
-        deletedAt: request.deletedAt
-          ? new Date(request.deletedAt)
-          : request.deletedAt,
-      })
-
+      if (chosenDate !== null) changes.dateVotingClosed = true
+      const updated = SessionSource.update(id, changes)
       if (!updated) throw new Error('Update failed')
       if (request.deletedAt) TournamentManager.remove(session.id)
       if (opensPoll) SessionSource.resetPoll(session.id)
@@ -216,21 +175,9 @@ export default class SessionManager {
     await SessionScheduler.start()
 
     return { success: true }
-  }
+  })
 
-  static async onRsvpSession(
-    socket: TypedSocket,
-    request: EventReq<'rsvp_session'>
-  ): Promise<EventRes<'rsvp_session'>> {
-    if (
-      !isRsvpSessionRequest(request) ||
-      !['yes', 'no', 'maybe'].includes(request.response)
-    ) {
-      throw new Error(
-        loc.no.error.messages.invalid_request('RsvpSessionRequest')
-      )
-    }
-
+  static onRsvpSession = validated('rsvp_session', async (socket, request) => {
     const actor = await AuthManager.checkAuth(socket)
     const isModerator = actor.role !== 'user'
     const isSelf = actor.id === request.user
@@ -265,123 +212,104 @@ export default class SessionManager {
     TournamentManager.publish(socket.id)
 
     return { success: true }
-  }
+  })
 
-  static async onDeleteSessionSignup(
-    socket: TypedSocket,
-    request: EventReq<'delete_session_signup'>
-  ): Promise<EventRes<'delete_session_signup'>> {
-    if (!isDeleteSessionSignupRequest(request)) {
-      throw new Error(
-        loc.no.error.messages.invalid_request('DeleteSessionSignupRequest')
+  static onDeleteSessionSignup = validated(
+    'delete_session_signup',
+    async (socket, request) => {
+      const actor = await AuthManager.checkAuth(socket, ['admin', 'moderator'])
+
+      const signup = SessionSource.getActiveSignup(request.id)
+      if (!signup) {
+        throw new Error(loc.no.error.messages.not_in_db(request.id))
+      }
+
+      const session = SessionSource.getActiveById(signup.session)
+      if (session && isDatePollOpen(session)) {
+        throw new Error(loc.no.session.datePoll.pendingError)
+      }
+
+      SessionSource.deleteSignup(signup.id)
+
+      console.debug(
+        new Date().toISOString(),
+        socket.id,
+        `${actor.id} removed signup ${request.id}`,
+        signup.session
       )
+
+      broadcast('all_sessions', await SessionManager.getAllSessions())
+      TournamentManager.publish(socket.id)
+
+      return { success: true }
     }
+  )
 
-    const actor = await AuthManager.checkAuth(socket, ['admin', 'moderator'])
+  static onVoteSessionDate = validated(
+    'vote_session_date',
+    async (socket, request) => {
+      const actor = await AuthManager.checkAuth(socket)
 
-    const signup = SessionSource.getActiveSignup(request.id)
-    if (!signup) {
-      throw new Error(loc.no.error.messages.not_in_db(request.id))
-    }
+      const session = SessionSource.getActiveById(request.session)
 
-    const session = SessionSource.getActiveById(signup.session)
-    if (session && isDatePollOpen(session)) {
-      throw new Error(loc.no.session.datePoll.pendingError)
-    }
+      if (!session) {
+        throw new Error(loc.no.error.messages.not_in_db(request.session))
+      }
 
-    SessionSource.deleteSignup(signup.id)
+      if (!isDatePollOpen(session)) {
+        throw new Error(loc.no.session.datePoll.closedError)
+      }
 
-    console.debug(
-      new Date().toISOString(),
-      socket.id,
-      `${actor.id} removed signup ${request.id}`,
-      signup.session
-    )
+      const options = new Set(session.dateOptions)
+      if (!request.dates.every(date => options.has(date))) {
+        throw new Error(
+          loc.no.error.messages.invalid_request('vote_session_date')
+        )
+      }
 
-    broadcast('all_sessions', await SessionManager.getAllSessions())
-    TournamentManager.publish(socket.id)
+      TransactionSource.run(() => {
+        SessionSource.setDateVote(session.id, actor.id, [
+          ...new Set(request.dates),
+        ])
+        SessionSource.setSignup(session.id, actor.id, 'maybe')
+      })
 
-    return { success: true }
-  }
-
-  static async onVoteSessionDate(
-    socket: TypedSocket,
-    request: EventReq<'vote_session_date'>
-  ): Promise<EventRes<'vote_session_date'>> {
-    if (!isVoteSessionDateRequest(request)) {
-      throw new Error(
-        loc.no.error.messages.invalid_request('VoteSessionDateRequest')
+      console.debug(
+        new Date().toISOString(),
+        socket.id,
+        'Voted for session dates',
+        session.id
       )
+
+      broadcast('all_sessions', await SessionManager.getAllSessions())
+
+      return { success: true }
     }
+  )
 
-    const actor = await AuthManager.checkAuth(socket)
+  static onDeleteSession = validated(
+    'delete_session',
+    async (socket, request) => {
+      await SessionManager.onEditSession(socket, {
+        ...request,
+        deletedAt: new Date(),
+      })
 
-    const session = SessionSource.getActiveById(request.session)
+      // Soft-delete all signups for this session
+      await db
+        .update(sessionSignups)
+        .set({ deletedAt: new Date() })
+        .where(eq(sessionSignups.session, request.id))
 
-    if (!session) {
-      throw new Error(loc.no.error.messages.not_in_db(request.session))
-    }
-
-    if (!isDatePollOpen(session)) {
-      throw new Error(loc.no.session.datePoll.closedError)
-    }
-
-    const options = new Set(session.dateOptions)
-    if (!request.dates.every(date => options.has(date))) {
-      throw new Error(
-        loc.no.error.messages.invalid_request('VoteSessionDateRequest')
+      console.info(
+        new Date().toISOString(),
+        socket.id,
+        `Deleted all related signups '${request.id}'`
       )
+
+      return {
+        success: true,
+      }
     }
-
-    TransactionSource.run(() => {
-      SessionSource.setDateVote(session.id, actor.id, [
-        ...new Set(request.dates),
-      ])
-      SessionSource.setSignup(session.id, actor.id, 'maybe')
-    })
-
-    console.debug(
-      new Date().toISOString(),
-      socket.id,
-      'Voted for session dates',
-      session.id
-    )
-
-    broadcast('all_sessions', await SessionManager.getAllSessions())
-
-    return { success: true }
-  }
-
-  static async onDeleteSession(
-    socket: TypedSocket,
-    request: EventReq<'delete_session'>
-  ): Promise<EventRes<'delete_session'>> {
-    if (!isDeleteSessionRequest(request)) {
-      throw new Error(
-        loc.no.error.messages.invalid_request('DeleteSessionRequest')
-      )
-    }
-
-    await SessionManager.onEditSession(socket, {
-      ...request,
-      type: 'EditSessionRequest',
-      deletedAt: new Date(),
-    })
-
-    // Soft-delete all signups for this session
-    await db
-      .update(sessionSignups)
-      .set({ deletedAt: new Date() })
-      .where(eq(sessionSignups.session, request.id))
-
-    console.info(
-      new Date().toISOString(),
-      socket.id,
-      `Deleted all related signups '${request.id}'`
-    )
-
-    return {
-      success: true,
-    }
-  }
+  )
 }

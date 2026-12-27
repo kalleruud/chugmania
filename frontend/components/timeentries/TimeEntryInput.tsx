@@ -6,7 +6,7 @@ import {
   userToLookupItem,
 } from '@/lib/lookup-utils'
 import loc from '@common/locale/locales'
-import { isEntryStatus } from '@common/models/entry'
+import { entryStatuses } from '@common/models/entry'
 import type { SessionWithSignups } from '@common/models/session'
 import type { TimeEntry } from '@common/models/timeEntry'
 import type { Track } from '@common/models/track'
@@ -205,7 +205,8 @@ export default function TimeEntryInput({
   const isModerator = !!loggedInUser && loggedInUser.role !== 'user'
 
   function handleSetStatus(value: string) {
-    if (isEntryStatus(value)) setStatus(value)
+    const next = entryStatuses.find(s => s === value)
+    if (next) setStatus(next)
   }
 
   const durationInput = inputListToMs(digits)
@@ -241,7 +242,6 @@ export default function TimeEntryInput({
     toast.promise(
       socket
         .emitWithAck('edit_time_entry', {
-          type: 'EditTimeEntryRequest',
           id,
           ...request,
         })
@@ -262,7 +262,6 @@ export default function TimeEntryInput({
     toast.promise(
       socket
         .emitWithAck('post_time_entry', {
-          type: 'CreateTimeEntryRequest',
           ...request,
           user,
           track,

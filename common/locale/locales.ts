@@ -1,7 +1,7 @@
 import type { AchievementType } from '@common/models/achievement'
 import type { ChugMode } from '@common/models/chugTime'
 import type { EntryStatus } from '@common/models/entry'
-import type { ExportCsvRequest } from '@common/models/importCsv'
+import type { CsvTable } from '@common/models/importCsv'
 import { MATCH_STAGE_CODES, type MatchStage } from '@common/models/match'
 import type { GapType } from '@common/models/timeEntry'
 import type { Game } from '@common/models/track'
@@ -146,7 +146,7 @@ const no = {
       trackMetadata: 'Banekart',
       users: 'Spillere',
       matches: 'Matcher',
-    } satisfies Record<ExportCsvRequest['table'], string>,
+    } satisfies Record<CsvTable, string>,
   },
   apiTokens: {
     title: 'API-nøkler',

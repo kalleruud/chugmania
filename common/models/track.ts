@@ -1,5 +1,4 @@
 import type { tracks } from '../../backend/database/schema'
-import { isRecord } from '../utils/utils'
 import type { TrackMetadata } from './minimap'
 
 export type Game = 'next' | 'turbo'
@@ -12,51 +11,6 @@ export const MAX_TRACK_NICKNAME_LENGTH = 40
 
 export function getTrackName(track: Pick<Track, 'name' | 'nickname'>): string {
   return track.nickname ?? track.name
-}
-
-export type EditTrackRequest = {
-  type: 'EditTrackRequest'
-  id: Track['id']
-  nickname: string | null
-}
-
-export function isEditTrackRequest(data: unknown): data is EditTrackRequest {
-  return (
-    isRecord(data) &&
-    data.type === 'EditTrackRequest' &&
-    typeof data.id === 'string' &&
-    (data.nickname === null || typeof data.nickname === 'string')
-  )
-}
-
-export type DeleteTrackRequest = {
-  type: 'DeleteTrackRequest'
-  id: Track['id']
-}
-
-export function isDeleteTrackRequest(
-  data: unknown
-): data is DeleteTrackRequest {
-  return (
-    isRecord(data) &&
-    data.type === 'DeleteTrackRequest' &&
-    typeof data.id === 'string'
-  )
-}
-
-export type ImportTrackRequest = {
-  type: 'ImportTrackRequest'
-  url: string
-}
-
-export function isImportTrackRequest(
-  data: unknown
-): data is ImportTrackRequest {
-  return (
-    isRecord(data) &&
-    data.type === 'ImportTrackRequest' &&
-    typeof data.url === 'string'
-  )
 }
 
 export function trackImageUrl(

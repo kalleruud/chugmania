@@ -161,7 +161,6 @@ test('Next retries preserve finish times, sectors and the private capture link',
   expect(findTrack(track)).toMatchObject({ mapId: 'next-id', platform: 'pc' })
   expect(
     await WebhookManager.onGetTrackSectors(socket, {
-      type: 'TrackSectorsRequest',
       track,
     })
   ).toEqual({
@@ -406,7 +405,6 @@ test('a planned lap survives a competing capture, sets records after late thrott
   })
 
   const records = await WebhookManager.onGetTrackSectors(socket, {
-    type: 'TrackSectorsRequest',
     track,
   })
   api.assertResponse(records)

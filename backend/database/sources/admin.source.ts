@@ -1,21 +1,14 @@
-import type { CsvTable } from '@common/models/importCsv'
+import { csvTables, type CsvTable } from '@common/models/importCsv'
 import { eq } from 'drizzle-orm'
 import db from '../database'
 import * as schema from '../schema'
 import TransactionSource from './transaction.source'
 
-const {
-  apiTokens,
-  webhookCaptures,
-  webhookEvents,
-  trackRoutePoints,
-  ...tables
-} = schema
-
 export default class AdminSource {
-  private static readonly tables = tables
+  private static readonly tables = schema
+
   private static table(name: CsvTable) {
-    if (!Object.hasOwn(this.tables, name)) throw new Error('Unknown CSV table')
+    if (!csvTables.includes(name)) throw new Error('Unknown CSV table')
     return this.tables[name]
   }
 

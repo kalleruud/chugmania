@@ -39,7 +39,6 @@ export default function SessionSignupButton({
     toast.promise(
       socket
         .emitWithAck('rsvp_session', {
-          type: 'RsvpSessionRequest',
           session: session.id,
           user: loggedInUser.id,
           response,

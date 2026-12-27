@@ -1,13 +1,10 @@
+import { parseRequest } from '@backend/src/models/requests'
 import loc from '@common/locale/locales'
 import type { EventReq, EventRes } from '@common/models/socket.io'
 import type {
   CreateTimeEntry,
   EditTimeEntryRequest,
   TimeEntry,
-} from '@common/models/timeEntry'
-import {
-  isCreateTimeEntryRequest,
-  isEditTimeEntryRequest,
 } from '@common/models/timeEntry'
 import type { User } from '@common/models/user'
 import TimeEntrySource from '../../database/sources/timeEntry.source'
@@ -21,6 +18,7 @@ import RatingManager from './rating.manager'
 import ResultManager from './result.manager'
 import SessionManager from './session.manager'
 import TournamentManager from './tournament/tournament.manager'
+import { validated } from './validated'
 
 type TimeEntryUpdates = Partial<CreateTimeEntry> & {
   status: TimeEntry['status']
@@ -29,62 +27,57 @@ type TimeEntryUpdates = Partial<CreateTimeEntry> & {
 export default class TimeEntryManager {
   static readonly table = TimeEntrySource.table
 
-  static async onPostTimeEntry(
-    socket: TypedSocket,
-    request: EventReq<'post_time_entry'>
-  ): Promise<EventRes<'post_time_entry'>> {
-    if (!isCreateTimeEntryRequest(request)) {
-      throw new Error(
-        loc.no.error.messages.invalid_request('CreateTimeEntryRequest')
-      )
-    }
-    if (request.tieBreaker) throw new Error(loc.no.tournament.owned)
-    const user = await AuthManager.checkAuth(socket)
+  static onPostTimeEntry = validated(
+    'post_time_entry',
+    async (socket, request) => {
+      if (request.tieBreaker) throw new Error(loc.no.tournament.owned)
+      const user = await AuthManager.checkAuth(socket)
 
-    const isModerator = user.role !== 'user'
-    const isPostingOwnTime = request.user === user.id
-    if (!isModerator && !isPostingOwnTime) {
-      throw new Error(loc.no.error.messages.insufficient_permissions)
-    }
+      const isModerator = user.role !== 'user'
+      const isPostingOwnTime = request.user === user.id
+      if (!isModerator && !isPostingOwnTime) {
+        throw new Error(loc.no.error.messages.insufficient_permissions)
+      }
 
-    const { type, tieBreaker, webhookCapture, ...entry } = request
-    const signupChanged = TransactionSource.run(() => {
-      TimeEntrySource.create({
-        ...entry,
-        webhookCapture: isModerator ? webhookCapture : undefined,
-        tieBreaker: false,
-        status:
-          (request.duration ?? 0) > 0
-            ? 'completed'
-            : (request.status ?? 'completed'),
+      const { tieBreaker, webhookCapture, ...entry } = request
+      const signupChanged = TransactionSource.run(() => {
+        TimeEntrySource.create({
+          ...entry,
+          webhookCapture: isModerator ? webhookCapture : undefined,
+          tieBreaker: false,
+          status:
+            (request.duration ?? 0) > 0
+              ? 'completed'
+              : (request.status ?? 'completed'),
+        })
+        return request.session && request.user
+          ? SessionManager.ensureSessionSignup(request.session, request.user)
+          : false
       })
-      return request.session && request.user
-        ? SessionManager.ensureSessionSignup(request.session, request.user)
-        : false
-    })
 
-    console.debug(
-      new Date().toISOString(),
-      socket.id,
-      'Created time entry',
-      request.duration
-    )
+      console.debug(
+        new Date().toISOString(),
+        socket.id,
+        'Created time entry',
+        request.duration
+      )
 
-    RatingManager.recalculate()
-    if (signupChanged) {
-      broadcast('all_sessions', await SessionManager.getAllSessions())
+      RatingManager.recalculate()
+      if (signupChanged) {
+        broadcast('all_sessions', await SessionManager.getAllSessions())
+      }
+      const results = ResultManager.load()
+      broadcast('all_rankings', RatingManager.onGetRatings())
+      AchievementManager.publish(results)
+      ChugTimeManager.publish(results)
+      TournamentManager.publish(socket.id, results.tournaments)
+      broadcast('all_time_entries', results.timeEntries)
+
+      return {
+        success: true,
+      }
     }
-    const results = ResultManager.load()
-    broadcast('all_rankings', RatingManager.onGetRatings())
-    AchievementManager.publish(results)
-    ChugTimeManager.publish(results)
-    TournamentManager.publish(socket.id, results.tournaments)
-    broadcast('all_time_entries', results.timeEntries)
-
-    return {
-      success: true,
-    }
-  }
+  )
 
   static async onEditTimeEntry(
     socket: TypedSocket,
@@ -111,12 +104,9 @@ export default class TimeEntryManager {
 
   private static async prepareTimeEntryEdit(
     socket: TypedSocket,
-    request: EventReq<'edit_time_entry'>
+    raw: EventReq<'edit_time_entry'>
   ): Promise<{ lapTime: TimeEntry; updates: TimeEntryUpdates }> {
-    if (!isEditTimeEntryRequest(request))
-      throw new Error(
-        loc.no.error.messages.invalid_request('EditTimeEntryRequest')
-      )
+    const request = parseRequest('edit_time_entry', raw)
     if (request.tieBreaker !== undefined)
       throw new Error(loc.no.tournament.owned)
     const user = await AuthManager.checkAuth(socket)
@@ -132,14 +122,7 @@ export default class TimeEntryManager {
     request: EditTimeEntryRequest,
     lapTime: TimeEntry
   ): TimeEntryUpdates {
-    const { type, id, webhookCapture, tieBreaker, ...updates } = request
-    const processed = { ...updates }
-    if (typeof updates.deletedAt === 'string')
-      processed.deletedAt = new Date(updates.deletedAt)
-    if (typeof updates.updatedAt === 'string')
-      processed.updatedAt = new Date(updates.updatedAt)
-    if (typeof updates.createdAt === 'string')
-      processed.createdAt = new Date(updates.createdAt)
+    const { id, tieBreaker, ...processed } = request
     const duration =
       processed.duration === undefined ? lapTime.duration : processed.duration
     const status =

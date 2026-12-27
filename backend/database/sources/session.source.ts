@@ -74,6 +74,10 @@ export default class SessionSource {
       .all()
   }
 
+  static create(session: typeof sessions.$inferInsert) {
+    db.insert(sessions).values(session).run()
+  }
+
   static update(id: string, changes: Partial<typeof sessions.$inferInsert>) {
     const updated = db
       .update(sessions)

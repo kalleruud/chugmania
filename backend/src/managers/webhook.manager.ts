@@ -1,10 +1,8 @@
-import loc from '@common/locale/locales'
 import {
-  isTrackSectorsRequest,
   type SectorRecord,
   type TimeRecord,
+  type TrackRecords,
 } from '@common/models/minimap'
-import type { EventReq, EventRes } from '@common/models/socket.io'
 import type { CreateTrack, Game, TrackRow } from '@common/models/track'
 import { isRecord } from '@common/utils/utils'
 import { DateTime } from 'luxon'
@@ -19,7 +17,7 @@ import WebhookSource, {
 } from '../../database/sources/webhook.source'
 import { isWebhookEvent } from '../models/webhook'
 import type { Event, Map, StartEvent } from '../models/webhook.generated'
-import { broadcast, type TypedSocket } from '../server'
+import { broadcast } from '../server'
 import AchievementManager from './achievement.manager'
 import AuthManager from './auth.manager'
 import ChugTimeManager from './chugtime.manager'
@@ -27,6 +25,7 @@ import MinimapManager from './minimap/minimap.manager'
 import RatingManager from './rating.manager'
 import ResultManager, { type Results } from './result.manager'
 import TrackManager from './track.manager'
+import { validated } from './validated'
 import WebhookPlanned, { isChug, type Rows } from './webhook.planned'
 
 type PlayerTimes = {
@@ -144,10 +143,7 @@ export default class WebhookManager {
     })
   }
 
-  static trackRecords(track: string): {
-    sectors: SectorRecord[]
-    bestLap: TimeRecord | null
-  } {
+  static trackRecords(track: string): TrackRecords {
     const best = new Map<number, SectorRecord>()
     let bestLap: TimeRecord | null = null
     for (const { capture, users } of WebhookSource.getTrackRuns(track)) {
@@ -171,17 +167,13 @@ export default class WebhookManager {
     }
   }
 
-  static async onGetTrackSectors(
-    socket: TypedSocket,
-    request: EventReq<'get_track_sectors'>
-  ): Promise<EventRes<'get_track_sectors'>> {
-    if (!isTrackSectorsRequest(request))
-      throw new Error(
-        loc.no.error.messages.invalid_request('TrackSectorsRequest')
-      )
-    await AuthManager.checkAuth(socket)
-    return { success: true, ...WebhookManager.trackRecords(request.track) }
-  }
+  static onGetTrackSectors = validated(
+    'get_track_sectors',
+    async (socket, request) => {
+      await AuthManager.checkAuth(socket)
+      return { success: true, ...WebhookManager.trackRecords(request.track) }
+    }
+  )
 
   static finishers(capture: string): boolean[] {
     const events = this.events(capture)

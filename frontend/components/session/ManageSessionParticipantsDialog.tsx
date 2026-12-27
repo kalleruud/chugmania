@@ -134,9 +134,10 @@ export default function ManageSessionParticipantsDialog({
           )}
           <Select
             value={selectedResponse}
-            onValueChange={value =>
-              setSelectedResponse(value as SessionResponse)
-            }>
+            onValueChange={value => {
+              const choice = RESPONSE_OPTIONS.find(o => o.response === value)
+              if (choice) setSelectedResponse(choice.response)
+            }}>
             <SelectTrigger className='w-full'>
               <SelectValue />
             </SelectTrigger>

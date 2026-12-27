@@ -171,7 +171,6 @@ export default class WebhookPlanned {
         if (!match) return
         const request = MatchManager.inferWebhookResult(
           {
-            type: 'EditMatchRequest',
             id: match.id,
             status: 'completed',
             user1DurationMs: finished[0] ? match.user1DurationMs : null,

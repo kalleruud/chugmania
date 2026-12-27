@@ -89,7 +89,6 @@ export default function SessionSignupPanel({
 
   async function updateSignup(response: SessionResponse, user: UserInfo) {
     const res = await socket.emitWithAck('rsvp_session', {
-      type: 'RsvpSessionRequest',
       session: session.id,
       user: user.id,
       response,
@@ -109,7 +108,6 @@ export default function SessionSignupPanel({
 
   async function removeSignup(id: string) {
     const res = await socket.emitWithAck('delete_session_signup', {
-      type: 'DeleteSessionSignupRequest',
       id,
     })
 
@@ -143,8 +141,8 @@ export default function SessionSignupPanel({
           <Select
             value={response}
             onValueChange={value => {
-              if (value === 'yes' || value === 'no' || value === 'maybe')
-                handleRsvp(value, user)
+              const choice = RESPONSE_OPTIONS.find(o => o.response === value)
+              if (choice) handleRsvp(choice.response, user)
             }}
             disabled={disabled}>
             <SelectTrigger aria-label={`${user.firstName}: RSVP`}>

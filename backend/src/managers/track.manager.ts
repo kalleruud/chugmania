@@ -1,8 +1,5 @@
 import loc from '@common/locale/locales'
-import type { EventReq, EventRes } from '@common/models/socket.io'
 import {
-  isDeleteTrackRequest,
-  isEditTrackRequest,
   MAX_TRACK_NICKNAME_LENGTH,
   type CreateTrack,
   type Track,
@@ -11,10 +8,11 @@ import {
 import type { TrackLevel } from '../../database/schema'
 import MinimapSource from '../../database/sources/minimap.source'
 import TrackSource from '../../database/sources/track.source'
-import { broadcast, type TypedSocket } from '../server'
+import { broadcast } from '../server'
 import { fetchNextMapId } from '../utils/trackmania-io'
 import AchievementManager from './achievement.manager'
 import AuthManager from './auth.manager'
+import { validated } from './validated'
 
 const CAMPAIGN_LEVELS: TrackLevel[] = ['white', 'green', 'blue', 'red', 'black']
 const TRACKS_PER_LEVEL = 40
@@ -90,13 +88,7 @@ export default class TrackManager {
     return TrackSource.update(track.id, empty)
   }
 
-  static async onEditTrack(
-    socket: TypedSocket,
-    request: EventReq<'edit_track'>
-  ): Promise<EventRes<'edit_track'>> {
-    if (!isEditTrackRequest(request))
-      throw new Error(loc.no.error.messages.invalid_request('EditTrackRequest'))
-
+  static onEditTrack = validated('edit_track', async (socket, request) => {
     await AuthManager.checkAuth(socket, ['admin', 'moderator'])
 
     const nickname = request.nickname?.trim() || null
@@ -110,17 +102,9 @@ export default class TrackManager {
     ])
     broadcast('all_tracks', await TrackManager.getAllTracks())
     return { success: true, track }
-  }
+  })
 
-  static async onDeleteTrack(
-    socket: TypedSocket,
-    request: EventReq<'delete_track'>
-  ): Promise<EventRes<'delete_track'>> {
-    if (!isDeleteTrackRequest(request))
-      throw new Error(
-        loc.no.error.messages.invalid_request('DeleteTrackRequest')
-      )
-
+  static onDeleteTrack = validated('delete_track', async (socket, request) => {
     const actor = await AuthManager.checkAuth(socket, ['admin', 'moderator'])
 
     if (!TrackSource.getActiveById(request.id))
@@ -135,5 +119,5 @@ export default class TrackManager {
     AchievementManager.publish()
     broadcast('all_tracks', await TrackManager.getAllTracks())
     return { success: true }
-  }
+  })
 }

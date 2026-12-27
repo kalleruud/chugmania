@@ -1,6 +1,6 @@
 import type { TrackRow } from '@common/models/track'
 import { tryCatchAsync } from '@common/utils/try-catch'
-import { isRecord } from '@common/utils/utils'
+import { z } from 'zod'
 import { readGhost, type Ghost } from './gbx'
 import { MinimapError, NetworkError } from './minimap.error'
 
@@ -52,9 +52,21 @@ async function download(url: string): Promise<Uint8Array> {
   return bytes
 }
 
-function list(value: unknown, key: string): unknown[] {
-  return isRecord(value) && Array.isArray(value[key]) ? value[key] : []
-}
+const turboPage = z.object({
+  mapuid: z.string(),
+  lb: z.array(z.unknown()).catch([]),
+})
+const ghostRow = z.object({
+  cheated: z.unknown().optional(),
+  ghost: z.string().regex(TURBO_REPLAY),
+})
+const topRow = z.object({ url: z.string() })
+const replayRow = z.object({
+  HasFile: z.unknown(),
+  ReplayId: z.coerce.number().positive(),
+})
+const leaderboardPage = z.object({ tops: z.array(z.unknown()) })
+const replayPage = z.object({ Results: z.array(z.unknown()) })
 
 function campaignNumber(track: TrackRow): number | undefined {
   if (track.game !== 'turbo' || track.level === 'custom') return undefined
@@ -70,17 +82,13 @@ function turboladder(track: TrackRow, number: number): Source {
         const body = await json(
           `https://api.turboladder.futurecat.pt/api/map/${number}/top?page=${page}`
         )
-        if (!isRecord(body) || typeof body.mapuid !== 'string')
-          throw new MinimapError('Turboladder returned no map')
-        if (track.uid && body.mapuid !== track.uid)
+        const parsed = turboPage.safeParse(body).data
+        if (!parsed) throw new MinimapError('Turboladder returned no map')
+        if (track.uid && parsed.mapuid !== track.uid)
           throw new MinimapError('Turboladder map does not match the track')
-        const uid = body.mapuid
-        const ghosts = list(body, 'lb').flatMap(row =>
-          isRecord(row) &&
-          !row.cheated &&
-          typeof row.ghost === 'string' &&
-          TURBO_REPLAY.test(row.ghost)
-            ? [{ url: row.ghost, uid }]
+        const ghosts = parsed.lb.flatMap(row =>
+          ghostRow.validate(row) && !row.cheated
+            ? [{ url: row.ghost, uid: parsed.mapuid }]
             : []
         )
         const step = Math.max(
@@ -113,8 +121,9 @@ function nextRecords(track: TrackRow, uid: string): Source {
           `https://trackmania.io/api/leaderboard/map/${encodeURIComponent(uid)}?length=${NEXT_LEADERBOARD_SIZE}&offset=0`
         )
       )
-      for (const top of list(leaderboard.data, 'tops')) {
-        if (!isRecord(top) || typeof top.url !== 'string') continue
+      for (const top of leaderboardPage.safeParse(leaderboard.data).data
+        ?.tops ?? []) {
+        if (!topRow.validate(top)) continue
         const url = new URL(top.url, 'https://trackmania.io')
         if (url.hostname === 'trackmania.io') yield { url: url.toString(), uid }
       }
@@ -126,12 +135,15 @@ function nextRecords(track: TrackRow, uid: string): Source {
         )
         if (replays.error && !(replays.error instanceof MinimapError))
           throw replays.error
-        for (const replay of list(replays.data, 'Results'))
-          if (isRecord(replay) && replay.HasFile && Number(replay.ReplayId) > 0)
+        for (const raw of replayPage.safeParse(replays.data).data?.Results ??
+          []) {
+          const replay = replayRow.safeParse(raw).data
+          if (replay?.HasFile)
             yield {
-              url: `https://trackmania.exchange/recordgbx/${Number(replay.ReplayId)}`,
+              url: `https://trackmania.exchange/recordgbx/${replay.ReplayId}`,
               uid,
             }
+        }
       }
       if (leaderboard.error instanceof NetworkError) throw leaderboard.error
     },

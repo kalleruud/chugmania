@@ -1,6 +1,6 @@
-import { isRecord } from '../utils/utils'
+import type { EventReq } from './socket.io'
 
-export const recycleTables: RecycleTable[] = [
+export const recycleTables = [
   'users',
   'tracks',
   'sessions',
@@ -15,24 +15,9 @@ export const recycleTables: RecycleTable[] = [
   'tournamentMatchSlots',
   'webhookCaptures',
   'webhookEvents',
-]
+] satisfies (keyof typeof import('../../backend/database/schema'))[]
 
-export type RecycleTable =
-  | 'users'
-  | 'tracks'
-  | 'sessions'
-  | 'timeEntries'
-  | 'matches'
-  | 'sessionSignups'
-  | 'tournaments'
-  | 'tournamentStages'
-  | 'tournamentGroups'
-  | 'tournamentPlayers'
-  | 'tournamentMatches'
-  | 'tournamentMatchSlots'
-  | 'webhookCaptures'
-  | 'webhookEvents'
-
+export type RecycleTable = (typeof recycleTables)[number]
 export const RECYCLE_PAGE_SIZE = 50
 export const RECYCLE_MAX_PAGE_SIZE = 200
 
@@ -53,47 +38,6 @@ export type RecycleRecord = {
   relations: Record<string, RecycleTable>
 }
 
-export type RecyclePageRequest = {
-  offset: number
-  limit: number
-}
-
-export type RecycleRequest = {
-  table: RecycleTable
-  id: string
-  action: 'restore' | 'delete'
-}
-
-export type RecycleRecordRequest = Pick<RecycleRequest, 'table' | 'id'>
-
-export function isRecyclePageRequest(
-  value: unknown
-): value is RecyclePageRequest {
-  return (
-    isRecord(value) &&
-    Number.isInteger(value.offset) &&
-    Number.isInteger(value.limit) &&
-    Number(value.offset) >= 0 &&
-    Number(value.limit) > 0 &&
-    Number(value.limit) <= RECYCLE_MAX_PAGE_SIZE
-  )
-}
-
-export function isRecycleRecordRequest(
-  value: unknown
-): value is RecycleRecordRequest {
-  return (
-    isRecord(value) &&
-    typeof value.table === 'string' &&
-    recycleTables.some(table => table === value.table) &&
-    typeof value.id === 'string'
-  )
-}
-
-export function isRecycleRequest(value: unknown): value is RecycleRequest {
-  return (
-    isRecord(value) &&
-    (value.action === 'restore' || value.action === 'delete') &&
-    isRecycleRecordRequest(value)
-  )
-}
+export type RecycleRequest = EventReq<'mutate_recycle_bin'>
+export type RecycleRecordRequest = EventReq<'get_recycle_record'>
+export type RecyclePageRequest = EventReq<'get_recycle_bin'>

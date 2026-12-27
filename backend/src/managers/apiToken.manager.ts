@@ -2,8 +2,6 @@ import loc from '@common/locale/locales'
 import {
   CALENDAR_TOKEN_NAME,
   defaultApiTokenExpiry,
-  isApiTokenRequest,
-  isCreateApiTokenRequest,
   MAX_API_TOKEN_NAME_LENGTH,
   MAX_API_TOKENS,
   type ApiToken,
@@ -18,8 +16,7 @@ import TransactionSource from '../../database/sources/transaction.source'
 import { broadcastApiTokens, type TypedSocket } from '../server'
 import AuthManager from './auth.manager'
 import UserManager from './user.manager'
-
-type CreateOptions = { name: string; expiresAt?: number | null }
+import { validated } from './validated'
 
 export default class ApiTokenManager {
   private static readonly TOUCH_INTERVAL_MS = 60_000
@@ -111,7 +108,7 @@ export default class ApiTokenManager {
 
   static create(
     owner: Pick<User, 'id' | 'role'>,
-    options: CreateOptions,
+    options: EventReq<'create_api_token'>,
     now = new Date()
   ): { token: ApiToken; value: string } {
     const name = ApiTokenManager.parseName(options.name)
@@ -158,66 +155,58 @@ export default class ApiTokenManager {
     return { value, created: true }
   }
 
-  static async onCreateApiToken(
-    socket: TypedSocket,
-    request: EventReq<'create_api_token'>
-  ): Promise<EventRes<'create_api_token'>> {
-    if (!isCreateApiTokenRequest(request))
-      throw new Error(
-        loc.no.error.messages.invalid_request('CreateApiTokenRequest')
+  static onCreateApiToken = validated(
+    'create_api_token',
+    async (socket, request) => {
+      const owner = await AuthManager.checkAuth(socket)
+      const created = ApiTokenManager.create(owner, request)
+      console.info(
+        new Date().toISOString(),
+        socket.id,
+        `Created API token '${created.token.name}' for '${owner.email}'`
       )
-    const owner = await AuthManager.checkAuth(socket)
-    const created = ApiTokenManager.create(owner, request)
-    console.info(
-      new Date().toISOString(),
-      socket.id,
-      `Created API token '${created.token.name}' for '${owner.email}'`
-    )
-    return { success: true, ...created }
-  }
-
-  static async onRevokeApiToken(
-    socket: TypedSocket,
-    request: EventReq<'revoke_api_token'>
-  ): Promise<EventRes<'revoke_api_token'>> {
-    if (!isApiTokenRequest(request))
-      throw new Error(loc.no.error.messages.invalid_request('ApiTokenRequest'))
-    const actor = await AuthManager.checkAuth(socket, undefined, true)
-    const token = ApiTokenSource.findActiveById(request.id)
-    if (!token) throw new Error(loc.no.error.messages.not_in_db(request.id))
-    if (token.user !== actor.id && actor.role !== 'admin')
-      throw new Error(loc.no.error.messages.insufficient_permissions)
-    ApiTokenSource.revoke(token.id, new Date())
-    console.info(
-      new Date().toISOString(),
-      socket.id,
-      `Revoked API token '${token.name}' (${token.id})`
-    )
-    broadcastApiTokens(
-      token.user,
-      actor.id === token.user ? undefined : token.name
-    )
-    return { success: true }
-  }
-
-  static async onRevealApiToken(
-    socket: TypedSocket,
-    request: EventReq<'reveal_api_token'>
-  ): Promise<EventRes<'reveal_api_token'>> {
-    if (!isApiTokenRequest(request))
-      throw new Error(loc.no.error.messages.invalid_request('ApiTokenRequest'))
-    const actor = await AuthManager.checkAuth(socket, undefined, true)
-    const token = ApiTokenSource.findActiveById(request.id)
-    if (!token) throw new Error(loc.no.error.messages.not_in_db(request.id))
-    if (token.user !== actor.id)
-      throw new Error(loc.no.error.messages.insufficient_permissions)
-    if (ApiTokenManager.isExpired(token, new Date()))
-      throw new Error(loc.no.apiTokens.expired)
-    return {
-      success: true,
-      value: AuthManager.signApiToken(token.user, token.id),
+      return { success: true, ...created }
     }
-  }
+  )
+
+  static onRevokeApiToken = validated(
+    'revoke_api_token',
+    async (socket, request) => {
+      const actor = await AuthManager.checkAuth(socket, undefined, true)
+      const token = ApiTokenSource.findActiveById(request.id)
+      if (!token) throw new Error(loc.no.error.messages.not_in_db(request.id))
+      if (token.user !== actor.id && actor.role !== 'admin')
+        throw new Error(loc.no.error.messages.insufficient_permissions)
+      ApiTokenSource.revoke(token.id, new Date())
+      console.info(
+        new Date().toISOString(),
+        socket.id,
+        `Revoked API token '${token.name}' (${token.id})`
+      )
+      broadcastApiTokens(
+        token.user,
+        actor.id === token.user ? undefined : token.name
+      )
+      return { success: true }
+    }
+  )
+
+  static onRevealApiToken = validated(
+    'reveal_api_token',
+    async (socket, request) => {
+      const actor = await AuthManager.checkAuth(socket, undefined, true)
+      const token = ApiTokenSource.findActiveById(request.id)
+      if (!token) throw new Error(loc.no.error.messages.not_in_db(request.id))
+      if (token.user !== actor.id)
+        throw new Error(loc.no.error.messages.insufficient_permissions)
+      if (ApiTokenManager.isExpired(token, new Date()))
+        throw new Error(loc.no.apiTokens.expired)
+      return {
+        success: true,
+        value: AuthManager.signApiToken(token.user, token.id),
+      }
+    }
+  )
 
   static async onGetCalendarUrl(
     socket: TypedSocket

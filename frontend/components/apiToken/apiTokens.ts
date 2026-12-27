@@ -38,12 +38,10 @@ export function formatTokenDate(millis: number): string {
 }
 
 export async function revokeApiToken(socket: Socket, id: string) {
-  const request = socket
-    .emitWithAck('revoke_api_token', { type: 'ApiTokenRequest', id })
-    .then(r => {
-      if (!r.success) throw new Error(r.message)
-      return r
-    })
+  const request = socket.emitWithAck('revoke_api_token', { id }).then(r => {
+    if (!r.success) throw new Error(r.message)
+    return r
+  })
   toast.promise(request, loc.no.apiTokens.revokeRequest)
   return request
 }
