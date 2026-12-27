@@ -2,6 +2,8 @@ import loc from '@common/locale/locales'
 import type { ApiToken } from '@common/models/apiToken'
 import { expect, setSystemTime, test } from 'bun:test'
 import assert from 'node:assert/strict'
+import { get, type IncomingMessage } from 'node:http'
+import { text as readText } from 'node:stream/consumers'
 import ApiTokenManager from '../backend/src/managers/apiToken.manager'
 import turbo from './fixtures/webhook-turbo.json'
 import { setupHttp, webhook } from './http'
@@ -179,6 +181,13 @@ test('preview routes escape text, omit deleted and cancelled laps, size PNGs and
       `property="og:image" content="https://chugmania.test/api/preview${card}.png?v=`
     )
   }
+  const { port } = new URL((await request('/')).url)
+  const rawPage = await new Promise<IncomingMessage>((resolve, reject) =>
+    get({ port, path: '//' }, resolve).on('error', reject)
+  )
+  expect(await readText(rawPage)).toContain(
+    'property="og:url" content="https://chugmania.test//"'
+  )
   for (const path of [
     '/@vite/client',
     '/api/unknown',
