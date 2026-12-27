@@ -1,0 +1,86 @@
+@theme {
+  --color-broadcast: #0c0d14;
+}
+
+@utility broadcast-title {
+  @apply font-f1 font-bold uppercase;
+  /* index.css turns off the font's joined letters; broadcast titles use them.
+     Only affects text directly inside the element, not inside FitText. */
+  font-variant-ligatures: normal;
+}
+
+@utility broadcast-stage {
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    background:
+      linear-gradient(
+        180deg,
+        #090a10b0,
+        transparent 25%,
+        transparent 50%,
+        var(--color-broadcast) 90%
+      ),
+      repeating-linear-gradient(
+        134deg,
+        transparent 0 4vw,
+        #ffffff08 4vw 4.6vw,
+        transparent 4.6vw 5vw,
+        #ffffff09 5vw 8vw,
+        transparent 8vw 17vw
+      ),
+      #151722;
+  }
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: repeating-linear-gradient(
+      134deg,
+      transparent 0 10vw,
+      #ffffff07 10vw 13vw,
+      transparent 13vw 25vw
+    );
+    clip-path: polygon(
+      0 12%,
+      100% 12%,
+      100% 36%,
+      0 36%,
+      0 55%,
+      100% 55%,
+      100% 63%,
+      0 63%
+    );
+  }
+}
+
+@utility broadcast-flag {
+  --split: max(0.1vw, 0.75px);
+  background: linear-gradient(
+    90deg,
+    var(--color-primary) calc(50% - var(--split)),
+    transparent calc(50% - var(--split)) calc(50% + var(--split)),
+    var(--color-primary) calc(50% + var(--split))
+  );
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 calc(100% - 3.5vw));
+}
+
+@utility broadcast-checkered {
+  background: repeating-conic-gradient(
+      white 0 25%,
+      var(--color-broadcast) 0 50%
+    )
+    0 0 / 0.7vw 0.7vw;
+}
+
+@utility broadcast-stripes {
+  --stripe: max(0.07vw, 0.75px);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    var(--color-gray-700) 0 var(--stripe),
+    transparent var(--stripe) calc(4 * var(--stripe))
+  );
+}

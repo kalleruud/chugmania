@@ -1,96 +1,119 @@
 import { useConnection } from '@/contexts/ConnectionContext'
-import type { Match, MatchBroadcast } from '@common/models/match'
+import type { BroadcastTiming } from '@common/models/broadcast'
+import type { ErrorResponse, SuccessResponse } from '@common/models/socket.io'
+import { tryCatchAsync } from '@common/utils/try-catch'
 import { useEffect, useRef, useState } from 'react'
+import { useAnimationTime } from './useAnimationTime'
 
-export function useBroadcast(match: Match | undefined) {
+const REQUEST_TIMEOUT_MS = 10_000
+const RETRY_MS = 2_000
+const MAX_RETRY_MS = 30_000
+
+type ClockResponse = SuccessResponse &
+  Pick<BroadcastTiming, 'capture' | 'elapsed' | 'running'>
+
+// Must emit once, at once: the socket's timeout only covers its next emit.
+export type BroadcastRequest<T> = (
+  socket: ReturnType<typeof useConnection>['socket'],
+  id: string
+) => Promise<ErrorResponse | T>
+
+type Snapshot<T> = {
+  data: T
+  startedAt: number
+  connection: string | undefined
+}
+
+type Failure = { message?: string }
+
+type Problem = 'offline' | 'retrying'
+
+type BroadcastResult<T> = {
+  broadcast: T | undefined
+  problem: Problem | undefined
+  message: string | undefined
+}
+
+function isSameRun(a: ClockResponse, b: ClockResponse): boolean {
+  return a.running && b.running && a.capture === b.capture
+}
+
+// Holds the state of one entry and one kind of request, so its component needs a `key` when either changes.
+// Refetches when `entry` or `request` is replaced, so pass the listed entry and a stable function.
+export function useBroadcast<T extends ClockResponse>(
+  entry: { id: string },
+  request: BroadcastRequest<T>
+): BroadcastResult<T> {
   const { socket, isConnected } = useConnection()
-  const [snapshot, setSnapshot] = useState<{
-    id: string
-    data: MatchBroadcast
-    received: number
-    connection: string | undefined
-  }>()
-  const [error, setError] = useState(false)
-  const [message, setMessage] = useState<string>()
-  const [now, setNow] = useState(0)
-  const [retry, setRetry] = useState(0)
-  const requested = useRef(0)
-  const applied = useRef(0)
+  const [snapshot, setSnapshot] = useState<Snapshot<T>>()
+  const [failure, setFailure] = useState<Failure>()
   const failures = useRef(0)
-  useEffect(() => {
-    if (!match || !isConnected) return
-    const request = ++requested.current
-    const { id } = match
-    let timer: ReturnType<typeof setTimeout> | undefined
-    let disposed = false
-    const fail = (reason?: string) => {
-      if (request < applied.current) return
-      setError(true)
-      setMessage(reason)
-      if (disposed || request !== requested.current) return
-      const delay = Math.min(30_000, 2000 * 2 ** failures.current++)
-      timer = setTimeout(() => setRetry(count => count + 1), delay)
+  const lastRequest = useRef(0)
+  const lastAnswered = useRef(0)
+
+  function showSnapshot(data: T) {
+    const next: Snapshot<T> = {
+      data,
+      startedAt: performance.now() - data.elapsed,
+      connection: socket.id,
     }
-    socket.timeout(10_000)
-    void socket
-      .emitWithAck('get_match_broadcast', { id })
-      .then(response => {
-        if (request < applied.current) return
-        applied.current = request
-        if (!response.success) {
-          fail(response.message)
-          return
-        }
-        setError(false)
+    setSnapshot(previous =>
+      previous && isSameRun(previous.data, data)
+        ? { ...next, startedAt: Math.min(previous.startedAt, next.startedAt) }
+        : next
+    )
+  }
+
+  useEffect(() => {
+    if (!isConnected) return
+    const { id } = entry
+    let isCurrent = true
+    let timer: ReturnType<typeof setTimeout> | undefined
+
+    async function load() {
+      const order = ++lastRequest.current
+      const { data: response } = await tryCatchAsync(
+        request(socket.timeout(REQUEST_TIMEOUT_MS), id)
+      )
+      if (order < lastAnswered.current) return
+      if (response) lastAnswered.current = order
+      if (response?.success) {
         failures.current = 0
-        const received = performance.now()
-        const connection = socket.id
-        setSnapshot(previous => {
-          if (
-            previous?.id !== id ||
-            previous.data.match.webhookCapture !==
-              response.match.webhookCapture ||
-            !previous.data.running ||
-            !response.running
-          )
-            return { id, data: response, received, connection }
-          const shown = previous.data.elapsed + received - previous.received
-          const elapsed = Math.max(response.elapsed, shown)
-          return {
-            id,
-            data: { ...response, elapsed },
-            received,
-            connection,
-          }
-        })
-      })
-      .catch(() => fail())
+        setFailure(undefined)
+        showSnapshot(response)
+        return
+      }
+      setFailure({ message: response?.message })
+      if (!isCurrent) return
+      const delay = Math.min(MAX_RETRY_MS, RETRY_MS * 2 ** failures.current++)
+      timer = setTimeout(load, delay)
+    }
+
+    void load()
     return () => {
-      disposed = true
+      isCurrent = false
       clearTimeout(timer)
     }
-  }, [match, isConnected, socket, retry])
-  const current = match && snapshot?.id === match.id ? snapshot : undefined
-  const stale = !!current && current.connection !== socket.id
-  useEffect(() => {
-    if (!current?.data.running || !isConnected || error || stale) return
-    let frame = 0
-    const tick = () => {
-      setNow(performance.now())
-      frame = requestAnimationFrame(tick)
-    }
-    frame = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(frame)
-  }, [current, isConnected, error, stale])
-  const elapsed = current
-    ? current.data.elapsed +
-      (current.data.running ? Math.max(0, now - current.received) : 0)
-    : 0
+  }, [entry, request, isConnected, socket])
+
+  function getProblem(): Problem | undefined {
+    if (!isConnected) return 'offline'
+    const isStale = !!snapshot && snapshot.connection !== socket.id
+    return failure || isStale ? 'retrying' : undefined
+  }
+
+  const problem = getProblem()
+  const now = useAnimationTime(!problem && !!snapshot?.data.running)
+
+  function getBroadcast(): T | undefined {
+    if (!snapshot?.data.running) return snapshot?.data
+    const { data, startedAt } = snapshot
+    return { ...data, elapsed: Math.max(data.elapsed, now - startedAt) }
+  }
+
   return {
-    data: current?.data,
-    elapsed,
-    error: error || stale || !isConnected,
-    offline: !isConnected,
-    message,
+    broadcast: getBroadcast(),
+    problem,
+    message: failure?.message,
   }
 }

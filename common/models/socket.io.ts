@@ -8,9 +8,10 @@ import type {
   CreateApiTokenResponse,
   RevealApiTokenResponse,
 } from './apiToken'
+import type { MatchBroadcast } from './broadcast'
 import type { ChugTimes } from './chugTime'
 import type { ExportCsvResponse, ImportCsvResponse } from './importCsv'
-import type { Match, MatchBroadcast } from './match'
+import type { Match } from './match'
 import type { TrackSectorsResponse } from './minimap'
 import type { Ranking } from './ranking'
 import type { RecyclePage, RecycleRecord } from './recycleBin'

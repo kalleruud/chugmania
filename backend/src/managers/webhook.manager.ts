@@ -1,12 +1,9 @@
-import loc from '@common/locale/locales'
-import type { BroadcastSeat } from '@common/models/match'
 import {
   type SectorRecord,
   type TimeRecord,
   type TrackRecords,
 } from '@common/models/minimap'
 import type { CreateTrack, Game, TrackRow } from '@common/models/track'
-import { isUnplayed } from '@common/utils/activeEntry'
 import { isRecord } from '@common/utils/utils'
 import { DateTime } from 'luxon'
 import type { TrackLevel } from '../../database/schema'
@@ -18,29 +15,26 @@ import TransactionSource from '../../database/sources/transaction.source'
 import WebhookSource, {
   type WebhookCapture,
 } from '../../database/sources/webhook.source'
-import { isWebhookEvent } from '../models/webhook'
-import type {
-  EndEvent,
-  Event,
-  Map,
-  StartEvent,
-} from '../models/webhook.generated'
+import {
+  firstFinish,
+  getPlayerEvents,
+  hasOnlySkippedFinishes,
+  isCrossing,
+  isTimedFinish,
+  isWebhookEvent,
+  type ReceivedEvent,
+} from '../models/webhook'
+import type { Event, Map, StartEvent } from '../models/webhook.generated'
 import { broadcast } from '../server'
 import AchievementManager from './achievement.manager'
 import AuthManager from './auth.manager'
 import ChugTimeManager from './chugtime.manager'
-import MatchManager from './match.manager'
 import MinimapManager from './minimap/minimap.manager'
 import RatingManager from './rating.manager'
 import ResultManager, { type Results } from './result.manager'
 import TrackManager from './track.manager'
 import { validated } from './validated'
-import WebhookPlanned, {
-  firstFinish,
-  isChug,
-  isTimedFinish,
-  type Rows,
-} from './webhook.planned'
+import WebhookPlanned, { isChug, type Rows } from './webhook.planned'
 
 type PlayerTimes = {
   finishDurationMs: number | null
@@ -50,8 +44,6 @@ type PlayerTimes = {
 type Capture = WebhookCapture
 
 type SectorTime = { sector: number; durationMs: number; isLapEnd: boolean }
-
-const MAX_BROADCAST_SEGMENTS = 1000
 
 export class WebhookError extends Error {
   status: number
@@ -106,10 +98,10 @@ export default class WebhookManager {
   }
 
   private static events(capture: string): Event[] {
-    return WebhookManager.received(capture).map(({ event }) => event)
+    return WebhookManager.getReceivedEvents(capture).map(({ event }) => event)
   }
 
-  private static received(capture: string) {
+  static getReceivedEvents(capture: string): ReceivedEvent[] {
     return WebhookSource.getEvents(capture).map(row => {
       const event: unknown = JSON.parse(row.rawPayload)
       if (!isWebhookEvent(event))
@@ -127,12 +119,7 @@ export default class WebhookManager {
     if (perLap === undefined) return []
     let previous = { index: 0, durationMs: 0 }
     return events.flatMap(event => {
-      if (
-        (event.type !== 'checkpoint' &&
-          event.type !== 'lap' &&
-          event.type !== 'finish') ||
-        event.player.playerIndex !== playerIndex
-      )
+      if (!isCrossing(event) || event.player.playerIndex !== playerIndex)
         return []
       const index =
         event.type === 'checkpoint'
@@ -187,172 +174,6 @@ export default class WebhookManager {
     }
   }
 
-  private static checkpoint(event: Event) {
-    if (
-      event.type !== 'checkpoint' &&
-      event.type !== 'lap' &&
-      event.type !== 'finish'
-    )
-      return undefined
-    const point = event.checkpoint as
-      Partial<typeof event.checkpoint> | undefined
-    if (point?.lapNumber === undefined) return undefined
-    if (point.checkpointLapIndex === undefined) return undefined
-    return {
-      lap: point.lapNumber,
-      index: point.checkpointLapIndex,
-      overall: point.checkpointIndex,
-    }
-  }
-
-  private static layout(
-    events: Event[],
-    track:
-      { totalLaps: number | null; checkpointsPerLap: number | null } | undefined
-  ) {
-    const start = events.find(e => e.type === 'start')
-    let observedSectors = 1
-    let observedLaps = 1
-    let finishLap: number | undefined
-    let capturedSectors: number | undefined
-    for (const event of events) {
-      const point = WebhookManager.checkpoint(event)
-      if (!point) continue
-      if (event.type === 'finish') {
-        if (!isTimedFinish(event)) continue
-        finishLap ??= point.lap
-        capturedSectors = Math.max(capturedSectors ?? 0, point.index)
-      }
-      observedLaps = Math.max(observedLaps, point.lap)
-      const sectors = event.type === 'finish' ? point.index : point.index + 1
-      observedSectors = Math.max(observedSectors, sectors)
-      if (point.lap > 1 && point.overall !== undefined) {
-        const perLapSeen = (point.overall - point.index) / (point.lap - 1)
-        if (Number.isInteger(perLapSeen))
-          capturedSectors = Math.max(capturedSectors ?? 0, perLapSeen)
-      }
-    }
-    const declared = start?.map?.checkpointsPerLap
-    const saved = track?.checkpointsPerLap
-    let sectors = Math.max(observedSectors, capturedSectors ?? (saved ?? 0) + 1)
-    if (declared != null) sectors = declared + 1
-    const totalLaps = start?.map?.totalLaps
-    let laps =
-      totalLaps ?? finishLap ?? Math.max(track?.totalLaps ?? 1, observedLaps)
-    if (start?.map?.isLaps === false) laps = totalLaps ?? 1
-    return { laps, sectors }
-  }
-
-  private static replay(
-    events: Event[],
-    seats: BroadcastSeat[],
-    laps: number,
-    sectors: number
-  ) {
-    let elapsed = 0
-    const firsts = seats.map((_, player) => firstFinish(events, player))
-    const cutoff = Math.min(
-      ...firsts.flatMap(finish => (finish ? [finish.durationMs] : []))
-    )
-    for (const event of events) {
-      if (event.durationMs > cutoff) continue
-      elapsed = Math.max(elapsed, event.durationMs)
-      if (event.type === 'end' || event.type === 'start') continue
-      const seat = seats.at(event.player.playerIndex)
-      if (!seat) continue
-      if (event.type === 'respawn') {
-        seat.respawn = event.durationMs
-        continue
-      }
-      if (event.type === 'first_throttle') {
-        seat.chug ??= Math.max(0, event.durationMs)
-        continue
-      }
-      const point = WebhookManager.checkpoint(event)
-      let index = point ? (point.lap - 1) * sectors + point.index : NaN
-      if (event.type === 'finish') {
-        if (event !== firsts.at(event.player.playerIndex)) continue
-        index = laps * sectors
-        seat.finish = event.durationMs
-      }
-      if (index > 0 && index <= laps * sectors)
-        seat.splits[index] ??= event.durationMs
-    }
-    return elapsed
-  }
-
-  static onGetMatchBroadcast = validated(
-    'get_match_broadcast',
-    async (socket, request) => {
-      await AuthManager.checkAuth(socket, undefined, true)
-      const match = MatchManager.findVisible(request.id)
-      if (!match) throw new Error(loc.no.error.messages.not_in_db(request.id))
-      const received = match.webhookCapture
-        ? WebhookManager.received(match.webhookCapture)
-        : []
-      const unbroken: Event[] = []
-      for (const { event } of received) {
-        const previous = unbroken.at(-1)
-        if (previous && event.sequence !== previous.sequence + 1) break
-        unbroken.push(event)
-      }
-      const all = received.map(({ event }) => event)
-      const end = all.find((event): event is EndEvent => event.type === 'end')
-      const pending =
-        isUnplayed(match) &&
-        end?.endReason === 'completed' &&
-        !unbroken.includes(end) &&
-        !all.some(isTimedFinish)
-      const live = match.status === 'in_progress' && !end
-      const events = live || pending ? unbroken : all
-      const track = match.track ? TrackSource.findById(match.track) : undefined
-      const { laps, sectors } = WebhookManager.layout(events, track)
-      if (
-        !Number.isSafeInteger(laps) ||
-        !Number.isSafeInteger(sectors) ||
-        laps < 1 ||
-        sectors < 1 ||
-        laps * sectors > MAX_BROADCAST_SEGMENTS
-      )
-        throw new Error(loc.no.match.error.invalid_layout)
-      const seats: BroadcastSeat[] = [
-        match.user1ChugDurationMs,
-        match.user2ChugDurationMs,
-      ].map(chug => ({
-        chug: events.length ? null : chug,
-        finish: null,
-        splits: {},
-        respawn: null,
-      }))
-      const replayed =
-        match.status === 'cancelled'
-          ? events.filter(event => event.type !== 'finish')
-          : events
-      let elapsed = WebhookManager.replay(replayed, seats, laps, sectors)
-      let running = false
-      if (live && events.length && !seats.some(s => s.finish)) {
-        running = true
-        const raceStart = received.reduce(
-          (start, { event, receivedAt }) =>
-            Math.min(start, receivedAt - event.durationMs),
-          Infinity
-        )
-        elapsed = Math.max(elapsed, Date.now() - raceStart)
-      }
-      return {
-        success: true,
-        match,
-        elapsed,
-        running,
-        ended: !!end,
-        pending,
-        laps,
-        sectors,
-        seats,
-      }
-    }
-  )
-
   static onGetTrackSectors = validated(
     'get_track_sectors',
     async (socket, request) => {
@@ -371,14 +192,7 @@ export default class WebhookManager {
     totalPlayers: number
   ): PlayerTimes[] {
     return Array.from({ length: totalPlayers }, (_, playerIndex) => {
-      const playerEvents = events
-        .filter(
-          event =>
-            event.type !== 'start' &&
-            event.type !== 'end' &&
-            event.player.playerIndex === playerIndex
-        )
-        .sort((a, b) => a.sequence - b.sequence)
+      const playerEvents = getPlayerEvents(events, playerIndex)
       const finish = firstFinish(events, playerIndex)
       return {
         finishDurationMs:
@@ -423,12 +237,13 @@ export default class WebhookManager {
     const rows = WebhookPlanned.rows(capture)
     const { lap, match } = rows
     const planned = WebhookPlanned.hasPlayers(rows)
-    const done = (event: Event) =>
-      planned ? event.type === 'end' : isTimedFinish(event)
+    const isEnded = events.some(event => event.type === 'end')
+    const isDone = planned
+      ? isEnded
+      : events.some(isTimedFinish) ||
+        (isEnded && hasOnlySkippedFinishes(events))
     const status =
-      (lap ?? match)?.status === 'draft' || events.some(done)
-        ? 'draft'
-        : 'in_progress'
+      (lap ?? match)?.status === 'draft' || isDone ? 'draft' : 'in_progress'
     const times = this.rowTimes(capture, rows).map((current, i) => {
       const keep = (key: keyof PlayerTimes) => current[key] !== before[i][key]
       return {
@@ -635,7 +450,8 @@ export default class WebhookManager {
       )
         existingRows = WebhookPlanned.rows(capture)
       const latched = WebhookPlanned.hasPlayers(existingRows)
-      if (!latched && (!hasTiming || event.type === 'end')) return {}
+      const isIgnoredEnd = event.type === 'end' && !hasOnlySkippedFinishes(all)
+      if (!latched && (!hasTiming || isIgnoredEnd)) return {}
       const metadata: CreateTrack | undefined = start?.map
         ? {
             ...trackMetadataFromWebhook(start.map),

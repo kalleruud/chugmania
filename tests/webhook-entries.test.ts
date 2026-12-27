@@ -6,6 +6,7 @@ import { getSessionQueue } from '@common/utils/activeEntry'
 import { expect, setSystemTime, test } from 'bun:test'
 import assert from 'node:assert/strict'
 import AdminManager from '../backend/src/managers/admin.manager'
+import BroadcastManager from '../backend/src/managers/broadcast.manager'
 import WebhookManager from '../backend/src/managers/webhook.manager'
 import { isWebhookEvent } from '../backend/src/models/webhook'
 import type { Event, StartEvent } from '../backend/src/models/webhook.generated'
@@ -507,7 +508,7 @@ test('captured group results can change until they determine a decided final', a
   const uid = 'cup-map'
   const draft = await api.draftCup(socket, session, { uid })
   const [{ id }] = draft.matches
-  await assert.rejects(WebhookManager.onGetMatchBroadcast(socket, { id }))
+  await assert.rejects(BroadcastManager.onGetMatchBroadcast(socket, { id }))
   const state = () => api.getCup(socket, session)
   const started = await api.startCup(socket, draft)
   const [planned] = started.matches
@@ -631,7 +632,8 @@ async function race(saved: Partial<CreateTrack> = {}) {
       }),
     end: (sequence: number) => post({ ...end, sequence, durationMs: 20000 }),
     read: async (actor = socket) => {
-      const data = await WebhookManager.onGetMatchBroadcast(actor, match())
+      const { id } = match()
+      const data = await BroadcastManager.onGetMatchBroadcast(actor, { id })
       api.assertResponse(data)
       return data
     },
@@ -655,6 +657,7 @@ test('viewers follow a planned match until the first finish, whatever arrives la
   expect(await game.read(viewer)).toEqual({
     success: true,
     match: game.match(),
+    capture: game.match().webhookCapture,
     elapsed: 10040,
     running: true,
     ended: false,
@@ -683,7 +686,7 @@ test('viewers follow a planned match until the first finish, whatever arrives la
 })
 
 test('a broadcast stays pending behind a lost event until a finish or an admin settles it', async () => {
-  for (const settle of ['finish', 'cancelled']) {
+  for (const cancelled of [false, true]) {
     const game = await race()
     await game.start()
     await game.cross(1, 0, 0)
@@ -691,17 +694,17 @@ test('a broadcast stays pending behind a lost event until a finish or an admin s
     expect(game.match().status).toBe('in_progress')
     await game.cross(4, 1, 1200, 'checkpoint')
     await game.end(6)
-    expect(await game.read(), settle).toMatchObject({
+    expect(await game.read(), `cancelled: ${cancelled}`).toMatchObject({
+      match: { status: 'draft' },
       running: false,
       pending: true,
       elapsed: 700,
       seats: [{ finish: null }, { splits: { 1: 700 } }],
     })
-    const cancelled = settle === 'cancelled'
     if (cancelled) await game.edit({ ...game.seats, status: 'cancelled' })
     await game.cross(5, 0, 1300)
     const splits = { 1: 700, 2: 1200 }
-    expect(await game.read(), settle).toMatchObject({
+    expect(await game.read(), `cancelled: ${cancelled}`).toMatchObject({
       pending: false,
       elapsed: cancelled ? 20000 : 1300,
       seats: [{ finish: cancelled ? null : 1300 }, { finish: null, splits }],

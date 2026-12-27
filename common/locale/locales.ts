@@ -556,6 +556,22 @@ const no = {
         'Bare uspilte oppføringer i denne sessionen kan settes som Nå',
     },
   },
+  broadcast: {
+    offline: 'Frakoblet',
+    retrying: 'Henter på nytt',
+    failed: 'Kunne ikke hente tidene',
+    matchNotFound: 'Fant ikke kampen',
+    unknownTrack: 'Ukjent bane',
+    aborted: 'Avbrutt',
+    fullscreen: 'Fullskjerm',
+    exitFullscreen: 'Lukk fullskjerm',
+    close: 'Lukk',
+    sectorTime: 'Sektortid',
+    personalBest: 'Personlig beste',
+    bestSector: 'Beste sektor',
+    lap: (lap: number) => `Runde ${lap}`,
+    error: { invalid_layout: 'Banen har et ugyldig oppsett.' },
+  },
   match: {
     vs: 'vs',
     title: 'Matcher',
@@ -630,7 +646,6 @@ const no = {
     },
     swapSeats: 'Bytt plass',
     error: {
-      invalid_layout: 'Banen har et ugyldig oppsett.',
       planned_winner:
         'Du kan ikke sette en vinner på en match før den er ferdig.',
       invalid_winner: 'Vinneren må være en av deltakerne.',

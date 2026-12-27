@@ -1,7 +1,7 @@
 import { useAuth } from '@/contexts/AuthContext'
 import { useData } from '@/contexts/DataContext'
 import { useTimeEntryInput } from '@/contexts/TimeEntryInputContext'
-import { useOpenBroadcast } from '@/hooks/useOpenBroadcast'
+import { useOpenMatchBroadcast } from '@/hooks/useOpenMatchBroadcast'
 import loc from '@common/locale/locales'
 import type { QueuedEntry } from '@common/models/activeEntry'
 import type { SessionWithSignups } from '@common/models/session'
@@ -30,7 +30,7 @@ export default function ActiveEntryPanel({
   const { activeEntryQueues, tournaments } = useData()
   const { loggedInUser } = useAuth()
   const { open } = useTimeEntryInput()
-  const openBroadcast = useOpenBroadcast()
+  const openBroadcast = useOpenMatchBroadcast()
   const queue = activeEntryQueues.get(session.id)
   if (!queue?.now) return null
 

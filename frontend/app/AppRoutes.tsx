@@ -3,7 +3,7 @@ import { Navigate, Route, Routes } from 'react-router'
 import { Spinner } from '../components/ui/spinner'
 import Layout from './Layout'
 
-const BroadcastPage = lazy(() => import('./pages/BroadcastPage'))
+const MatchBroadcastPage = lazy(() => import('./pages/MatchBroadcastPage'))
 const AdminPage = lazy(() => import('./pages/AdminPage'))
 const ChugsPage = lazy(() => import('./pages/ChugsPage'))
 const Home = lazy(() => import('./pages/HomePage'))
@@ -26,7 +26,7 @@ export default function AppRoutes() {
       }>
       <Routes>
         <Route element={<Layout bare />}>
-          <Route path='broadcast/:id' element={<BroadcastPage />} />
+          <Route path='broadcast/:id' element={<MatchBroadcastPage />} />
         </Route>
         <Route element={<Layout />}>
           <Route index element={<Home />} />

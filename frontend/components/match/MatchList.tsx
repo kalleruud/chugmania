@@ -1,6 +1,6 @@
 import { useData } from '@/contexts/DataContext'
 import { useActiveEntries } from '@/hooks/useActiveEntries'
-import { useOpenBroadcast } from '@/hooks/useOpenBroadcast'
+import { useOpenMatchBroadcast } from '@/hooks/useOpenMatchBroadcast'
 import loc from '@common/locale/locales'
 import type { Match } from '@common/models/match'
 import { Fragment } from 'react'
@@ -23,7 +23,7 @@ function groupByTrack(matches: Match[]): TrackGroup[] {
 
 export default function MatchList({ matches }: Readonly<{ matches: Match[] }>) {
   const { tracks } = useData()
-  const openBroadcast = useOpenBroadcast()
+  const openBroadcast = useOpenMatchBroadcast()
   const { getNow } = useActiveEntries()
 
   if (matches.length === 0) {

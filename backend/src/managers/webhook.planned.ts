@@ -3,7 +3,8 @@ import MatchSource from '../../database/sources/match.source'
 import TimeEntrySource from '../../database/sources/timeEntry.source'
 import TransactionSource from '../../database/sources/transaction.source'
 import type { WebhookCapture } from '../../database/sources/webhook.source'
-import type { Event, PlayerCheckpointEvent } from '../models/webhook.generated'
+import { firstFinish, isTimedFinish } from '../models/webhook'
+import type { Event } from '../models/webhook.generated'
 import { broadcast } from '../server'
 import AchievementManager from './achievement.manager'
 import ActiveEntryManager from './activeEntry.manager'
@@ -25,21 +26,6 @@ const MIN_CHUG_MS = 100
 
 export function isChug(event: Event): boolean {
   return event.type === 'first_throttle' && event.durationMs >= MIN_CHUG_MS
-}
-
-export function isTimedFinish(event: Event): event is PlayerCheckpointEvent {
-  return event.type === 'finish' && event.durationMs > 0
-}
-
-export function firstFinish(
-  events: Event[],
-  playerIndex: number
-): PlayerCheckpointEvent | undefined {
-  return events
-    .filter(isTimedFinish)
-    .filter(event => event.player.playerIndex === playerIndex)
-    .sort((a, b) => a.sequence - b.sequence)
-    .at(0)
 }
 
 function isRun(event: Event): boolean {
