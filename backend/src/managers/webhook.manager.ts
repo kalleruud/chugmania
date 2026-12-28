@@ -20,6 +20,7 @@ import {
   getPlayerEvents,
   hasOnlySkippedFinishes,
   isCrossing,
+  isSkip,
   isTimedFinish,
   isWebhookEvent,
   type ReceivedEvent,
@@ -191,15 +192,17 @@ export default class WebhookManager {
     events: Event[],
     totalPlayers: number
   ): PlayerTimes[] {
+    const isDecided = events.some(isTimedFinish)
     return Array.from({ length: totalPlayers }, (_, playerIndex) => {
       const playerEvents = getPlayerEvents(events, playerIndex)
       const finish = firstFinish(events, playerIndex)
+      const isDriving =
+        !isDecided && playerEvents.length > 0 && !playerEvents.some(isSkip)
+      const latestDurationMs = isDriving
+        ? Math.max(...playerEvents.map(event => event.durationMs))
+        : null
       return {
-        finishDurationMs:
-          finish?.durationMs ??
-          (playerEvents.length
-            ? Math.max(...playerEvents.map(event => event.durationMs))
-            : null),
+        finishDurationMs: finish?.durationMs ?? latestDurationMs,
         chugDurationMs: playerEvents.find(isChug)?.durationMs ?? null,
       }
     })

@@ -201,10 +201,8 @@ export function getBroadcastTiming(
     entry.status === 'cancelled'
       ? events.filter(event => event.type !== 'finish')
       : events
-  const chugsWithoutRecording = storedChugs.map(chug =>
-    events.length ? null : chug
-  )
-  const replayed = replay(counted, chugsWithoutRecording, layout)
+  const initialChugs = storedChugs.map(chug => (events.length ? null : chug))
+  const replayed = replay(counted, initialChugs, layout)
   const running =
     live && events.length > 0 && !replayed.seats.some(seat => seat.finish)
   return {

@@ -55,7 +55,7 @@ export function isTimedFinish(event: Event): event is PlayerCheckpointEvent {
   return event.type === 'finish' && event.durationMs > 0
 }
 
-function isSkip(event: Event): boolean {
+export function isSkip(event: Event): boolean {
   return event.type === 'finish' && event.durationMs === 0
 }
 

@@ -138,7 +138,7 @@ test('Next retries preserve finish times, sectors and the private capture link',
   expect(matches()).toMatchObject([
     {
       user1DurationMs: 41000,
-      user2DurationMs: 12000,
+      user2DurationMs: null,
       user1ChugDurationMs: 150,
       status: 'draft',
     },
@@ -709,6 +709,8 @@ test('a broadcast stays pending behind a lost event until a finish or an admin s
       elapsed: cancelled ? 20000 : 1300,
       seats: [{ finish: cancelled ? null : 1300 }, { finish: null, splits }],
     })
+    await game.cross(3, 1, 0)
+    if (!cancelled) expect(game.match().user2DurationMs).toBeNull()
   }
 })
 
