@@ -21,6 +21,8 @@ COPY drizzle ./drizzle
 RUN mkdir -p data && chown nobody:nogroup data
 
 USER nobody:nogroup
+ARG VITE_VERSION
+ENV VITE_VERSION=$VITE_VERSION
 VOLUME ["/app/data"]
 EXPOSE 6996
 

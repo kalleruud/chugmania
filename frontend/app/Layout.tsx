@@ -1,4 +1,5 @@
 import AchievementToasts from '@/components/achievement/AchievementToasts'
+import AppVersion from '@/components/AppVersion'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
@@ -8,8 +9,6 @@ import { PlusIcon } from '@heroicons/react/24/solid'
 import { Hammer } from 'lucide-react'
 import { Outlet } from 'react-router'
 import LoginPage from './pages/LoginPage'
-
-const version = import.meta.env.VITE_VERSION
 
 export default function Layout() {
   const { isLoggedIn, isLoading } = useAuth()
@@ -32,15 +31,7 @@ export default function Layout() {
         <div className='w-full max-w-2xl'>
           <main className='z-0 pb-28'>
             <Outlet />
-            {version && (
-              <a
-                className='mt-8 block text-center text-xs text-muted-foreground tabular-nums hover:underline'
-                href={`https://github.com/kalleruud/chugmania/releases/tag/${version}`}
-                rel='noopener noreferrer'
-                target='_blank'>
-                {version}
-              </a>
-            )}
+            <AppVersion />
           </main>
         </div>
       </div>

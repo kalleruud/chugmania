@@ -69,7 +69,11 @@ export type TypedSocket = Socket<
 
 type ProtectedServerEvent = Exclude<
   keyof ServerToClientEvents,
-  'user_data' | 'all_tournaments' | 'registration_available' | 'api_tokens'
+  | 'user_data'
+  | 'all_tournaments'
+  | 'registration_available'
+  | 'server_version'
+  | 'api_tokens'
 >
 
 async function emitData(socket: TypedSocket) {
@@ -199,6 +203,9 @@ server.listen(port, () => {
 
 async function Connect(s: TypedSocket) {
   console.debug(new Date().toISOString(), s.id, 'Connected')
+
+  const version = process.env.VITE_VERSION
+  if (version) s.emit('server_version', version)
 
   const auth = await AuthManager.refreshToken(s)
   s.emit('registration_available', process.env.ALLOW_SIGNUPS === 'true')

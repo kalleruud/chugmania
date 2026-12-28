@@ -86,6 +86,8 @@ Merge a PR from `develop` to `main` with a merge commit. The publish workflow th
 1. Builds the image and pushes it to Docker Hub as `latest` and as its version. The version is the workflow's run number, such as `v65`.
 2. Tags the commit and creates a GitHub Release that lists the merged PRs. The app links to it at the bottom of every page once you are logged in.
 
+Below the version, the app asks you to reload when the server runs another version than the page. Admins who open the app also see a warning when the server is behind the latest GitHub Release, for example because Watchtower has stopped.
+
 [Watchtower](https://watchtower.nickfedor.com) 1.26 or newer deploys the new `latest`. Set `WATCHTOWER_CONTAINER_SCHEDULES=true` on Watchtower and give the Chugmania container this label to check every minute:
 
 ```
