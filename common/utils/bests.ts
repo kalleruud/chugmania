@@ -29,6 +29,10 @@ export function getWinnerDuration(
   return match.user1 === user ? match.user1DurationMs : match.user2DurationMs
 }
 
+export function hasWinnerDuration(match: Match): boolean {
+  return getWinnerDuration(match, match.winner) !== null
+}
+
 function getResults(timeEntries: TimeEntry[], matches: Match[]): Result[] {
   return [
     ...timeEntries.map(entry => ({

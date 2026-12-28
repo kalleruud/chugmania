@@ -1,10 +1,8 @@
-import MatchList from '@/components/match/MatchList'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useData } from '@/contexts/DataContext'
-import loc from '@common/locale/locales'
 import type { Match } from '@common/models/match'
 import type { TimeEntry } from '@common/models/timeEntry'
 import type { Track } from '@common/models/track'
+import { hasWinnerDuration } from '@common/utils/bests'
 import { isInactiveFinalReset } from '@common/utils/tournament'
 import type { ComponentProps } from 'react'
 import { twMerge } from 'tailwind-merge'
@@ -18,7 +16,7 @@ import { TrackRow } from './TrackRow'
 type TrackLeaderboardProps = {
   track: Track | null
   excludeTournamentMatches?: boolean
-} & Omit<TimeEntryListProps, 'track' | 'entries'>
+} & Omit<TimeEntryListProps, 'track' | 'entries' | 'matches'>
 
 export default function TrackLeaderboard({
   className,
@@ -51,8 +49,9 @@ export default function TrackLeaderboard({
   ]
     .filter(m => !excludeTournamentMatches || !m.tournament)
     .filter(m => !isInactiveFinalReset(m))
+    .filter(m => !!session || hasWinnerDuration(m))
     .filter(m => !session || session === m.session)
-    .filter(m => !user || user === m.user1 || user === m.user2)
+    .filter(m => !user || user === m.winner)
     .filter(m => (track?.id ?? null) === m.track)
 
   if (entries.length === 0 && filteredMatches.length === 0) return undefined
@@ -64,30 +63,14 @@ export default function TrackLeaderboard({
         className
       )}>
       <TrackRow item={track} />
-      <Tabs defaultValue={entries.length > 0 ? 'laptimes' : 'matches'}>
-        <TabsList className='w-full bg-background-secondary'>
-          <TabsTrigger value='laptimes'>{loc.no.timeEntry.title}</TabsTrigger>
-          <TabsTrigger value='matches'>{loc.no.match.title}</TabsTrigger>
-        </TabsList>
-        <TabsContent value='laptimes'>
-          <TimeEntryList
-            track={track?.id}
-            user={user}
-            session={session}
-            entries={entries}
-            {...rest}
-          />
-        </TabsContent>
-        <TabsContent value='matches'>
-          <MatchList
-            track={track?.id}
-            user={user}
-            session={session}
-            matches={filteredMatches}
-            hideTrack
-          />
-        </TabsContent>
-      </Tabs>
+      <TimeEntryList
+        track={track?.id}
+        user={user}
+        session={session}
+        entries={entries}
+        matches={filteredMatches}
+        {...rest}
+      />
     </div>
   )
 }

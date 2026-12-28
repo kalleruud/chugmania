@@ -10,11 +10,12 @@ import {
   type LeaderboardEntryGap,
   type TimeEntry,
 } from '@common/models/timeEntry'
-import { getWinnerDuration } from '@common/utils/bests'
+import { getWinnerDuration, hasWinnerDuration } from '@common/utils/bests'
 import { PlusIcon } from '@heroicons/react/24/solid'
 import { Asterisk } from 'lucide-react'
 import { useState, type ComponentProps } from 'react'
 import GroupedList from '../grouped-list/GroupedList'
+import type { Grouping } from '../grouped-list/grouping'
 import MatchCard from '../match/MatchCard'
 import MatchRow from '../match/MatchRow'
 import { Button } from '../ui/button'
@@ -178,6 +179,11 @@ function matchToEntry(match: Match): ListEntry {
   }
 }
 
+const byUntimed: Grouping<ListEntry> = {
+  key: () => 'untimed',
+  label: () => loc.no.match.untimed,
+}
+
 function TimeEntryListItem({
   item,
   ...props
@@ -233,23 +239,28 @@ export function TimeEntryList({
   user,
   session,
   entries,
-  matches = [],
+  matches,
   filter = 'best',
 }: Readonly<TimeEntryListProps>) {
-  const { isLoggedIn } = useAuth()
+  const { isLoggedIn, loggedInUser } = useAuth()
   const { tracks } = useData()
   const [gapType, setGapType] = useState<GapType>('interval')
   const [filterType, setFilterType] = useState<FilterType>(filter)
   const [drivingTime, setDrivingTime] = useState(false)
   const { open, openMatch } = useTimeEntryInput()
 
+  const canCreateMatch =
+    matches !== undefined && isLoggedIn && loggedInUser.role !== 'user'
   const durationOf = drivingTime ? getDrivingDuration : totalDuration
   const allEntries: ListEntry[] = [
     ...entries,
-    ...matches
-      .filter(match => getWinnerDuration(match, match.winner) !== null)
-      .map(matchToEntry),
+    ...(matches ?? []).filter(hasWinnerDuration).map(matchToEntry),
   ]
+  const untimedMatches: ListEntry[] = session
+    ? (matches ?? [])
+        .filter(match => !hasWinnerDuration(match))
+        .map(matchToEntry)
+    : []
   const filteredEntries = filterEntries(
     drivingTime
       ? allEntries.filter(e => e.chugDurationMs !== null)
@@ -263,7 +274,12 @@ export function TimeEntryList({
       ? byMedal(trackInfo, durationOf)
       : undefined
 
-  if (allEntries.length === 0) {
+  function openEntry(entry: ListEntry) {
+    if (!entry.match) open(entry)
+    else if (!entry.match.tournament?.readOnly) openMatch(entry.match)
+  }
+
+  if (allEntries.length === 0 && untimedMatches.length === 0) {
     return (
       <Empty className='border border-input text-sm text-muted-foreground'>
         <Button
@@ -280,92 +296,124 @@ export function TimeEntryList({
 
   return (
     <div className='flex flex-col gap-2'>
-      <div className='flex w-full flex-wrap items-center justify-between gap-2'>
-        <ToggleGroup
-          type='single'
-          value={filterType}
-          onValueChange={value => {
-            if (value !== '') setFilterType(value as FilterType)
-          }}
-          variant='outline'
-          size='sm'>
-          <ToggleGroupItem value='all' aria-label='Show all entries'>
-            All
-          </ToggleGroupItem>
-          <ToggleGroupItem value='best' aria-label='Show best entry per user'>
-            Best
-          </ToggleGroupItem>
-          <ToggleGroupItem
-            value='latest'
-            aria-label='Show latest entry per user'>
-            Latest
-          </ToggleGroupItem>
-        </ToggleGroup>
+      {allEntries.length > 0 && (
+        <>
+          <div className='flex w-full flex-wrap items-center justify-between gap-2'>
+            <ToggleGroup
+              type='single'
+              value={filterType}
+              onValueChange={value => {
+                if (value !== '') setFilterType(value as FilterType)
+              }}
+              variant='outline'
+              size='sm'>
+              <ToggleGroupItem value='all' aria-label='Show all entries'>
+                All
+              </ToggleGroupItem>
+              <ToggleGroupItem
+                value='best'
+                aria-label='Show best entry per user'>
+                Best
+              </ToggleGroupItem>
+              <ToggleGroupItem
+                value='latest'
+                aria-label='Show latest entry per user'>
+                Latest
+              </ToggleGroupItem>
+            </ToggleGroup>
 
-        <Label className='ml-auto'>
-          {loc.no.timeEntry.drivingTime}
-          <Switch checked={drivingTime} onCheckedChange={setDrivingTime} />
-        </Label>
+            <Label className='ml-auto'>
+              {loc.no.timeEntry.drivingTime}
+              <Switch checked={drivingTime} onCheckedChange={setDrivingTime} />
+            </Label>
 
-        <ToggleGroup
-          type='single'
-          value={gapType}
-          onValueChange={value => {
-            if (value !== '') setGapType(value as GapType)
-          }}
-          variant='outline'
-          size='sm'>
-          <ToggleGroupItem value='leader' aria-label='Gap to leader'>
-            {loc.no.timeEntry.gap.leader}
-          </ToggleGroupItem>
-          <ToggleGroupItem value='interval' aria-label='Gap to previous'>
-            {loc.no.timeEntry.gap.interval}
-          </ToggleGroupItem>
-        </ToggleGroup>
-      </div>
+            <ToggleGroup
+              type='single'
+              value={gapType}
+              onValueChange={value => {
+                if (value !== '') setGapType(value as GapType)
+              }}
+              variant='outline'
+              size='sm'>
+              <ToggleGroupItem value='leader' aria-label='Gap to leader'>
+                {loc.no.timeEntry.gap.leader}
+              </ToggleGroupItem>
+              <ToggleGroupItem value='interval' aria-label='Gap to previous'>
+                {loc.no.timeEntry.gap.interval}
+              </ToggleGroupItem>
+            </ToggleGroup>
+          </div>
 
-      <GroupedList
-        items={filteredEntries}
-        Row={TimeEntryListItem}
-        getKey={entry => entry.id}
-        grouping={grouping}
-        totalLimit={10}
-        itemsClassName='gap-0 rounded-sm bg-background-secondary'
-        rowProps={entry => {
-          const i = filteredEntries.indexOf(entry)
-          return {
+          <GroupedList
+            items={filteredEntries}
+            Row={TimeEntryListItem}
+            getKey={entry => entry.id}
+            grouping={grouping}
+            totalLimit={10}
+            itemsClassName='gap-0 rounded-sm bg-background-secondary'
+            rowProps={entry => {
+              const i = filteredEntries.indexOf(entry)
+              return {
+                item: entry,
+                required: entry.required === true,
+                gap: getGap(
+                  i + 1,
+                  entry,
+                  gapType === 'interval'
+                    ? filteredEntries.at(i - 1)
+                    : undefined,
+                  gapType === 'leader' ? filteredEntries.at(0) : undefined,
+                  durationOf
+                ),
+                drivingTime,
+                onClick: () => openEntry(entry),
+                className: 'px-4 py-3',
+                gapType,
+              }
+            }}
+          />
+        </>
+      )}
+
+      {untimedMatches.length > 0 && (
+        <GroupedList
+          items={untimedMatches}
+          Row={TimeEntryListItem}
+          getKey={entry => entry.id}
+          grouping={byUntimed}
+          itemsClassName='gap-0 rounded-sm bg-background-secondary'
+          rowProps={entry => ({
             item: entry,
-            required: entry.required === true,
-            gap: getGap(
-              i + 1,
-              entry,
-              gapType === 'interval' ? filteredEntries.at(i - 1) : undefined,
-              gapType === 'leader' ? filteredEntries.at(0) : undefined,
-              durationOf
-            ),
-            drivingTime,
-            onClick: () => {
-              if (!entry.match) open(entry)
-              else if (!entry.match.tournament?.readOnly) openMatch(entry.match)
-            },
+            onClick: () => openEntry(entry),
             className: 'px-4 py-3',
-            gapType,
-          }
-        }}
-      />
+          })}
+        />
+      )}
 
-      <div className='flex items-center gap-4'>
-        {isLoggedIn && (
-          <Button
-            variant='ghost'
-            size='sm'
-            className='mr-auto w-fit text-muted-foreground'
-            onClick={() => open({ track, user, session })}>
-            <PlusIcon />
-            {loc.no.timeEntry.input.create.title}
-          </Button>
-        )}
-        {filteredEntries.find(e => e.comment) && (
+      <div className='flex flex-wrap items-center gap-x-4 gap-y-2'>
+        <div className='mr-auto flex'>
+          {isLoggedIn && (
+            <Button
+              variant='ghost'
+              size='sm'
+              className='w-fit text-muted-foreground'
+              onClick={() => open({ track, user, session })}>
+              <PlusIcon />
+              {loc.no.timeEntry.input.create.title}
+            </Button>
+          )}
+          {canCreateMatch && (
+            <Button
+              variant='ghost'
+              size='sm'
+              className='w-fit text-muted-foreground'
+              onClick={() => openMatch({ track, user1: user, session })}>
+              <PlusIcon />
+              {loc.no.match.new}
+            </Button>
+          )}
+        </div>
+        {[...filteredEntries, ...untimedMatches].some(e => e.comment) && (
           <div className='flex gap-1'>
             <Marker show Icon={Asterisk} />
             <p className='line-clamp-1 truncate text-muted-foreground'>
