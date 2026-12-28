@@ -9,6 +9,8 @@ import { Hammer } from 'lucide-react'
 import { Outlet } from 'react-router'
 import LoginPage from './pages/LoginPage'
 
+const version = import.meta.env.VITE_VERSION
+
 export default function Layout() {
   const { isLoggedIn, isLoading } = useAuth()
   const { open } = useTimeEntryInput()
@@ -30,6 +32,15 @@ export default function Layout() {
         <div className='w-full max-w-2xl'>
           <main className='z-0 pb-28'>
             <Outlet />
+            {version && (
+              <a
+                className='mt-8 block text-center text-xs text-muted-foreground tabular-nums hover:underline'
+                href={`https://github.com/kalleruud/chugmania/releases/tag/${version}`}
+                rel='noopener noreferrer'
+                target='_blank'>
+                {version}
+              </a>
+            )}
           </main>
         </div>
       </div>

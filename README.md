@@ -79,6 +79,26 @@ The `/sessions` route shows upcoming and past events. Authorized users may creat
 - The entrypoint executes `bun run start`, so migrations apply automatically before serving.
 - Mount `/app/data` as a volume to persist the SQLite database across restarts. For a bind mount, give UID and GID 65534 (`nobody:nogroup`) write access to the host directory and all SQLite files.
 
+## Releases
+
+Merge a PR from `develop` to `main` with a merge commit. The publish workflow then:
+
+1. Builds the image and pushes it to Docker Hub as `latest` and as its version. The version is the workflow's run number, such as `v65`.
+2. Tags the commit and creates a GitHub Release that lists the merged PRs. The app links to it at the bottom of every page once you are logged in.
+
+[Watchtower](https://watchtower.nickfedor.com) 1.26 or newer deploys the new `latest`. Set `WATCHTOWER_CONTAINER_SCHEDULES=true` on Watchtower and give the Chugmania container this label to check every minute:
+
+```
+com.centurylinklabs.watchtower.schedule=@every 1m
+```
+
+Nothing rolls back automatically once the app has started, because the new version may have migrated the database. When a release is bad:
+
+- Release a fix. If the app has stopped or keeps restarting, also pull `latest` and recreate the container yourself, because Watchtower ignores such containers.
+- To go back, set the image to an earlier version. Do this only if `drizzle/` did not change between the two versions. Otherwise, also restore a database backup from before the release.
+
+Never re-run an old publish run. It moves `latest` back to old code, which Watchtower then deploys. Run the workflow again on `main` instead.
+
 ## Contributing
 
 Follow the coding conventions from `AGENTS.md`: Prettier formatting (2 spaces, single quotes, no semicolons), organize imports, explicit TypeScript types, and the shared `Result<T>` error-handling pattern. Reuse existing components and respect the Formula 1-inspired Tailwind design system to keep UI consistent.

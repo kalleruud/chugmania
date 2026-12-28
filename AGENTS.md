@@ -13,6 +13,12 @@
 - `bun run db:gen` – generate Drizzle migration after schema changes
 - `bun run screenshot <route>...` – phone and desktop screenshots of the running dev app; see the `ui-preview` skill
 
+## Branches and Releases
+
+- Open every PR against `develop` and squash it. Nothing deploys from `develop`.
+- A release is a PR from `develop` to `main`, merged with a merge commit. Never squash it: the branches would diverge and its PRs would be missing from the release notes.
+- Every push to `main` publishes and deploys. See [Releases](README.md#releases).
+
 ## Testing in Development Mode
 
 - Before starting the app, check whether it is already running (for example `curl -s localhost:$PORT`, with `PORT` from `.env`) and use that instance. Start a new one only when nothing is listening.
