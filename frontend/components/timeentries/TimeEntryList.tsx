@@ -10,7 +10,7 @@ import {
   type LeaderboardEntryGap,
   type TimeEntry,
 } from '@common/models/timeEntry'
-import { getWinnerDuration, hasDuration } from '@common/utils/bests'
+import { getWinnerDuration, hasWinnerDuration } from '@common/utils/bests'
 import { PlusIcon } from '@heroicons/react/24/solid'
 import { Asterisk } from 'lucide-react'
 import { useState, type ComponentProps } from 'react'
@@ -254,10 +254,12 @@ export function TimeEntryList({
   const durationOf = drivingTime ? getDrivingDuration : totalDuration
   const allEntries: ListEntry[] = [
     ...entries,
-    ...(matches ?? []).filter(hasDuration).map(matchToEntry),
+    ...(matches ?? []).filter(hasWinnerDuration).map(matchToEntry),
   ]
   const untimedMatches: ListEntry[] = session
-    ? (matches ?? []).filter(match => !hasDuration(match)).map(matchToEntry)
+    ? (matches ?? [])
+        .filter(match => !hasWinnerDuration(match))
+        .map(matchToEntry)
     : []
   const filteredEntries = filterEntries(
     drivingTime

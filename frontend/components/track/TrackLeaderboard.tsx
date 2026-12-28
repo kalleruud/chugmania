@@ -2,7 +2,7 @@ import { useData } from '@/contexts/DataContext'
 import type { Match } from '@common/models/match'
 import type { TimeEntry } from '@common/models/timeEntry'
 import type { Track } from '@common/models/track'
-import { hasDuration } from '@common/utils/bests'
+import { hasWinnerDuration } from '@common/utils/bests'
 import { isInactiveFinalReset } from '@common/utils/tournament'
 import type { ComponentProps } from 'react'
 import { twMerge } from 'tailwind-merge'
@@ -49,10 +49,9 @@ export default function TrackLeaderboard({
   ]
     .filter(m => !excludeTournamentMatches || !m.tournament)
     .filter(m => !isInactiveFinalReset(m))
-    .filter(m => !!session || hasDuration(m))
+    .filter(m => !!session || hasWinnerDuration(m))
     .filter(m => !session || session === m.session)
-    .filter(m => !user || user === m.user1 || user === m.user2)
-    .filter(m => !user || !m.winner || user === m.winner)
+    .filter(m => !user || user === m.winner)
     .filter(m => (track?.id ?? null) === m.track)
 
   if (entries.length === 0 && filteredMatches.length === 0) return undefined
