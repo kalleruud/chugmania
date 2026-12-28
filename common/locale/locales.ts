@@ -562,6 +562,7 @@ const no = {
     edit: 'Rediger match',
     new: 'Ny match',
     noMatches: 'Ingen matcher funnet.',
+    untimed: 'Matcher uten tid',
     duration: 'Tid',
     unknownUser: '---',
     stage: {

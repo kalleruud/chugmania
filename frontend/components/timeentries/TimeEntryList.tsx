@@ -15,6 +15,7 @@ import { PlusIcon } from '@heroicons/react/24/solid'
 import { Asterisk } from 'lucide-react'
 import { useState, type ComponentProps } from 'react'
 import GroupedList from '../grouped-list/GroupedList'
+import type { Grouping } from '../grouped-list/grouping'
 import MatchCard from '../match/MatchCard'
 import MatchRow from '../match/MatchRow'
 import { Button } from '../ui/button'
@@ -178,6 +179,11 @@ function matchToEntry(match: Match): ListEntry {
   }
 }
 
+const byUntimed: Grouping<ListEntry> = {
+  key: () => 'untimed',
+  label: () => loc.no.match.untimed,
+}
+
 function TimeEntryListItem({
   item,
   ...props
@@ -250,6 +256,9 @@ export function TimeEntryList({
     ...entries,
     ...(matches ?? []).filter(hasDuration).map(matchToEntry),
   ]
+  const untimedMatches: ListEntry[] = session
+    ? (matches ?? []).filter(match => !hasDuration(match)).map(matchToEntry)
+    : []
   const filteredEntries = filterEntries(
     drivingTime
       ? allEntries.filter(e => e.chugDurationMs !== null)
@@ -263,7 +272,12 @@ export function TimeEntryList({
       ? byMedal(trackInfo, durationOf)
       : undefined
 
-  if (allEntries.length === 0) {
+  function openEntry(entry: ListEntry) {
+    if (!entry.match) open(entry)
+    else if (!entry.match.tournament?.readOnly) openMatch(entry.match)
+  }
+
+  if (allEntries.length === 0 && untimedMatches.length === 0) {
     return (
       <Empty className='border border-input text-sm text-muted-foreground'>
         <Button
@@ -280,79 +294,99 @@ export function TimeEntryList({
 
   return (
     <div className='flex flex-col gap-2'>
-      <div className='flex w-full flex-wrap items-center justify-between gap-2'>
-        <ToggleGroup
-          type='single'
-          value={filterType}
-          onValueChange={value => {
-            if (value !== '') setFilterType(value as FilterType)
-          }}
-          variant='outline'
-          size='sm'>
-          <ToggleGroupItem value='all' aria-label='Show all entries'>
-            All
-          </ToggleGroupItem>
-          <ToggleGroupItem value='best' aria-label='Show best entry per user'>
-            Best
-          </ToggleGroupItem>
-          <ToggleGroupItem
-            value='latest'
-            aria-label='Show latest entry per user'>
-            Latest
-          </ToggleGroupItem>
-        </ToggleGroup>
+      {allEntries.length > 0 && (
+        <>
+          <div className='flex w-full flex-wrap items-center justify-between gap-2'>
+            <ToggleGroup
+              type='single'
+              value={filterType}
+              onValueChange={value => {
+                if (value !== '') setFilterType(value as FilterType)
+              }}
+              variant='outline'
+              size='sm'>
+              <ToggleGroupItem value='all' aria-label='Show all entries'>
+                All
+              </ToggleGroupItem>
+              <ToggleGroupItem
+                value='best'
+                aria-label='Show best entry per user'>
+                Best
+              </ToggleGroupItem>
+              <ToggleGroupItem
+                value='latest'
+                aria-label='Show latest entry per user'>
+                Latest
+              </ToggleGroupItem>
+            </ToggleGroup>
 
-        <Label className='ml-auto'>
-          {loc.no.timeEntry.drivingTime}
-          <Switch checked={drivingTime} onCheckedChange={setDrivingTime} />
-        </Label>
+            <Label className='ml-auto'>
+              {loc.no.timeEntry.drivingTime}
+              <Switch checked={drivingTime} onCheckedChange={setDrivingTime} />
+            </Label>
 
-        <ToggleGroup
-          type='single'
-          value={gapType}
-          onValueChange={value => {
-            if (value !== '') setGapType(value as GapType)
-          }}
-          variant='outline'
-          size='sm'>
-          <ToggleGroupItem value='leader' aria-label='Gap to leader'>
-            {loc.no.timeEntry.gap.leader}
-          </ToggleGroupItem>
-          <ToggleGroupItem value='interval' aria-label='Gap to previous'>
-            {loc.no.timeEntry.gap.interval}
-          </ToggleGroupItem>
-        </ToggleGroup>
-      </div>
+            <ToggleGroup
+              type='single'
+              value={gapType}
+              onValueChange={value => {
+                if (value !== '') setGapType(value as GapType)
+              }}
+              variant='outline'
+              size='sm'>
+              <ToggleGroupItem value='leader' aria-label='Gap to leader'>
+                {loc.no.timeEntry.gap.leader}
+              </ToggleGroupItem>
+              <ToggleGroupItem value='interval' aria-label='Gap to previous'>
+                {loc.no.timeEntry.gap.interval}
+              </ToggleGroupItem>
+            </ToggleGroup>
+          </div>
 
-      <GroupedList
-        items={filteredEntries}
-        Row={TimeEntryListItem}
-        getKey={entry => entry.id}
-        grouping={grouping}
-        totalLimit={10}
-        itemsClassName='gap-0 rounded-sm bg-background-secondary'
-        rowProps={entry => {
-          const i = filteredEntries.indexOf(entry)
-          return {
+          <GroupedList
+            items={filteredEntries}
+            Row={TimeEntryListItem}
+            getKey={entry => entry.id}
+            grouping={grouping}
+            totalLimit={10}
+            itemsClassName='gap-0 rounded-sm bg-background-secondary'
+            rowProps={entry => {
+              const i = filteredEntries.indexOf(entry)
+              return {
+                item: entry,
+                required: entry.required === true,
+                gap: getGap(
+                  i + 1,
+                  entry,
+                  gapType === 'interval'
+                    ? filteredEntries.at(i - 1)
+                    : undefined,
+                  gapType === 'leader' ? filteredEntries.at(0) : undefined,
+                  durationOf
+                ),
+                drivingTime,
+                onClick: () => openEntry(entry),
+                className: 'px-4 py-3',
+                gapType,
+              }
+            }}
+          />
+        </>
+      )}
+
+      {untimedMatches.length > 0 && (
+        <GroupedList
+          items={untimedMatches}
+          Row={TimeEntryListItem}
+          getKey={entry => entry.id}
+          grouping={byUntimed}
+          itemsClassName='gap-0 rounded-sm bg-background-secondary'
+          rowProps={entry => ({
             item: entry,
-            required: entry.required === true,
-            gap: getGap(
-              i + 1,
-              entry,
-              gapType === 'interval' ? filteredEntries.at(i - 1) : undefined,
-              gapType === 'leader' ? filteredEntries.at(0) : undefined,
-              durationOf
-            ),
-            drivingTime,
-            onClick: () => {
-              if (!entry.match) open(entry)
-              else if (!entry.match.tournament?.readOnly) openMatch(entry.match)
-            },
+            onClick: () => openEntry(entry),
             className: 'px-4 py-3',
-            gapType,
-          }
-        }}
-      />
+          })}
+        />
+      )}
 
       <div className='flex flex-wrap items-center gap-x-4 gap-y-2'>
         <div className='mr-auto flex'>
@@ -377,7 +411,7 @@ export function TimeEntryList({
             </Button>
           )}
         </div>
-        {filteredEntries.find(e => e.comment) && (
+        {[...filteredEntries, ...untimedMatches].some(e => e.comment) && (
           <div className='flex gap-1'>
             <Marker show Icon={Asterisk} />
             <p className='line-clamp-1 truncate text-muted-foreground'>

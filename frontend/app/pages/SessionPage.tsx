@@ -33,7 +33,6 @@ import { useTimeEntryInput } from '@/contexts/TimeEntryInputContext'
 import { useDetailRecord } from '@/hooks/useDetailRecord'
 import loc from '@common/locale/locales'
 import { isDatePollOpen, type SessionWithSignups } from '@common/models/session'
-import { hasDuration } from '@common/utils/bests'
 import { isUpcoming } from '@common/utils/date'
 import { isInactiveFinalReset } from '@common/utils/tournament'
 import { PencilIcon, PlusIcon, Trash2 } from 'lucide-react'
@@ -110,8 +109,7 @@ export default function SessionPage() {
       match =>
         match.session === session.id &&
         !match.tournament &&
-        !isInactiveFinalReset(match) &&
-        hasDuration(match)
+        !isInactiveFinalReset(match)
     ),
   ]
   const sessionTracks = tracks.filter(track =>
