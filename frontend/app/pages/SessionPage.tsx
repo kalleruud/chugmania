@@ -33,6 +33,7 @@ import { useTimeEntryInput } from '@/contexts/TimeEntryInputContext'
 import { useDetailRecord } from '@/hooks/useDetailRecord'
 import loc from '@common/locale/locales'
 import { isDatePollOpen, type SessionWithSignups } from '@common/models/session'
+import { hasDuration } from '@common/utils/bests'
 import { isUpcoming } from '@common/utils/date'
 import { isInactiveFinalReset } from '@common/utils/tournament'
 import { PencilIcon, PlusIcon, Trash2 } from 'lucide-react'
@@ -103,25 +104,20 @@ export default function SessionPage() {
   const isCancelled = session.status === 'cancelled'
   const isPollOpen = isDatePollOpen(session)
   const tournament = tournaments.find(t => t.config.session === session.id)
-  const sessionTracks = tracks.filter(track => {
-    const hasLaps = timeEntries.some(
-      entry => entry.session === session.id && entry.track === track.id
-    )
-    const hasMatches = matches.some(
+  const sessionEntries = [
+    ...timeEntries.filter(entry => entry.session === session.id),
+    ...matches.filter(
       match =>
         match.session === session.id &&
-        match.track === track.id &&
         !match.tournament &&
-        !isInactiveFinalReset(match)
-    )
-    return hasLaps || hasMatches
-  })
-
-  const hasMissingTrack =
-    timeEntries.some(
-      entry => entry.session === session.id && entry.track === null
-    ) ||
-    matches.some(match => match.session === session.id && match.track === null)
+        !isInactiveFinalReset(match) &&
+        hasDuration(match)
+    ),
+  ]
+  const sessionTracks = tracks.filter(track =>
+    sessionEntries.some(entry => entry.track === track.id)
+  )
+  const hasMissingTrack = sessionEntries.some(entry => entry.track === null)
 
   return (
     <div className='flex flex-col gap-6'>

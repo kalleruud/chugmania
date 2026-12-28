@@ -10,7 +10,7 @@ import {
   type LeaderboardEntryGap,
   type TimeEntry,
 } from '@common/models/timeEntry'
-import { getWinnerDuration } from '@common/utils/bests'
+import { getWinnerDuration, hasDuration } from '@common/utils/bests'
 import { PlusIcon } from '@heroicons/react/24/solid'
 import { Asterisk } from 'lucide-react'
 import { useState, type ComponentProps } from 'react'
@@ -233,22 +233,22 @@ export function TimeEntryList({
   user,
   session,
   entries,
-  matches = [],
+  matches,
   filter = 'best',
 }: Readonly<TimeEntryListProps>) {
-  const { isLoggedIn } = useAuth()
+  const { isLoggedIn, loggedInUser } = useAuth()
   const { tracks } = useData()
   const [gapType, setGapType] = useState<GapType>('interval')
   const [filterType, setFilterType] = useState<FilterType>(filter)
   const [drivingTime, setDrivingTime] = useState(false)
   const { open, openMatch } = useTimeEntryInput()
 
+  const canCreateMatch =
+    matches !== undefined && isLoggedIn && loggedInUser.role !== 'user'
   const durationOf = drivingTime ? getDrivingDuration : totalDuration
   const allEntries: ListEntry[] = [
     ...entries,
-    ...matches
-      .filter(match => getWinnerDuration(match, match.winner) !== null)
-      .map(matchToEntry),
+    ...(matches ?? []).filter(hasDuration).map(matchToEntry),
   ]
   const filteredEntries = filterEntries(
     drivingTime
@@ -354,17 +354,29 @@ export function TimeEntryList({
         }}
       />
 
-      <div className='flex items-center gap-4'>
-        {isLoggedIn && (
-          <Button
-            variant='ghost'
-            size='sm'
-            className='mr-auto w-fit text-muted-foreground'
-            onClick={() => open({ track, user, session })}>
-            <PlusIcon />
-            {loc.no.timeEntry.input.create.title}
-          </Button>
-        )}
+      <div className='flex flex-wrap items-center gap-x-4 gap-y-2'>
+        <div className='mr-auto flex'>
+          {isLoggedIn && (
+            <Button
+              variant='ghost'
+              size='sm'
+              className='w-fit text-muted-foreground'
+              onClick={() => open({ track, user, session })}>
+              <PlusIcon />
+              {loc.no.timeEntry.input.create.title}
+            </Button>
+          )}
+          {canCreateMatch && (
+            <Button
+              variant='ghost'
+              size='sm'
+              className='w-fit text-muted-foreground'
+              onClick={() => openMatch({ track, user1: user, session })}>
+              <PlusIcon />
+              {loc.no.match.new}
+            </Button>
+          )}
+        </div>
         {filteredEntries.find(e => e.comment) && (
           <div className='flex gap-1'>
             <Marker show Icon={Asterisk} />

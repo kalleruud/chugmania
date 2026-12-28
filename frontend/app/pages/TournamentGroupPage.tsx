@@ -205,7 +205,7 @@ export default function TournamentGroupPage() {
         <h2 className='text-xl wrap-break-word sm:text-2xl'>
           {loc.no.tournament.groupMatches}
         </h2>
-        <MatchList matches={matches} managed trackSeparators />
+        <MatchList matches={matches} />
       </section>
     </div>
   )
