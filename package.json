@@ -17,6 +17,7 @@
     "db:gen": "bun --bun drizzle-kit generate",
     "db:push": "bun --bun drizzle-kit push --force",
     "db:studio": "bun --bun drizzle-kit studio",
+    "design": "bun scripts/design.ts",
     "screenshot": "bun scripts/screenshot.ts",
     "webhook:gen": "bunx --bun --package openapi-typescript@7.13.0 openapi-typescript https://raw.githubusercontent.com/kalleruud/tm-webhooks-plugin/refs/heads/develop/openapi.yaml --root-types --root-types-no-schema-prefix --output backend/src/models/webhook.generated.ts && bun --bun eslint backend/src/models/webhook.generated.ts --fix && bun --bun prettier --write backend/src/models/webhook.generated.ts"
   },

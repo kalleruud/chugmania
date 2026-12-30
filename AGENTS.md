@@ -11,6 +11,7 @@
 - `bun run test:external` – run the external tests against the real third-party sites
 - `bun run build` – build frontend + backend
 - `bun run db:gen` – generate Drizzle migration after schema changes
+- `bun run design list | render <screen>... | edit <script.js>` – list, render, and edit the screens in `design/chugmania.fig`; see the `ui-preview` skill
 - `bun run screenshot <route>...` – phone and desktop screenshots of the running dev app; see the `ui-preview` skill
 
 ## Branches and Releases
@@ -29,7 +30,14 @@
 
 ## UI Changes
 
-- Whenever a request adds, changes, or mocks up UI, follow [.agents/skills/ui-preview/SKILL.md](.agents/skills/ui-preview/SKILL.md): show screenshots of the running dev app in chat, and add them to UI issues and PRs. Show only the result after the change, never before screenshots.
+`design/chugmania.fig` is the source of truth for how the app should look. Follow [.agents/skills/ui-preview/SKILL.md](.agents/skills/ui-preview/SKILL.md) whenever a request adds, changes, or mocks up UI:
+
+- **Design first.** Change the design file, show its renders in chat, and wait for approval before you write UI code. Never build mockups in the app.
+- **Then build it.** Match the approved design. Show screenshots of the running dev app in chat and on the PR, because a design render does not prove that the code works.
+- **Keep them aligned.** When a PR changes layout, components, or styles, update the design file in the same PR. Skip it for small text changes and for fixes that bring the app back to the design.
+- **Edit it only with `bun run design edit`**, on one branch at a time. Git cannot merge two versions of the file.
+- **Use made-up data only.** The repository is public, so never put real names, emails, or addresses in the file.
+- Show only the result after the change, never before images.
 
 ## Writing Tests
 
