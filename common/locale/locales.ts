@@ -560,7 +560,7 @@ const no = {
     offline: 'Frakoblet',
     retrying: 'Henter på nytt',
     failed: 'Kunne ikke hente tidene',
-    matchNotFound: 'Fant ikke kampen',
+    matchNotFound: 'Fant ikke matchen',
     unknownTrack: 'Ukjent bane',
     aborted: 'Avbrutt',
     fullscreen: 'Fullskjerm',

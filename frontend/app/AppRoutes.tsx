@@ -3,10 +3,10 @@ import { Navigate, Route, Routes } from 'react-router'
 import { Spinner } from '../components/ui/spinner'
 import Layout from './Layout'
 
-const MatchBroadcastPage = lazy(() => import('./pages/MatchBroadcastPage'))
 const AdminPage = lazy(() => import('./pages/AdminPage'))
 const ChugsPage = lazy(() => import('./pages/ChugsPage'))
 const Home = lazy(() => import('./pages/HomePage'))
+const MatchBroadcastPage = lazy(() => import('./pages/MatchBroadcastPage'))
 const SessionPage = lazy(() => import('./pages/SessionPage'))
 const SessionsPage = lazy(() => import('./pages/SessionsPage'))
 const TokensPage = lazy(() => import('./pages/TokensPage'))
