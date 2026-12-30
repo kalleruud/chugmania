@@ -14,7 +14,7 @@ import { json, serve } from './downloads'
 import nextFixture from './fixtures/webhook-next.json'
 import turboFixture from './fixtures/webhook-turbo.json'
 import { setupHttp, webhook } from './http'
-import { broadcast, latest } from './setup'
+import { broadcast, broadcastTournaments, latest } from './setup'
 import * as api from './utils'
 
 const request = setupHttp()
@@ -587,10 +587,13 @@ test('captured group results can change until they determine a decided final', a
   const aborted = capture(send)
   await aborted.post({ ...next.start, map: { ...next.start.map, uid } })
   await aborted.post({ ...next.checkpoint, sequence: 1 })
-  await aborted.post({ ...next.end, sequence: 2 })
+  await aborted.post({ ...next.end, sequence: 3 })
   const winner = planned.user1
   await api.editMatch(socket, { id: match.id, status: 'cancelled', winner })
-  expect(final()).toMatchObject({ winner, user2DurationMs: null })
+  await aborted.post({ ...next.finish, sequence: 2 })
+  const [cup] = broadcastTournaments.mock.lastCall?.[0] ?? []
+  const late = cup.matches.find(m => m.id === match.id)
+  expect(late).toMatchObject({ winner, duration: 41000, user2DurationMs: null })
   await reset(match.id)
   await duel(send, uid, 42000)
   const decided = final()
@@ -679,24 +682,27 @@ test('viewers follow a planned match until the first finish, whatever arrives la
   })
   await assert.rejects(game.read(api.createTestSocket('anonymous')))
 
+  await game.edit({ user1DurationMs: 500 })
   await game.cross(4, 0, 2000, 'finish', [2, 2, 4])
   await game.end(6)
   const { match, ...timing } = await game.read()
-  expect(match).toMatchObject({ status: 'completed', winner: match.user1 })
+  expect(match).toMatchObject({ winner: match.user1, duration: 2000 })
   expect(timing).toMatchObject({
     elapsed: 2000,
     running: false,
     ended: true,
     seats: [{ finish: 2000, splits: { 1: 500, 4: 2000 } }, chasing],
   })
-  await game.edit({ status: 'completed', winner: match.user2 })
-  expect(game.match().duration).toBe(2100)
+  await game.edit({ winner: match.user2 })
+  await game.edit({ user2DurationMs: 2200 })
+  expect(game.match().duration).toBe(2200)
   await game.edit({ status: 'planned', winner: null })
   expect((await game.read()).seats[0]).toMatchObject({ chug: null, splits: {} })
 })
 
-test('a broadcast stays pending behind a lost event until a finish or an admin settles it', async () => {
-  for (const cancelled of [false, true]) {
+test('a lost event keeps a broadcast pending, and a late finish counts on open and closed matches', async () => {
+  for (const closed of ['', 'completed', 'cancelled']) {
+    const cancelled = closed === 'cancelled'
     const game = await race()
     await game.start()
     await game.throttle(1, 0, 40)
@@ -705,25 +711,38 @@ test('a broadcast stays pending behind a lost event until a finish or an admin s
     expect(game.match().status).toBe('in_progress')
     await game.cross(5, 1, 1200, 'checkpoint')
     await game.end(7)
-    expect(await game.read(), `cancelled: ${cancelled}`).toMatchObject({
+    expect(await game.read(), `closed: ${closed}`).toMatchObject({
       match: { status: 'draft', user1DurationMs: null },
       running: false,
       pending: true,
       elapsed: 700,
       seats: [{ finish: null }, { splits: { 1: 700 } }],
     })
-    if (cancelled) {
+    // Both are first completed too early, as an admin might do while it waits.
+    if (closed) {
       await game.edit({ ...game.match(), ...game.seats, status: 'completed' })
       expect(game.match().winner).toBeNull()
-      await game.edit({ status: 'cancelled' })
+      if (cancelled) await game.edit({ status: 'cancelled' })
     }
-    await game.cross(6, 0, 1300)
+    await game.cross(6, 0, 1350)
+    await game.cross(4, 0, 1300)
     const splits = { 1: 700, 2: 1200 }
-    expect(await game.read(), `cancelled: ${cancelled}`).toMatchObject({
+    expect(await game.read(), `closed: ${closed}`).toMatchObject({
+      match: { user1DurationMs: 1300 },
       pending: false,
       elapsed: cancelled ? 20000 : 1300,
       seats: [{ finish: cancelled ? null : 1300 }, { finish: null, splits }],
     })
+    if (cancelled) await game.edit({ status: 'draft' })
+    const winner = game.seats.user1
+    await game.edit(
+      closed === 'completed' ? { winner } : { status: 'completed' }
+    )
+    await game.edit(game.seats)
+    expect(game.match()).toMatchObject({ winner, duration: 1300 })
+    await game.edit({ user1DurationMs: null })
+    await game.edit({ user2DurationMs: 1400 })
+    expect(game.match()).toMatchObject({ winner, duration: null })
   }
 })
 

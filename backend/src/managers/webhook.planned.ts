@@ -8,7 +8,7 @@ import type { Event } from '../models/webhook.generated'
 import { broadcast } from '../server'
 import AchievementManager from './achievement.manager'
 import ActiveEntryManager from './activeEntry.manager'
-import MatchManager from './match.manager'
+import { settleWebhookResult } from './match.settlement'
 import RatingManager from './rating.manager'
 import type { Results } from './result.manager'
 import SessionManager from './session.manager'
@@ -20,7 +20,7 @@ export type Rows = {
   match: ReturnType<typeof MatchSource.findByCapture>
 }
 
-type Completed = { signupChanged: boolean }
+export type SavedResult = { signupChanged: boolean }
 
 const MIN_CHUG_MS = 100
 
@@ -106,7 +106,7 @@ export default class WebhookPlanned {
     capture: WebhookCapture,
     track: string,
     events: Event[]
-  ): Completed | undefined {
+  ): SavedResult | undefined {
     const start = events.at(0)
     const last = events.at(-1)
     if (
@@ -166,7 +166,7 @@ export default class WebhookPlanned {
           }
         }
         if (!match) return
-        const request = MatchManager.settleWebhookResult(
+        const request = settleWebhookResult(
           {
             id: match.id,
             status: 'completed',
@@ -193,18 +193,18 @@ export default class WebhookPlanned {
   }
 
   static publish(
-    completed: Completed | undefined,
+    saved: SavedResult | undefined,
     latched: boolean,
     results: Results
   ): void {
-    if (completed) {
+    if (saved) {
       broadcast('all_rankings', RatingManager.onGetRatings())
       AchievementManager.publish(results)
-      if (completed.signupChanged)
+      if (saved.signupChanged)
         void SessionManager.getAllSessions().then(rows =>
           broadcast('all_sessions', rows)
         )
     }
-    if (latched) TournamentManager.publish(null, results.tournaments)
+    if (saved || latched) TournamentManager.publish(null, results.tournaments)
   }
 }

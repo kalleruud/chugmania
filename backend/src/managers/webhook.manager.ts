@@ -4,6 +4,7 @@ import {
   type TrackRecords,
 } from '@common/models/minimap'
 import type { CreateTrack, Game, TrackRow } from '@common/models/track'
+import { isUnplayed } from '@common/utils/activeEntry'
 import { isRecord } from '@common/utils/utils'
 import { DateTime } from 'luxon'
 import type { TrackLevel } from '../../database/schema'
@@ -35,11 +36,20 @@ import RatingManager from './rating.manager'
 import ResultManager, { type Results } from './result.manager'
 import TrackManager from './track.manager'
 import { validated } from './validated'
-import WebhookPlanned, { isChug, type Rows } from './webhook.planned'
+import WebhookPlanned, {
+  isChug,
+  type Rows,
+  type SavedResult,
+} from './webhook.planned'
 
 type PlayerTimes = {
   finishDurationMs: number | null
   chugDurationMs: number | null
+}
+
+export type RecordedTimes = {
+  finish: number | null
+  intermediate: number[]
 }
 
 type Capture = WebhookCapture
@@ -183,14 +193,15 @@ export default class WebhookManager {
     }
   )
 
-  // Recorded times that are not results, because the player never finished.
-  static unfinishedTimes(capture: string): number[][] {
+  static recordedTimes(capture: string): RecordedTimes[] {
     const events = this.events(capture)
-    return [0, 1].map(playerIndex =>
-      firstFinish(events, playerIndex)
-        ? []
-        : getPlayerEvents(events, playerIndex).map(event => event.durationMs)
-    )
+    return [0, 1].map(playerIndex => {
+      const finish = firstFinish(events, playerIndex)?.durationMs ?? null
+      const intermediate = getPlayerEvents(events, playerIndex)
+        .map(event => event.durationMs)
+        .filter(durationMs => durationMs !== finish)
+      return { finish, intermediate }
+    })
   }
 
   private static derivedTimes(
@@ -293,6 +304,35 @@ export default class WebhookManager {
         user1ChugDurationMs: times[0].chugDurationMs,
         user2ChugDurationMs: times[1].chugDurationMs,
       })
+  }
+
+  // Before a player has finished, an empty time cannot be a cleared finish. The
+  // first finish therefore replaces everything but a time that was typed in,
+  // also on a closed or deleted match. If an earlier finish arrives late, it
+  // only replaces the finish that was saved before it.
+  private static saveFirstFinish(
+    match: Rows['match'],
+    event: Event,
+    previous: Event[],
+    all: Event[]
+  ): SavedResult | undefined {
+    if (!match || !isTimedFinish(event)) return
+    const { durationMs, player } = event
+    if (firstFinish(all, player.playerIndex) !== event) return
+    const replaced = firstFinish(previous, player.playerIndex)
+    const recorded = getPlayerEvents(previous, player.playerIndex)
+    const isUser1 = player.playerIndex === 0
+    const user = isUser1 ? match.user1 : match.user2
+    const saved = isUser1 ? match.user1DurationMs : match.user2DurationMs
+    const isUntouched = replaced
+      ? saved === replaced.durationMs
+      : saved === null || recorded.some(event => event.durationMs === saved)
+    if (!isUntouched) return
+    MatchSource.update(match.id, {
+      [isUser1 ? 'user1DurationMs' : 'user2DurationMs']: durationMs,
+      duration: user && user === match.winner ? durationMs : match.duration,
+    })
+    return { signupChanged: false }
   }
 
   private static publishEntries(results: Results): void {
@@ -440,12 +480,13 @@ export default class WebhookManager {
       const hasTiming = all.some(e => e.type !== 'start' && e.type !== 'end')
       let existingRows = WebhookPlanned.rows(capture)
       const result = existingRows.lap ?? existingRows.match
-      if (
-        result?.deletedAt ||
-        result?.status === 'completed' ||
-        result?.status === 'cancelled'
+      const savedFinish = this.saveFirstFinish(
+        existingRows.match,
+        event,
+        previous,
+        all
       )
-        return {}
+      if (result && !isUnplayed(result)) return { saved: savedFinish }
 
       let matchedTrack = start?.map
         ? TrackSource.findByUid(capture.sourceGame, start.map.uid, true)
@@ -503,21 +544,21 @@ export default class WebhookManager {
         })
       const afterTimes = this.derivedTimes(all, capture.totalPlayers)
       this.syncTimes(capture, beforeTimes, afterTimes, all)
-      const completed =
+      const saved =
         matchedTrack && WebhookPlanned.complete(capture, matchedTrack.id, all)
-      return { createdTrack, filledTrack, completed, latched }
+      return { createdTrack, filledTrack, saved, latched }
     }, true)
     if (outcome.duplicate) return 'Duplicate ignored'
-    const { createdTrack, filledTrack, completed } = outcome
+    const { createdTrack, filledTrack, saved } = outcome
     if (createdTrack || filledTrack)
       void TrackManager.getAllTracks().then(all => broadcast('all_tracks', all))
     if (createdTrack)
       TrackManager.resolveNextMapId(createdTrack).catch(console.error)
     if (createdTrack || filledTrack) MinimapManager.refresh()
-    if (completed) RatingManager.recalculate()
+    if (saved) RatingManager.recalculate()
     const results = ResultManager.load()
-    if (createdTrack && !completed) AchievementManager.publish(results)
-    WebhookPlanned.publish(completed, !!outcome.latched, results)
+    if (createdTrack && !saved) AchievementManager.publish(results)
+    WebhookPlanned.publish(saved, !!outcome.latched, results)
     this.publishEntries(results)
     return 'Stored'
   }

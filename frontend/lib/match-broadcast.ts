@@ -26,20 +26,20 @@ export type MatchContestant = Contestant & {
 }
 
 function getContestantInputs({ match, seats }: MatchBroadcast) {
-  const isCompleted = match.status === 'completed'
+  const showsSaved = match.status === 'completed' || !match.webhookCapture
   return [
     {
       user: match.user1,
       slot: match.tournament?.slot1,
       duration: match.user1DurationMs,
-      chug: (isCompleted ? match.user1ChugDurationMs : null) ?? seats[0].chug,
+      chug: (showsSaved ? match.user1ChugDurationMs : null) ?? seats[0].chug,
       seat: seats[0],
     },
     {
       user: match.user2,
       slot: match.tournament?.slot2,
       duration: match.user2DurationMs,
-      chug: (isCompleted ? match.user2ChugDurationMs : null) ?? seats[1].chug,
+      chug: (showsSaved ? match.user2ChugDurationMs : null) ?? seats[1].chug,
       seat: seats[1],
     },
   ]
@@ -105,7 +105,8 @@ function getTotal(
   { duration, seat: { finish } }: ContestantInput,
   standing: Standing | undefined
 ): number | null {
-  if (standing === 'winner') return duration ?? finish ?? match.duration
+  if (standing === 'winner')
+    return duration ?? (isDecided(match) ? match.duration : finish)
   if (standing === 'loser') return null
   if (match.status === 'completed') return duration
   if (finish !== null) return finish

@@ -92,11 +92,10 @@ function isValidLayout({ laps, sectors }: Layout): boolean {
 function replaySeat(
   events: PlayerEvent[],
   finish: Event | undefined,
-  chug: number | null,
   { laps, sectors }: Layout
 ): BroadcastSeat {
   const seat: BroadcastSeat = {
-    chug,
+    chug: null,
     finish: null,
     splits: {},
     respawn: null,
@@ -119,12 +118,8 @@ function replaySeat(
   return seat
 }
 
-function replay(
-  events: Event[],
-  initialChugs: (number | null)[],
-  layout: Layout
-) {
-  const finishes = initialChugs.map((_, playerIndex) =>
+function replay(events: Event[], players: number, layout: Layout) {
+  const finishes = Array.from({ length: players }, (_, playerIndex) =>
     firstFinish(events, playerIndex)
   )
   const cutoff = Math.min(
@@ -137,12 +132,7 @@ function replay(
       0
     ),
     seats: finishes.map((finish, playerIndex) =>
-      replaySeat(
-        getPlayerEvents(raced, playerIndex),
-        finish,
-        initialChugs[playerIndex],
-        layout
-      )
+      replaySeat(getPlayerEvents(raced, playerIndex), finish, layout)
     ),
   }
 }
@@ -180,13 +170,12 @@ function getEventState(entry: BroadcastEntry, all: Event[]) {
 type Recording = {
   received: ReceivedEvent[]
   track: TrackRow | undefined
-  // One per seat, also when nothing is stored.
-  storedChugs: (number | null)[]
+  players: number
 }
 
 export function getBroadcastTiming(
   entry: BroadcastEntry,
-  { received, track, storedChugs }: Recording
+  { received, track, players }: Recording
 ): BroadcastTiming {
   const { events, live, pending, end } = getEventState(
     entry,
@@ -201,8 +190,7 @@ export function getBroadcastTiming(
     entry.status === 'cancelled'
       ? events.filter(event => event.type !== 'finish')
       : events
-  const initialChugs = storedChugs.map(chug => (events.length ? null : chug))
-  const replayed = replay(counted, initialChugs, layout)
+  const replayed = replay(counted, players, layout)
   const running =
     live && events.length > 0 && !replayed.seats.some(seat => seat.finish)
   return {
