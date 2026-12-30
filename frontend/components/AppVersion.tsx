@@ -4,12 +4,13 @@ import { useConnection } from '@/contexts/ConnectionContext'
 import loc from '@common/locale/locales'
 import { useEffect, useState } from 'react'
 
-const REPOSITORY = 'kalleruud/chugmania'
 const pageVersion = import.meta.env.VITE_VERSION
 
-async function getLatestRelease(): Promise<string | undefined> {
+async function getLatestRelease(
+  repository: string
+): Promise<string | undefined> {
   const response = await fetch(
-    `https://api.github.com/repos/${REPOSITORY}/releases/latest`
+    `https://api.github.com/repos/${repository}/releases/latest`
   )
   if (!response.ok) return undefined
   const release = (await response.json()) as { tag_name: string }
@@ -22,29 +23,26 @@ function isNewer(version: string, than: string): boolean {
 
 export default function AppVersion() {
   const { loggedInUser } = useAuth()
-  const { serverVersion } = useConnection()
+  const { serverVersion, repository } = useConnection()
   const [latestRelease, setLatestRelease] = useState<string>()
   const isAdmin = loggedInUser?.role === 'admin'
 
   useEffect(() => {
-    if (!isAdmin || !serverVersion) return
-    getLatestRelease().then(setLatestRelease, console.warn)
-  }, [isAdmin, serverVersion])
+    if (!isAdmin || !serverVersion || !repository) return
+    getLatestRelease(repository).then(setLatestRelease, console.warn)
+  }, [isAdmin, serverVersion, repository])
 
-  if (!pageVersion) return null
+  if (!pageVersion || !serverVersion || !repository) return null
 
-  const mustRefresh = !!serverVersion && serverVersion !== pageVersion
+  const mustRefresh = serverVersion !== pageVersion
   const isServerOutdated =
-    isAdmin &&
-    !!serverVersion &&
-    !!latestRelease &&
-    isNewer(latestRelease, serverVersion)
+    isAdmin && !!latestRelease && isNewer(latestRelease, serverVersion)
 
   return (
     <footer className='mt-8 flex flex-col items-center gap-2 text-center text-xs text-muted-foreground tabular-nums'>
       <a
         className='hover:underline'
-        href={`https://github.com/${REPOSITORY}/releases/tag/${pageVersion}`}
+        href={`https://github.com/${repository}/releases/tag/${pageVersion}`}
         rel='noopener noreferrer'
         target='_blank'>
         {pageVersion}

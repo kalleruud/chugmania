@@ -70,6 +70,7 @@ The `/sessions` route shows upcoming and past events. Authorized users may creat
 - `TOKEN_EXPIRY_H` (optional): Override default 1-hour auth token expiry.
 - API tokens: users manage personal tokens on `/tokens` (max 10 active for non-admins). Tokens are signed with `SECRET`, so changing it invalidates every API token as well as every session. API tokens work only on HTTP `/api/*` routes, never as a Socket.IO session.
 - `ALLOW_SIGNUPS` (optional): Set to `true` in the server's runtime environment to enable the public `Registrer` button on the login page. It defaults to disabled. Recreate the container with the new environment to apply a change.
+- `GITHUB_REPOSITORY` (optional): The GitHub repository, as `owner/name`, that the app links to and checks for new releases. Defaults to `kalleruud/chugmania`. Forks that publish their own releases should set it.
 - `.env.example` also exposes `SECRET` for local defaults—never commit secrets.
 
 ## Docker

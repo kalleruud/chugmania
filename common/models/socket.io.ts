@@ -34,7 +34,7 @@ export type ErrorResponse = {
 
 export interface ServerToClientEvents {
   registration_available: (allowSignups: boolean) => void
-  server_version: (version: string) => void
+  server_version: (version: string, repository: string) => void
   recycle_bin_changed: () => void
   all_tournaments: (
     tournaments: TournamentDetails[],
