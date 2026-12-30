@@ -52,6 +52,7 @@ export default function ComboboxMulti<T extends ComboboxLookupItem>({
             type='button'
             size='icon-sm'
             variant='ghost'
+            hidden={selected.length === 1}
             aria-label={`Flytt ${item.label} opp`}
             disabled={disabled || index === 0}
             onClick={() => move(index, -1)}>
@@ -61,6 +62,7 @@ export default function ComboboxMulti<T extends ComboboxLookupItem>({
             type='button'
             size='icon-sm'
             variant='ghost'
+            hidden={selected.length === 1}
             aria-label={`Flytt ${item.label} ned`}
             disabled={disabled || index === selected.length - 1}
             onClick={() => move(index, 1)}>

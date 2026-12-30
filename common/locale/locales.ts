@@ -494,7 +494,10 @@ const no = {
     winnerCode: 'W',
     loserCode: 'L',
     groupMatches: 'Gruppematcher',
-    bracketMatches: 'Turneringsmatcher',
+    bracketMatches: 'Sluttspill',
+    invalidQualifiers:
+      'Velg 2, 4, 8, 16, 32 eller 64 spillere til sluttspillet.',
+    doubleSize: 'Dobbel eliminering krever 4 eller 8 spillere i sluttspillet.',
     create: 'Opprett turnering',
     preview: 'Forhåndsvisning',
     start: 'Start turnering',
@@ -502,7 +505,9 @@ const no = {
     started: 'Turneringen er startet',
     saveChanges: 'Lagre endringer',
     discard: 'Forkast endringer',
-    unsaved: 'Ulagrede endringer. Lagre for å oppdatere forhåndsvisningen.',
+    unsaved: 'Ulagrede endringer',
+    disabled:
+      'Turneringen er deaktivert. Velg antall grupper for å aktivere den igjen.',
     conflict:
       'Turneringen er endret. Se gjennom det oppdaterte oppsettet før du prøver igjen.',
     configConflict:
@@ -522,10 +527,15 @@ const no = {
     keepResults: 'Slett turnering, behold resultater',
     deleteResults: 'Slett turnering og resultater',
     awarded: 'Tildelt seier',
-    groupInfo: (count: number) =>
-      count === 1
+    groupInfo: (count: number, groups: number) => {
+      if (!count)
+        return groups > 1
+          ? 'Seiersprosenten avgjør på tvers av gruppene. Ved likhet teller innbyrdes oppgjør, deretter tie-breaker.'
+          : 'Ved lik seiersprosent teller innbyrdes oppgjør.'
+      return count === 1
         ? 'Vinneren i hver gruppe går videre til sluttspillet.'
-        : `Topp ${count} spillere i hver gruppe går videre til sluttspillet.`,
+        : `Topp ${count} spillere i hver gruppe går videre til sluttspillet.`
+    },
     conditional: 'Hvis nødvendig',
     invalid: 'Ugyldig turneringsoppsett',
     session: `Sessionen er slettet eller avlyst`,

@@ -48,6 +48,32 @@ test('opening rounds separate top seeds and group rivals in 8- and 16-player bra
   }
 }, 15000)
 
+test('tied group winners race for first place and a direct bracket skips byes', async () => {
+  const pool = await api.cup('pool', 8, { groupsCount: 2, advancementCount: 0 })
+  const [a, b, c, d, e, f, g, h] = pool.seededIds
+  await pool.play('group', a, b, h, g, e, f, d, c, a, b, d, c)
+  const result = pool.state()
+  expect(result.completed).toBe(false)
+  expect(result.matches).toHaveLength(12)
+  expect(result.groups.map(group => group.standings[0].user)).toEqual([a, b])
+  const required = result.tieBreakers.filter(lap => lap.required)
+  expect(required.map(lap => lap.user).sort()).toEqual([a, b])
+  await pool.lap(a, { duration: 11000 })
+  await pool.lap(b, { duration: 10000 })
+  expect(pool.state().completed).toBe(true)
+  expect(pool.state().standings[0].user).toBe(b)
+
+  const cup = await api.cup('direct', 5, { groupsCount: 0 })
+  const [one, two, , four] = cup.seededIds
+  expect(cup.state().groups).toEqual([])
+  expect(cup.state().matches).toHaveLength(4)
+  await cup.play('quarter', four)
+  await cup.play('semi', one, two)
+  await cup.play('final', two)
+  expect(cup.state().completed).toBe(true)
+  expect(cup.state().standings[0].user).toBe(two)
+}, 15000)
+
 test('single elimination locks played rounds and applies published ranks only when complete', async () => {
   const single = await api.cup('single', 8, {
     groupsCount: 4,

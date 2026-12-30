@@ -7,12 +7,17 @@ import type {
   TournamentGroup,
   TournamentState,
 } from '@common/models/tournament'
-import { upperStage, validateConfiguration } from '@common/utils/tournament'
+import {
+  bracketSize,
+  tournamentProblem,
+  upperStage,
+} from '@common/utils/tournament'
 import { createHash } from 'node:crypto'
 import type { MatchStage } from '../../../database/schema'
 import { seedingOrder } from './tournament'
 
 type GenerationInput = Pick<TournamentState, 'id' | 'config'>
+const MAX_EMPTY_GROUPS = 32
 
 function groupNames(session: string, count: number): string[] {
   const names = loc.no.tournament.groupNames
@@ -163,36 +168,50 @@ function openingMatchOrder(groups: number, advancementCount: number): number[] {
 }
 
 function createUpperBracket(
+  config: TournamentConfig,
   groups: TournamentGroup[],
-  advancementCount: number,
+  participants: Participant[],
   add: AddFixture
 ): TournamentFixture[][] {
+  const size = bracketSize(config, participants.length)
   const seeds: Slot[] = []
-  for (let rank = 1; rank <= advancementCount; rank++)
-    groups.forEach(group =>
-      seeds.push({ kind: 'group_rank', groupId: group.id, rank })
-    )
-  const openingOrder = openingMatchOrder(groups.length, advancementCount)
-  const upperRounds: TournamentFixture[][] = []
-  let previous: TournamentFixture[] = []
-  let round = 1
-  for (let size = seeds.length; size >= 2; size /= 2) {
-    const next: TournamentFixture[] = []
-    for (let i = 0; i < size / 2; i++) {
-      const slot1: Slot = previous.length
-        ? winner(previous[i * 2])
-        : seeds[openingOrder[i]]
-      const slot2: Slot = previous.length
-        ? winner(previous[i * 2 + 1])
-        : seeds[size - openingOrder[i] - 1]
-      next.push(add(upperStage(size), 'upper', round, slot1, slot2))
-    }
-    upperRounds.push(next)
-    previous = next
-    round++
+  if (groups.length) {
+    for (let rank = 1; rank <= config.advancementCount; rank++)
+      for (const group of groups)
+        seeds.push({ kind: 'group_rank', groupId: group.id, rank })
+  } else {
+    for (const { user } of participants) seeds.push({ kind: 'player', user })
   }
-
-  return upperRounds
+  const order = groups.length
+    ? openingMatchOrder(groups.length, config.advancementCount)
+    : bracketOrder(size / 2)
+  let slots = order.flatMap(i => [seeds[i], seeds.at(size - i - 1)])
+  const rounds: TournamentFixture[][] = []
+  while (slots.length > 1) {
+    const round: TournamentFixture[] = []
+    const next: Slot[] = []
+    for (let i = 0; i < slots.length; i += 2) {
+      const first = slots[i]
+      const second = slots[i + 1]
+      if (!first) throw new Error(loc.no.tournament.invalid)
+      if (!second) {
+        next.push(first)
+        continue
+      }
+      const fixture = add(
+        upperStage(slots.length),
+        'upper',
+        rounds.length + 1,
+        first,
+        second
+      )
+      round.push(fixture)
+      next.push(winner(fixture))
+    }
+    rounds.push(round)
+    slots = next
+  }
+  return rounds
 }
 
 function winner(fixture: TournamentFixture): Slot {
@@ -287,17 +306,18 @@ function generateTournamentGroups(
   inputs: Participant[]
 ): Pick<TournamentState, 'groups' | 'participants'> {
   const config = input.config
-  const groups = groupNames(config.session, config.groupsCount).map(
-    (name, position) => ({
-      id: `${input.id}:group-${position}`,
-      name,
-      position,
-    })
-  )
+  const groups = groupNames(
+    config.session,
+    Math.min(config.groupsCount, Math.max(inputs.length, MAX_EMPTY_GROUPS))
+  ).map((name, position) => ({
+    id: `${input.id}:group-${position}`,
+    name,
+    position,
+  }))
   const participants = inputs.toSorted(seedingOrder).map((player, index) => ({
     ...player,
     admission: index,
-    groupId: groups[snakeGroup(index, groups.length)].id,
+    groupId: groups.length ? groups[snakeGroup(index, groups.length)].id : null,
   }))
   return { groups, participants }
 }
@@ -324,9 +344,11 @@ function generateFixtures(
     return fixture
   }
   createGroupFixtures(participants, groups, add)
-  const upperRounds = createUpperBracket(groups, config.advancementCount, add)
-  if (config.eliminationType === 'double')
-    fixtures = createDoubleEliminationBracket(upperRounds, fixtures, add)
+  if (config.advancementCount) {
+    const upperRounds = createUpperBracket(config, groups, participants, add)
+    if (config.eliminationType === 'double')
+      fixtures = createDoubleEliminationBracket(upperRounds, fixtures, add)
+  }
   assignStageTracks(fixtures, config.stageTracks)
   return fixtures
 }
@@ -338,16 +360,10 @@ export function generateTournament(
 ): TournamentState {
   const input = { id, config }
   const { groups, participants } = generateTournamentGroups(input, inputs)
-  let fixtures: TournamentFixture[] = []
-  if (
-    validateConfiguration(
-      inputs.length,
-      config.groupsCount,
-      config.advancementCount,
-      config.eliminationType
-    )
-  )
-    fixtures = generateFixtures(input, groups, participants)
+  const notReadyReason = tournamentProblem(config, participants.length)
+  const fixtures = notReadyReason
+    ? []
+    : generateFixtures(input, groups, participants)
   return {
     id,
     config,
@@ -356,7 +372,7 @@ export function generateTournament(
     fixtures,
     tieBreakers: [],
     frozenAt: null,
-    notReadyReason: null,
+    notReadyReason,
     cancelled: false,
   }
 }

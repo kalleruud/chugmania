@@ -155,7 +155,7 @@ export default function MatchRow({
         {winnerDuration !== null && (
           <TimePart duration={winnerDuration} status={match.status} />
         )}
-        {!isInactiveFinalReset(match) && (
+        {!match.tournament?.readOnly && !isInactiveFinalReset(match) && (
           <NowButton
             kind='match'
             entry={match}

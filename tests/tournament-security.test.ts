@@ -164,6 +164,13 @@ test('stale edits and unauthorized draft changes are rejected before starting', 
   const draft = await cup.save('stats_only')
   const { config, configKey, previewKey } = draft
   assert(configKey && previewKey)
+  const preview = { ...config, groupsCount: 0 }
+  const broadcasts = player.emit.mock.calls.length
+  const proposed = await TournamentManager.onPreview(owner.socket, preview)
+  api.assertResponse(proposed)
+  expect(proposed.details.matches).toHaveLength(3)
+  expect(player.emit.mock.calls).toHaveLength(broadcasts)
+  expect(await api.getCup(owner.socket, session)).toEqual(draft)
   expect(
     await TournamentManager.onUpdate(owner.socket, { config, configKey: stale })
   ).toEqual({
@@ -172,6 +179,10 @@ test('stale edits and unauthorized draft changes are rejected before starting', 
     details: draft,
   })
   for (const { socket } of [mod, player]) {
+    await assert.rejects(
+      TournamentManager.onPreview(socket, preview),
+      api.denied
+    )
     for (const key of [configKey, stale])
       await assert.rejects(
         TournamentManager.onUpdate(socket, { config, configKey: key }),
@@ -196,6 +207,19 @@ test('stale edits and unauthorized draft changes are rejected before starting', 
     }),
     api.denied
   )
+  const off = await TournamentManager.onUpdate(owner.socket, {
+    config: { ...preview, advancementCount: 0 },
+    configKey,
+  })
+  api.assertResponse(off)
+  assert(off.details)
+  expect(off.details.matches).toEqual([])
+  const view = await TournamentManager.onGet(player.socket, { session })
+  api.assertResponse(view)
+  expect(view.details).toBeNull()
+  await assert.rejects(api.startCup(owner.socket, off.details), {
+    message: loc.no.tournament.disabled,
+  })
 })
 
 test('role changes, withdrawal and deletion update access before and after launch', async () => {

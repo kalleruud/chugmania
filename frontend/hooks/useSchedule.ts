@@ -1,5 +1,10 @@
 import { useData } from '@/contexts/DataContext'
-import { useEffect, useState } from 'react'
+import type { TournamentSchedule } from '@common/models/tournament'
+import { createContext, useContext, useEffect, useState } from 'react'
+
+export const PreviewScheduleContext = createContext<
+  TournamentSchedule | null | undefined
+>(undefined)
 
 const UPDATE_INTERVAL_MS = 15_000
 
@@ -12,9 +17,12 @@ export function useSchedule(session: string | null) {
     return () => clearInterval(interval)
   }, [])
 
-  const schedule = tournaments?.find(
-    tournament => tournament.config.session === session
-  )?.schedule
+  const preview = useContext(PreviewScheduleContext)
+  const schedule =
+    preview !== undefined
+      ? preview
+      : tournaments?.find(tournament => tournament.config.session === session)
+          ?.schedule
   if (!schedule) return undefined
 
   const { startsAt, lateAfter, endsAt, pace } = schedule

@@ -3,13 +3,19 @@ import { useConnection } from '@/contexts/ConnectionContext'
 import { useData } from '@/contexts/DataContext'
 import { trackToLookupItem } from '@/lib/lookup-utils'
 import loc from '@common/locale/locales'
+import type { EventRes } from '@common/models/socket.io'
 import {
   previewVisibilities,
   type TournamentConfig,
   type TournamentDetails,
 } from '@common/models/tournament'
-import { getTournamentStages, stageName } from '@common/utils/tournament'
-import { useState, type SubmitEvent } from 'react'
+import {
+  getTournamentStages,
+  needsTieBreakerTrack,
+  stageName,
+  tournamentEnabled,
+} from '@common/utils/tournament'
+import { useState } from 'react'
 import { toast } from 'sonner'
 import ComboboxMulti from '../ComboboxMulti'
 import Combobox from '../combobox'
@@ -18,154 +24,132 @@ import { Button } from '../ui/button'
 import { NativeSelect } from '../ui/native-select'
 import DeleteTournamentDialog from './DeleteTournamentDialog'
 
+const bracketGroups = [1, 2, 4, 8, 16]
+const allGroups = Array.from({ length: 16 }, (_, i) => i + 1)
+
 export default function TournamentForm({
   details,
-}: {
+  draft,
+  configKey,
+  conflict,
+  change,
+}: Readonly<{
   details: TournamentDetails
-}) {
+  draft?: TournamentConfig
+  configKey?: string | null
+  conflict: boolean
+  change: (next?: TournamentConfig) => void
+}>) {
   const { socket, isConnected } = useConnection()
   const { tracks, applyTournamentDetails } = useData()
-  const [input, setInput] = useState({
-    config: details.config,
-    base: details.config,
-    configKey: details.configKey,
-  })
-  const [saving, setSaving] = useState(false)
-  const [starting, setStarting] = useState(false)
-  const dirty = JSON.stringify(input.config) !== JSON.stringify(input.base)
-  const editor =
-    dirty || saving
-      ? input
-      : {
-          config: details.config,
-          base: details.config,
-          configKey: details.configKey,
-        }
-  const config = editor.config
-  const conflict = dirty && editor.configKey !== details.configKey
-  const disabled = saving || starting || !isConnected || details.cancelled
-  const count = details.participants.length
-  const stages = getTournamentStages(
-    config,
-    Math.max(count, config.groupsCount + 1)
-  )
+  const [busy, setBusy] = useState(false)
+  const disabled = busy || !isConnected || details.cancelled || conflict
+  const config = draft ?? details.config
+  const dirty = !!draft
+  const { groupsCount, advancementCount } = config
+  const enabled = tournamentEnabled(config)
+  const startKey =
+    disabled || dirty || details.notReadyReason ? null : details.previewKey
+  const groupCounts = advancementCount ? bracketGroups : allGroups
+  const stages = getTournamentStages(config, details.participants.length)
   const items =
     tracks?.filter(track => !track.deletedAt).map(trackToLookupItem) ?? []
 
-  function change(next: TournamentConfig) {
-    setInput({ ...editor, config: next })
-  }
-
-  function discard() {
-    setInput({
-      config: details.config,
-      base: details.config,
-      configKey: details.configKey,
+  function changeGroups(count: number) {
+    change({
+      ...config,
+      groupsCount: count,
+      advancementCount:
+        count === 1 && advancementCount === 1 ? 2 : advancementCount,
+      previewVisibility:
+        !count && config.previewVisibility === 'groups_only'
+          ? 'stats_only'
+          : config.previewVisibility,
     })
   }
 
-  async function save(event: SubmitEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (disabled || !dirty || conflict || !editor.configKey) return
-    setSaving(true)
+  async function submit(action: 'save' | 'start') {
+    if (disabled) return
+    setBusy(true)
     try {
-      const response = await socket.emitWithAck('update_tournament', {
-        config,
-        configKey: editor.configKey,
-      })
-      if (!response.success) {
-        if ('details' in response)
-          applyTournamentDetails(response.details, config.session)
-        throw new Error(response.message)
-      }
-      applyTournamentDetails(response.details, config.session)
-      if (response.details)
-        setInput({
-          config: response.details.config,
-          base: response.details.config,
-          configKey: response.details.configKey,
+      let response: EventRes<'update_tournament'>
+      if (action === 'start') {
+        if (!startKey) return
+        response = await socket.emitWithAck('start_tournament', {
+          session: config.session,
+          previewKey: startKey,
         })
-      toast.success(loc.no.tournament.saved)
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : String(error))
-    } finally {
-      setSaving(false)
-    }
-  }
-
-  async function start() {
-    if (
-      disabled ||
-      dirty ||
-      conflict ||
-      details.notReadyReason ||
-      !details.previewKey
-    )
-      return
-    setStarting(true)
-    try {
-      const response = await socket.emitWithAck('start_tournament', {
-        session: config.session,
-        previewKey: details.previewKey,
-      })
-      if (!response.success) {
-        if ('details' in response)
-          applyTournamentDetails(response.details, config.session)
-        throw new Error(response.message)
+      } else {
+        if (!draft) return
+        response = configKey
+          ? await socket.emitWithAck('update_tournament', { config, configKey })
+          : await socket.emitWithAck('create_tournament', config)
       }
-      applyTournamentDetails(response.details, config.session)
-      toast.success(loc.no.tournament.started)
+      if ('details' in response)
+        applyTournamentDetails(response.details, config.session)
+      if (!response.success) throw new Error(response.message)
+      change()
+      toast.success(
+        action === 'start' ? loc.no.tournament.started : loc.no.tournament.saved
+      )
     } catch (error) {
       toast.error(error instanceof Error ? error.message : String(error))
     } finally {
-      setStarting(false)
+      setBusy(false)
     }
   }
 
   return (
-    <form
-      onSubmit={save}
-      className='flex min-w-0 flex-col gap-4 rounded-sm border bg-background p-4'>
+    <section className='flex min-w-0 flex-col gap-4 rounded-sm border bg-background p-4'>
       <header className='flex items-center justify-between gap-2'>
         <h3>{loc.no.tournament.adminPanel}</h3>
-        <DeleteTournamentDialog
-          session={config.session}
-          isDraft
-          disabled={saving || starting}
-        />
+        {configKey && (
+          <DeleteTournamentDialog
+            session={config.session}
+            isDraft
+            disabled={busy || dirty}
+          />
+        )}
       </header>
       <fieldset disabled={disabled} className='flex min-w-0 flex-col gap-4'>
         <div className='flex gap-2'>
           <label className='w-full'>
             Grupper
             <NativeSelect
-              value={config.groupsCount}
-              onChange={e =>
-                change({ ...config, groupsCount: Number(e.target.value) })
-              }>
-              {[1, 2, 4, 8, 16].map(count => (
+              value={groupsCount}
+              onChange={e => changeGroups(Number(e.target.value))}>
+              <option value={0}>
+                {advancementCount ? '0 (kun sluttspill)' : '0 (deaktivert)'}
+              </option>
+              {groupCounts.map(count => (
                 <option key={count} value={count}>
                   {count}
                 </option>
               ))}
             </NativeSelect>
           </label>
-          <label className='w-full'>
+          <label hidden={!groupsCount} className='w-full'>
             Videre fra hver gruppe
             <NativeSelect
-              value={config.advancementCount}
+              value={advancementCount}
               onChange={e =>
                 change({ ...config, advancementCount: Number(e.target.value) })
               }>
-              {[1, 2, 3, 4].map(count => (
-                <option key={count} value={count}>
-                  {count}
-                </option>
-              ))}
+              <option value={0}>0 (kun grupper)</option>
+              {[1, 2, 4]
+                .filter(n => n * groupsCount >= 2)
+                .map(count => (
+                  <option
+                    key={count}
+                    value={count}
+                    disabled={!bracketGroups.includes(groupsCount)}>
+                    {count}
+                  </option>
+                ))}
             </NativeSelect>
           </label>
         </div>
-        <label>
+        <label hidden={!enabled}>
           Forhåndsvisning for deltakere
           <NativeSelect
             value={config.previewVisibility}
@@ -177,12 +161,14 @@ export default function TournamentForm({
             }}>
             <option value='visible'>Vis alt</option>
             <option value='hide_tracks'>Skjul baner</option>
-            <option value='groups_only'>Skjul sluttspill</option>
+            {groupsCount > 0 && (
+              <option value='groups_only'>Vis bare grupper</option>
+            )}
             <option value='stats_only'>Skjul alt</option>
           </NativeSelect>
         </label>
-        <label>
-          Format
+        <label hidden={!advancementCount}>
+          Eliminering
           <NativeSelect
             value={config.eliminationType}
             onChange={e => {
@@ -193,7 +179,7 @@ export default function TournamentForm({
             <option value='double'>Dobbel eliminering</option>
           </NativeSelect>
         </label>
-        <label>
+        <label hidden={!needsTieBreakerTrack(config)}>
           {loc.no.tournament.tieBreakerTrack}
           <Combobox
             items={items}
@@ -249,33 +235,32 @@ export default function TournamentForm({
         </p>
       )}
       <div className='flex flex-wrap gap-2'>
-        <Button type='submit' disabled={disabled || !dirty || conflict}>
+        <Button
+          type='button'
+          disabled={disabled || !dirty}
+          onClick={() => void submit('save')}>
           {loc.no.tournament.saveChanges}
         </Button>
         {dirty && (
           <Button
             type='button'
             variant='outline'
-            disabled={saving || starting}
-            onClick={discard}>
+            disabled={busy}
+            onClick={() => change()}>
             {conflict ? loc.no.tournament.reload : loc.no.tournament.discard}
           </Button>
         )}
-        <ConfirmationButton
-          key={details.previewKey}
-          type='button'
-          disabled={
-            disabled ||
-            dirty ||
-            conflict ||
-            !!details.notReadyReason ||
-            !details.previewKey
-          }
-          confirmText={loc.no.tournament.startConfirm}
-          onClick={() => void start()}>
-          {loc.no.tournament.start}
-        </ConfirmationButton>
+        {configKey && enabled && (
+          <ConfirmationButton
+            key={details.previewKey}
+            type='button'
+            disabled={!startKey}
+            confirmText={loc.no.tournament.startConfirm}
+            onClick={() => void submit('start')}>
+            {loc.no.tournament.start}
+          </ConfirmationButton>
+        )}
       </div>
-    </form>
+    </section>
   )
 }

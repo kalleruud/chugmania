@@ -7,8 +7,10 @@ import {
   firstPendingMatch,
   isInactiveFinalReset,
   stageName,
+  tournamentEnabled,
 } from '@common/utils/tournament'
 import { ChevronDown } from 'lucide-react'
+import type { ReactNode } from 'react'
 import MatchList from '../match/MatchList'
 import SegmentedProgress from '../SegmentedProgress'
 import { Empty } from '../ui/empty'
@@ -22,10 +24,14 @@ import TournamentTieBreakerPanel from './TournamentTieBreakerPanel'
 
 export default function TournamentPanel({
   details,
+  children,
 }: {
   details: TournamentDetails
+  children?: ReactNode
 }) {
   const isPreview = details.status === 'draft'
+  const visibility = isPreview ? details.config.previewVisibility : 'visible'
+  const showMatches = visibility === 'visible' || visibility === 'hide_tracks'
   const { users, activeEntryQueues } = useData()
   const { isLoggedIn, loggedInUser } = useAuth()
   const canEdit = isLoggedIn && loggedInUser.role !== 'user'
@@ -63,7 +69,8 @@ export default function TournamentPanel({
           </div>
           <p className='text-sm text-muted-foreground'>
             {workload.participants} {loc.no.session.participants.toLowerCase()}{' '}
-            · {workload.groups} {loc.no.tournament.groups.toLowerCase()}
+            {workload.groups > 0 &&
+              `· ${workload.groups} ${loc.no.tournament.groups.toLowerCase()}`}
           </p>
 
           {details.notReadyReason && !awaitingSignups && (
@@ -77,9 +84,12 @@ export default function TournamentPanel({
         </header>
       )}
 
-      {isPreview && (
+      {isPreview && (!children || tournamentEnabled(details.config)) && (
         <header className='flex flex-col gap-2 rounded-sm border bg-background p-4'>
-          <dl className='grid grid-cols-2 gap-4 text-sm sm:grid-cols-4'>
+          <dl
+            aria-label={loc.no.tournament.preview}
+            aria-live='polite'
+            className='grid grid-cols-2 gap-4 text-sm sm:grid-cols-4'>
             <div>
               <dt className='text-muted-foreground'>
                 {loc.no.session.participants}
@@ -99,9 +109,9 @@ export default function TournamentPanel({
                 {loc.no.tournament.roundsPerPlayer}
               </dt>
               <dd className='font-kh-interface text-lg tabular-nums'>
-                {workload.matches > 0
-                  ? `${workload.minMatches}–${workload.maxMatches}`
-                  : '–'}
+                {workload.matches ? workload.minMatches : '–'}
+                {workload.minMatches !== workload.maxMatches &&
+                  `–${workload.maxMatches}`}
               </dd>
             </div>
             <TournamentFinish session={details.config.session} />
@@ -109,7 +119,9 @@ export default function TournamentPanel({
         </header>
       )}
 
-      {details.completed && (
+      {children}
+
+      {details.completed && standings.length > 0 && (
         <section className='flex flex-col gap-4'>
           <Podium entries={podium} />
           {rest.length > 0 && (
@@ -128,7 +140,7 @@ export default function TournamentPanel({
         </section>
       )}
 
-      {details.groups.length > 0 && (
+      {visibility !== 'stats_only' && details.groups.length > 0 && (
         <section className='flex flex-col gap-1'>
           <div className='grid gap-4 sm:grid-cols-2'>
             {details.groups.map(group => (
@@ -147,7 +159,10 @@ export default function TournamentPanel({
           <div className='flex items-center gap-2 rounded p-2'>
             <div className='size-2 rounded-full bg-primary' />
             <p className='w-full text-sm text-muted-foreground'>
-              {loc.no.tournament.groupInfo(details.config.advancementCount)}
+              {loc.no.tournament.groupInfo(
+                details.config.advancementCount,
+                details.groups.length
+              )}
             </p>
           </div>
         </section>
@@ -163,7 +178,7 @@ export default function TournamentPanel({
 
       {!isPreview && <TournamentTieBreakerPanel details={details} />}
 
-      {details.matches.length > 0 && (
+      {showMatches && details.matches.length > 0 && (
         <details
           open={!allMatchesPlayed}
           className='group/matches rounded-sm border bg-background p-2'>
@@ -190,7 +205,7 @@ export default function TournamentPanel({
                     details.progress.decided - details.progress.groupDecided,
                   total: details.progress.total - details.progress.groupTotal,
                 },
-              ]}
+              ].filter(segment => segment.total > 0)}
             />
             {Array.from(matchesByStage, ([stage, matches]) => {
               const activeMatches = matches.filter(
@@ -222,7 +237,10 @@ export default function TournamentPanel({
                       className='size-4 shrink-0 transition-transform group-open/stage:rotate-180'
                     />
                   </summary>
-                  <MatchList matches={matches} />
+                  <MatchList
+                    matches={matches}
+                    hideTracks={visibility === 'hide_tracks'}
+                  />
                 </details>
               )
             })}
