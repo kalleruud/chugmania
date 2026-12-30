@@ -130,10 +130,16 @@ export default function MatchInput({
       status: status,
       stage: stage ?? null,
       comment: comment.trim() === '' ? null : comment.trim(),
-      user1DurationMs: digitsToMs(user1Digits),
-      user2DurationMs: digitsToMs(user2Digits),
-      user1ChugDurationMs: digitsToMs(user1ChugDigits),
-      user2ChugDurationMs: digitsToMs(user2ChugDigits),
+      user1DurationMs: editedTime(user1Digits, inputMatch.user1DurationMs),
+      user2DurationMs: editedTime(user2Digits, inputMatch.user2DurationMs),
+      user1ChugDurationMs: editedTime(
+        user1ChugDigits,
+        inputMatch.user1ChugDurationMs
+      ),
+      user2ChugDurationMs: editedTime(
+        user2ChugDigits,
+        inputMatch.user2ChugDurationMs
+      ),
     } satisfies CreateMatchRequest
   }, [
     isCreating,
@@ -149,6 +155,10 @@ export default function MatchInput({
     user2Digits,
     user1ChugDigits,
     user2ChugDigits,
+    inputMatch.user1DurationMs,
+    inputMatch.user2DurationMs,
+    inputMatch.user1ChugDurationMs,
+    inputMatch.user2ChugDurationMs,
   ])
 
   function handleCreate(e: SubmitEvent<HTMLFormElement>) {
@@ -439,6 +449,15 @@ export default function MatchInput({
 function digitsToMs(digits: string[]): number | null {
   const ms = inputListToMs(digits)
   return ms === 0 ? null : ms
+}
+
+// Leaves an unchanged time out, so saving never overwrites a newer result.
+function editedTime(
+  digits: string[],
+  stored: number | null | undefined
+): number | null | undefined {
+  const ms = digitsToMs(digits)
+  return ms === (stored ?? null) ? undefined : ms
 }
 
 function SeatTimes({

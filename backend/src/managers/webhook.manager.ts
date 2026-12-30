@@ -183,21 +183,26 @@ export default class WebhookManager {
     }
   )
 
-  static finishers(capture: string): boolean[] {
+  // Recorded times that are not results, because the player never finished.
+  static unfinishedTimes(capture: string): number[][] {
     const events = this.events(capture)
-    return [0, 1].map(playerIndex => !!firstFinish(events, playerIndex))
+    return [0, 1].map(playerIndex =>
+      firstFinish(events, playerIndex)
+        ? []
+        : getPlayerEvents(events, playerIndex).map(event => event.durationMs)
+    )
   }
 
   private static derivedTimes(
     events: Event[],
     totalPlayers: number
   ): PlayerTimes[] {
-    const isDecided = events.some(isTimedFinish)
+    const hasFinisher = events.some(isTimedFinish)
     return Array.from({ length: totalPlayers }, (_, playerIndex) => {
       const playerEvents = getPlayerEvents(events, playerIndex)
       const finish = firstFinish(events, playerIndex)
       const isDriving =
-        !isDecided && playerEvents.length > 0 && !playerEvents.some(isSkip)
+        !hasFinisher && playerEvents.length > 0 && !playerEvents.some(isSkip)
       const latestDurationMs = isDriving
         ? Math.max(...playerEvents.map(event => event.durationMs))
         : null

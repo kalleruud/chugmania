@@ -584,6 +584,14 @@ test('captured group results can change until they determine a decided final', a
     user1DurationMs: null,
     user2DurationMs: null,
   })
+  const aborted = capture(send)
+  await aborted.post({ ...next.start, map: { ...next.start.map, uid } })
+  await aborted.post({ ...next.checkpoint, sequence: 1 })
+  await aborted.post({ ...next.end, sequence: 2 })
+  const winner = planned.user1
+  await api.editMatch(socket, { id: match.id, status: 'cancelled', winner })
+  expect(final()).toMatchObject({ winner, user2DurationMs: null })
+  await reset(match.id)
   await duel(send, uid, 42000)
   const decided = final()
   expect(decided).toMatchObject({ status: 'completed', winner: planned.user1 })
@@ -681,6 +689,8 @@ test('viewers follow a planned match until the first finish, whatever arrives la
     ended: true,
     seats: [{ finish: 2000, splits: { 1: 500, 4: 2000 } }, chasing],
   })
+  await game.edit({ status: 'completed', winner: match.user2 })
+  expect(game.match().duration).toBe(2100)
   await game.edit({ status: 'planned', winner: null })
   expect((await game.read()).seats[0]).toMatchObject({ chug: null, splits: {} })
 })
@@ -689,28 +699,31 @@ test('a broadcast stays pending behind a lost event until a finish or an admin s
   for (const cancelled of [false, true]) {
     const game = await race()
     await game.start()
-    await game.cross(1, 0, 0)
-    await game.cross(2, 1, 700, 'checkpoint', [1, 1, 1])
+    await game.throttle(1, 0, 40)
+    await game.cross(2, 0, 0)
+    await game.cross(3, 1, 700, 'checkpoint', [1, 1, 1])
     expect(game.match().status).toBe('in_progress')
-    await game.cross(4, 1, 1200, 'checkpoint')
-    await game.end(6)
+    await game.cross(5, 1, 1200, 'checkpoint')
+    await game.end(7)
     expect(await game.read(), `cancelled: ${cancelled}`).toMatchObject({
-      match: { status: 'draft' },
+      match: { status: 'draft', user1DurationMs: null },
       running: false,
       pending: true,
       elapsed: 700,
       seats: [{ finish: null }, { splits: { 1: 700 } }],
     })
-    if (cancelled) await game.edit({ ...game.seats, status: 'cancelled' })
-    await game.cross(5, 0, 1300)
+    if (cancelled) {
+      await game.edit({ ...game.match(), ...game.seats, status: 'completed' })
+      expect(game.match().winner).toBeNull()
+      await game.edit({ status: 'cancelled' })
+    }
+    await game.cross(6, 0, 1300)
     const splits = { 1: 700, 2: 1200 }
     expect(await game.read(), `cancelled: ${cancelled}`).toMatchObject({
       pending: false,
       elapsed: cancelled ? 20000 : 1300,
       seats: [{ finish: cancelled ? null : 1300 }, { finish: null, splits }],
     })
-    await game.cross(3, 1, 0)
-    if (!cancelled) expect(game.match().user2DurationMs).toBeNull()
   }
 })
 

@@ -41,38 +41,39 @@ export default class MatchManager {
     }
   }
 
-  static inferWebhookResult(
+  static settleWebhookResult(
     request: EditMatchRequest,
     match: Match
   ): EditMatchRequest {
-    if (
-      request.status === 'completed' &&
-      match.webhookCapture &&
-      !request.winner
-    ) {
-      const [finished1, finished2] = WebhookManager.finishers(
-        match.webhookCapture
-      )
-      const stored1 = finished1 ? match.user1DurationMs : null
-      const stored2 = finished2 ? match.user2DurationMs : null
-      const first =
-        request.user1DurationMs === undefined
-          ? stored1
-          : request.user1DurationMs
-      const second =
-        request.user2DurationMs === undefined
-          ? stored2
-          : request.user2DurationMs
-      const user1 = request.user1 === undefined ? match.user1 : request.user1
-      const user2 = request.user2 === undefined ? match.user2 : request.user2
-      request = { ...request, winner: null, duration: null }
-      if (first !== null && (second === null || first < second)) {
-        request = { ...request, winner: user1, duration: first }
-      } else if (second !== null && (first === null || second < first)) {
-        request = { ...request, winner: user2, duration: second }
-      }
+    const isDecided = request.status === 'completed' || !!request.winner
+    if (!isDecided || !match.webhookCapture) return request
+    const {
+      user1 = match.user1,
+      user2 = match.user2,
+      user1DurationMs = match.user1DurationMs,
+      user2DurationMs = match.user2DurationMs,
+      winner = match.winner,
+    } = request
+    const unfinished = WebhookManager.unfinishedTimes(match.webhookCapture)
+    // A stored time can be a checkpoint time.
+    const [first, second] = [user1DurationMs, user2DurationMs].map(
+      (duration, seat) =>
+        duration !== null && unfinished[seat].includes(duration)
+          ? null
+          : duration
+    )
+    const result = {
+      ...request,
+      user1DurationMs: first,
+      user2DurationMs: second,
     }
-    return request
+    if (winner)
+      return { ...result, duration: winner === user1 ? first : second }
+    if (first !== null && (second === null || first < second))
+      return { ...result, winner: user1, duration: first }
+    if (second !== null && (first === null || second < first))
+      return { ...result, winner: user2, duration: second }
+    return { ...result, winner: null, duration: null }
   }
 
   public static loadMatches(tournaments: TournamentDetails[]): Match[] {
@@ -129,6 +130,7 @@ export default class MatchManager {
       throw new Error(loc.no.error.messages.not_in_db(request.id))
     }
 
+    request = MatchManager.settleWebhookResult(request, preImageMatch)
     if (TournamentManager.editMatch(request)) {
       RatingManager.recalculate()
       const results = ResultManager.load()
@@ -140,7 +142,6 @@ export default class MatchManager {
       TournamentManager.publish(socket.id, results.tournaments)
       return { success: true }
     }
-    request = MatchManager.inferWebhookResult(request, preImageMatch)
     MatchManager.validateMatchState(request, preImageMatch)
 
     const { id, ...changes } = request

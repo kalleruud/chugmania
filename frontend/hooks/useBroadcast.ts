@@ -38,7 +38,7 @@ function isSameRun(a: ClockResponse, b: ClockResponse): boolean {
   return a.running && b.running && a.capture === b.capture
 }
 
-// Holds the state of one entry and one kind of request, so its component needs a `key` when either changes.
+// Holds state for one entry id and one kind of request, so its component needs a `key` when either changes.
 // Refetches when `entry` or `request` is replaced, so pass the listed entry and a stable function.
 export function useBroadcast<T extends ClockResponse>(
   entry: { id: string },

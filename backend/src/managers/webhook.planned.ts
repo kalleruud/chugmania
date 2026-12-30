@@ -166,7 +166,7 @@ export default class WebhookPlanned {
           }
         }
         if (!match) return
-        const request = MatchManager.inferWebhookResult(
+        const request = MatchManager.settleWebhookResult(
           {
             id: match.id,
             status: 'completed',
