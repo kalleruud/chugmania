@@ -8,6 +8,7 @@ import type {
   CreateApiTokenResponse,
   RevealApiTokenResponse,
 } from './apiToken'
+import type { MatchBroadcast } from './broadcast'
 import type { ChugTimes } from './chugTime'
 import type { ExportCsvResponse, ImportCsvResponse } from './importCsv'
 import type { Match } from './match'
@@ -70,6 +71,7 @@ type Results = {
   import_csv: ImportCsvResponse
   export_csv: ExportCsvResponse
   edit_track: SuccessResponse & { track: Track }
+  get_match_broadcast: MatchBroadcast
   get_track_sectors: TrackSectorsResponse
   import_track: SuccessResponse & { track: Track; created: boolean }
   create_api_token: CreateApiTokenResponse

@@ -11,12 +11,12 @@ import { broadcast } from '../server'
 import AchievementManager from './achievement.manager'
 import AuthManager from './auth.manager'
 import ChugTimeManager from './chugtime.manager'
+import { settleWebhookResult } from './match.settlement'
 import RatingManager from './rating.manager'
 import ResultManager from './result.manager'
 import { seatWinner, swappedManualTimes } from './tournament/tournament'
 import TournamentManager from './tournament/tournament.manager'
 import { validated } from './validated'
-import WebhookManager from './webhook.manager'
 
 export default class MatchManager {
   private static validateMatchState(
@@ -41,43 +41,12 @@ export default class MatchManager {
     }
   }
 
-  static inferWebhookResult(
-    request: EditMatchRequest,
-    match: Match
-  ): EditMatchRequest {
-    if (
-      request.status === 'completed' &&
-      match.webhookCapture &&
-      !request.winner
-    ) {
-      const [finished1, finished2] = WebhookManager.finishers(
-        match.webhookCapture
-      )
-      const stored1 = finished1 ? match.user1DurationMs : null
-      const stored2 = finished2 ? match.user2DurationMs : null
-      const first =
-        request.user1DurationMs === undefined
-          ? stored1
-          : request.user1DurationMs
-      const second =
-        request.user2DurationMs === undefined
-          ? stored2
-          : request.user2DurationMs
-      const user1 = request.user1 === undefined ? match.user1 : request.user1
-      const user2 = request.user2 === undefined ? match.user2 : request.user2
-      request = { ...request, winner: null, duration: null }
-      if (first !== null && (second === null || first < second)) {
-        request = { ...request, winner: user1, duration: first }
-      } else if (second !== null && (first === null || second < first)) {
-        request = { ...request, winner: user2, duration: second }
-      }
-    }
-    return request
-  }
-
-  public static loadMatches(tournaments: TournamentDetails[]): Match[] {
+  public static loadMatches(
+    tournaments: TournamentDetails[],
+    rows = MatchSource.getAll()
+  ): Match[] {
     return TournamentManager.enrich(
-      TournamentSource.visibleMatches(MatchSource.getAll()),
+      TournamentSource.visibleMatches(rows),
       tournaments
     )
   }
@@ -86,6 +55,15 @@ export default class MatchManager {
     return Promise.resolve(
       MatchManager.loadMatches(TournamentManager.getAllTournaments())
     )
+  }
+
+  static findVisible(id: string): Match | undefined {
+    const row = MatchSource.findById(id)
+    if (!row || row.deletedAt) return undefined
+    const tournament = row.session
+      ? TournamentManager.getDetails(row.session)
+      : null
+    return MatchManager.loadMatches(tournament ? [tournament] : [], [row]).at(0)
   }
 
   static onCreateMatch = validated('create_match', async (socket, request) => {
@@ -117,6 +95,7 @@ export default class MatchManager {
       throw new Error(loc.no.error.messages.not_in_db(request.id))
     }
 
+    request = settleWebhookResult(request, preImageMatch)
     if (TournamentManager.editMatch(request)) {
       RatingManager.recalculate()
       const results = ResultManager.load()
@@ -128,7 +107,6 @@ export default class MatchManager {
       TournamentManager.publish(socket.id, results.tournaments)
       return { success: true }
     }
-    request = MatchManager.inferWebhookResult(request, preImageMatch)
     MatchManager.validateMatchState(request, preImageMatch)
 
     const { id, ...changes } = request

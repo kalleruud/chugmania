@@ -2,6 +2,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import { useData } from '@/contexts/DataContext'
 import { useTimeEntryInput } from '@/contexts/TimeEntryInputContext'
 import { useActiveEntries } from '@/hooks/useActiveEntries'
+import { useOpenMatchBroadcast } from '@/hooks/useOpenMatchBroadcast'
 import loc from '@common/locale/locales'
 import type { Match } from '@common/models/match'
 import {
@@ -248,6 +249,7 @@ export function TimeEntryList({
   const [filterType, setFilterType] = useState<FilterType>(filter)
   const [drivingTime, setDrivingTime] = useState(false)
   const { open, openMatch } = useTimeEntryInput()
+  const openBroadcast = useOpenMatchBroadcast()
 
   const canCreateMatch =
     matches !== undefined && isLoggedIn && loggedInUser.role !== 'user'
@@ -275,8 +277,8 @@ export function TimeEntryList({
       : undefined
 
   function openEntry(entry: ListEntry) {
-    if (!entry.match) open(entry)
-    else if (!entry.match.tournament?.readOnly) openMatch(entry.match)
+    if (entry.match) openBroadcast(entry.match)
+    else open(entry)
   }
 
   if (allEntries.length === 0 && untimedMatches.length === 0) {

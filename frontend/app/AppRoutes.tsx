@@ -6,6 +6,7 @@ import Layout from './Layout'
 const AdminPage = lazy(() => import('./pages/AdminPage'))
 const ChugsPage = lazy(() => import('./pages/ChugsPage'))
 const Home = lazy(() => import('./pages/HomePage'))
+const MatchBroadcastPage = lazy(() => import('./pages/MatchBroadcastPage'))
 const SessionPage = lazy(() => import('./pages/SessionPage'))
 const SessionsPage = lazy(() => import('./pages/SessionsPage'))
 const TokensPage = lazy(() => import('./pages/TokensPage'))
@@ -24,6 +25,9 @@ export default function AppRoutes() {
         </main>
       }>
       <Routes>
+        <Route element={<Layout bare />}>
+          <Route path='broadcast/:id' element={<MatchBroadcastPage />} />
+        </Route>
         <Route element={<Layout />}>
           <Route index element={<Home />} />
           <Route path='chugs' element={<ChugsPage />} />

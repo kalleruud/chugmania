@@ -1,17 +1,20 @@
 import loc from '@common/locale/locales'
+import type { EditMatchRequest } from '@common/models/match'
+import type { CreateTrack } from '@common/models/track'
 import type { UserInfo } from '@common/models/user'
 import { getSessionQueue } from '@common/utils/activeEntry'
 import { expect, setSystemTime, test } from 'bun:test'
 import assert from 'node:assert/strict'
 import AdminManager from '../backend/src/managers/admin.manager'
+import BroadcastManager from '../backend/src/managers/broadcast.manager'
 import WebhookManager from '../backend/src/managers/webhook.manager'
 import { isWebhookEvent } from '../backend/src/models/webhook'
-import type { Event } from '../backend/src/models/webhook.generated'
+import type { Event, StartEvent } from '../backend/src/models/webhook.generated'
 import { json, serve } from './downloads'
 import nextFixture from './fixtures/webhook-next.json'
 import turboFixture from './fixtures/webhook-turbo.json'
 import { setupHttp, webhook } from './http'
-import { broadcast, latest } from './setup'
+import { broadcast, broadcastTournaments, latest } from './setup'
 import * as api from './utils'
 
 const request = setupHttp()
@@ -135,7 +138,7 @@ test('Next retries preserve finish times, sectors and the private capture link',
   expect(matches()).toMatchObject([
     {
       user1DurationMs: 41000,
-      user2DurationMs: 12000,
+      user2DurationMs: null,
       user1ChugDurationMs: 150,
       status: 'draft',
     },
@@ -300,7 +303,8 @@ test('skipping before a valid throttle releases the planned lap', async () => {
   await post({ ...turbo.start, map: { ...turbo.start.map, uid } })
   expect(laps()[0].status).toBe('in_progress')
   await post({ ...turbo.throttle, durationMs: 99 })
-  await post({ ...turbo.end, sequence: 2 })
+  await post({ ...turbo.finish, sequence: 2, durationMs: 0 })
+  await post({ ...turbo.end, sequence: 3 })
   expect(laps()).toMatchObject([
     { user, track, status: 'planned', webhookCapture: null },
   ])
@@ -503,6 +507,8 @@ test('captured group results can change until they determine a decided final', a
   const { session, socket, send, matches } = await startSessionToday(players)
   const uid = 'cup-map'
   const draft = await api.draftCup(socket, session, { uid })
+  const [{ id }] = draft.matches
+  await assert.rejects(BroadcastManager.onGetMatchBroadcast(socket, { id }))
   const state = () => api.getCup(socket, session)
   const started = await api.startCup(socket, draft)
   const [planned] = started.matches
@@ -578,6 +584,17 @@ test('captured group results can change until they determine a decided final', a
     user1DurationMs: null,
     user2DurationMs: null,
   })
+  const aborted = capture(send)
+  await aborted.post({ ...next.start, map: { ...next.start.map, uid } })
+  await aborted.post({ ...next.checkpoint, sequence: 1 })
+  await aborted.post({ ...next.end, sequence: 3 })
+  const winner = planned.user1
+  await api.editMatch(socket, { id: match.id, status: 'cancelled', winner })
+  await aborted.post({ ...next.finish, sequence: 2 })
+  const [cup] = broadcastTournaments.mock.lastCall?.[0] ?? []
+  const late = cup.matches.find(m => m.id === match.id)
+  expect(late).toMatchObject({ winner, duration: 41000, user2DurationMs: null })
+  await reset(match.id)
   await duel(send, uid, 42000)
   const decided = final()
   expect(decided).toMatchObject({ status: 'completed', winner: planned.user1 })
@@ -585,3 +602,170 @@ test('captured group results can change until they determine a decided final', a
   expect(group()).toMatchObject({ user1: planned.user1, winner: planned.user1 })
   expect(final()).toEqual(decided)
 }, 30000)
+
+type SeatEvent = 'checkpoint' | 'lap' | 'respawn' | 'finish'
+type Point = [lap: number, index: number, overall: number]
+
+async function race(saved: Partial<CreateTrack> = {}) {
+  const { socket, session, user, send, matches } = await startSessionToday()
+  const uid = Bun.randomUUIDv7()
+  const [{ id: track }] = await api.createTracks(1, { uid, ...saved })
+  const user2 = (await api.createUser(`rival-${uid}`)).id
+  const { post } = capture(send)
+  const { start, throttle, finish, end } = next
+  const match = () => matches()[0]
+  return {
+    seats: { track, user1: user, user2 },
+    socket,
+    session,
+    match,
+    start: (map: Partial<StartEvent['map']> = {}) =>
+      post({
+        ...start,
+        map: { ...start.map, checkpointsPerLap: 2, uid, ...map },
+      }),
+    throttle: (sequence: number, seat: number, durationMs: number) =>
+      post({ ...throttle, sequence, player: start.players[seat], durationMs }),
+    cross: (
+      sequence: number,
+      seat: number,
+      durationMs: number,
+      type: SeatEvent = 'finish',
+      [lapNumber, checkpointLapIndex, checkpointIndex]: Point = [1, 2, 2]
+    ) =>
+      post({
+        ...finish,
+        type,
+        sequence,
+        durationMs,
+        player: start.players[seat],
+        checkpoint: { lapNumber, checkpointLapIndex, checkpointIndex },
+      }),
+    end: (sequence: number) => post({ ...end, sequence, durationMs: 20000 }),
+    read: async (actor = socket) => {
+      const { id } = match()
+      const data = await BroadcastManager.onGetMatchBroadcast(actor, { id })
+      api.assertResponse(data)
+      return data
+    },
+    edit: (fields: Partial<EditMatchRequest>) =>
+      api.editMatch(socket, { id: match().id, ...fields }),
+  }
+}
+
+test('viewers follow a planned match until the first finish, whatever arrives late', async () => {
+  const game = await race()
+  const { id } = await api.createMatch(game.socket, game.session, game.seats)
+  await api.pinEntry(game.socket, game.session, { kind: 'match', id })
+  await game.start({ isLaps: true, totalLaps: 2, checkpointsPerLap: 1 })
+  await game.throttle(1, 0, 40)
+  setSystemTime(Date.now() + 10000)
+  await game.cross(2, 0, 500, 'checkpoint', [1, 1, 1])
+  await game.cross(3, 1, 600, 'respawn', [1, 0, 0])
+  await game.cross(5, 1, 2100, 'finish', [2, 2, 4])
+  const viewer = await api.loginAs('broadcast-viewer')
+  const chasing = { chug: null, finish: null, splits: {}, respawn: 600 }
+  expect(await game.read(viewer)).toEqual({
+    success: true,
+    match: game.match(),
+    capture: game.match().webhookCapture,
+    elapsed: 10040,
+    running: true,
+    ended: false,
+    pending: false,
+    laps: 2,
+    sectors: 2,
+    seats: [
+      { chug: 40, finish: null, splits: { 1: 500 }, respawn: null },
+      chasing,
+    ],
+  })
+  await assert.rejects(game.read(api.createTestSocket('anonymous')))
+
+  await game.edit({ user1DurationMs: 500 })
+  await game.cross(4, 0, 2000, 'finish', [2, 2, 4])
+  await game.end(6)
+  const { match, ...timing } = await game.read()
+  expect(match).toMatchObject({ winner: match.user1, duration: 2000 })
+  expect(timing).toMatchObject({
+    elapsed: 2000,
+    running: false,
+    ended: true,
+    seats: [{ finish: 2000, splits: { 1: 500, 4: 2000 } }, chasing],
+  })
+  await game.edit({ winner: match.user2 })
+  await game.edit({ user2DurationMs: 2200 })
+  expect(game.match().duration).toBe(2200)
+  await game.edit({ status: 'planned', winner: null })
+  expect((await game.read()).seats[0]).toMatchObject({ chug: null, splits: {} })
+})
+
+test('a lost event keeps a broadcast pending, and a late finish counts on open and closed matches', async () => {
+  for (const closed of ['', 'completed', 'cancelled']) {
+    const cancelled = closed === 'cancelled'
+    const game = await race()
+    await game.start()
+    await game.throttle(1, 0, 40)
+    await game.cross(2, 0, 0)
+    await game.cross(3, 1, 700, 'checkpoint', [1, 1, 1])
+    expect(game.match().status).toBe('in_progress')
+    await game.cross(5, 1, 1200, 'checkpoint')
+    await game.end(7)
+    expect(await game.read(), `closed: ${closed}`).toMatchObject({
+      match: { status: 'draft', user1DurationMs: null },
+      running: false,
+      pending: true,
+      elapsed: 700,
+      seats: [{ finish: null }, { splits: { 1: 700 } }],
+    })
+    // Both are first completed too early, as an admin might do while it waits.
+    if (closed) {
+      await game.edit({ ...game.match(), ...game.seats, status: 'completed' })
+      expect(game.match().winner).toBeNull()
+      if (cancelled) await game.edit({ status: 'cancelled' })
+    }
+    await game.cross(6, 0, 1350)
+    await game.cross(4, 0, 1300)
+    const splits = { 1: 700, 2: 1200 }
+    expect(await game.read(), `closed: ${closed}`).toMatchObject({
+      match: { user1DurationMs: 1300 },
+      pending: false,
+      elapsed: cancelled ? 20000 : 1300,
+      seats: [{ finish: cancelled ? null : 1300 }, { finish: null, splits }],
+    })
+    if (cancelled) await game.edit({ status: 'draft' })
+    const winner = game.seats.user1
+    await game.edit(
+      closed === 'completed' ? { winner } : { status: 'completed' }
+    )
+    await game.edit(game.seats)
+    expect(game.match()).toMatchObject({ winner, duration: 1300 })
+    await game.edit({ user1DurationMs: null })
+    await game.edit({ user2DurationMs: 1400 })
+    expect(game.match()).toMatchObject({ winner, duration: null })
+  }
+})
+
+test('a broadcast layout comes from the start, then the capture, then the saved track', async () => {
+  type Case = [Partial<CreateTrack>, number[], [SeatEvent, Point]?, object?]
+  const open = { isLaps: true, totalLaps: undefined, checkpointsPerLap: 1 }
+  const sprint = { isLaps: false, totalLaps: undefined }
+  const cases: Case[] = [
+    [{ totalLaps: 1 }, [2, 2], ['lap', [2, 0, 2]], open],
+    [{ totalLaps: 3 }, [2, 2], ['finish', [2, 2, 4]], open],
+    [{ totalLaps: 3 }, [1, 3], ['checkpoint', [1, 1, 1]], sprint],
+    [{ checkpointsPerLap: 2 }, [2, 4], ['checkpoint', [2, 1, 5]]],
+    [{ checkpointsPerLap: 2 }, [1, 5], ['checkpoint', [1, 4, 4]]],
+    [{ totalLaps: 3, checkpointsPerLap: 4 }, [3, 5]],
+  ]
+  for (const [i, [saved, layout, crossing, map]] of cases.entries()) {
+    const { socket, session, seats, ...game } = await race(saved)
+    if (map) await game.start(map)
+    if (crossing) await game.cross(1, 0, 1000, ...crossing)
+    else await api.createMatch(socket, session, seats)
+    await game.edit({ track: seats.track })
+    await api.deleteTrack(socket, seats.track)
+    const { laps, sectors } = await game.read()
+    expect([laps, sectors], `case ${i}`).toEqual(layout)
+  }
+})

@@ -24,6 +24,7 @@ import ActiveEntryManager from './managers/activeEntry.manager'
 import AdminManager from './managers/admin.manager'
 import ApiTokenManager from './managers/apiToken.manager'
 import AuthManager from './managers/auth.manager'
+import BroadcastManager from './managers/broadcast.manager'
 import ChugTimeManager from './managers/chugtime.manager'
 import MatchManager from './managers/match.manager'
 import MinimapManager from './managers/minimap/minimap.manager'
@@ -252,6 +253,7 @@ async function Connect(s: TypedSocket) {
   setup(s, 'import_track', TrackImportManager.onImportTrack)
   setup(s, 'edit_track', TrackManager.onEditTrack)
   setup(s, 'delete_track', TrackManager.onDeleteTrack)
+  setup(s, 'get_match_broadcast', BroadcastManager.onGetMatchBroadcast)
   setup(s, 'get_track_sectors', WebhookManager.onGetTrackSectors)
   setup(s, 'create_api_token', ApiTokenManager.onCreateApiToken)
   setup(s, 'revoke_api_token', ApiTokenManager.onRevokeApiToken)

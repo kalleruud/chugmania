@@ -542,6 +542,7 @@ const no = {
   activeEntry: {
     live: 'LIVE',
     now: 'Nå',
+    ready: 'Klar',
     next: 'Neste',
     ownNext: 'Din neste match',
     setNow: 'Fest som Nå',
@@ -559,6 +560,22 @@ const no = {
       notSelectable:
         'Bare uspilte oppføringer i denne sessionen kan settes som Nå',
     },
+  },
+  broadcast: {
+    offline: 'Frakoblet',
+    retrying: 'Henter på nytt',
+    failed: 'Kunne ikke hente tidene',
+    matchNotFound: 'Fant ikke matchen',
+    unknownTrack: 'Ukjent bane',
+    aborted: 'Avbrutt',
+    fullscreen: 'Fullskjerm',
+    exitFullscreen: 'Lukk fullskjerm',
+    close: 'Lukk',
+    sectorTime: 'Sektortid',
+    personalBest: 'Personlig beste',
+    bestSector: 'Beste sektor',
+    lap: (lap: number) => `Runde ${lap}`,
+    error: { invalid_layout: 'Banen har et ugyldig oppsett.' },
   },
   match: {
     vs: 'vs',
@@ -597,6 +614,7 @@ const no = {
       session: 'Session',
       status: 'Status',
       winner: 'Vinner',
+      loser: 'Taper',
       stage: 'Nivå',
       comment: 'Kommentar',
     },

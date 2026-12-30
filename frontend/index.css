@@ -1,10 +1,13 @@
 @import 'tailwindcss';
 @import 'tailwindcss-safe-area';
 @import './styles/fonts.css';
+@import './styles/broadcast.css';
 @import 'tw-animate-css';
 
 /* stylelint-disable-next-line at-rule-no-unknown */
 @custom-variant dark (&:is(.dark *));
+@custom-variant wide (@media (min-aspect-ratio: 19/10));
+@custom-variant no-hover (@media (hover: none));
 
 @layer base {
   html {

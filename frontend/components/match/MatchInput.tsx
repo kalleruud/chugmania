@@ -17,11 +17,9 @@ import type { EntryStatus } from '@common/models/entry'
 import type { CreateMatchRequest, Match } from '@common/models/match'
 import type { SessionWithSignups } from '@common/models/session'
 import type { Track } from '@common/models/track'
-import type { UserInfo } from '@common/models/user'
 import { isOngoing } from '@common/utils/date'
 import { durationToInputList, inputListToMs } from '@common/utils/time'
 import {
-  useMemo,
   useState,
   type ComponentProps,
   type Dispatch,
@@ -69,10 +67,6 @@ export default function MatchInput({
   const tournament = inputMatch.tournament
   const locked = disabled || !!tournament
   const isCreating = !inputMatch.id
-  const initialUser1: UserInfo | null =
-    users?.find(u => u.id === inputMatch.user1) ?? null
-  const initialUser2: UserInfo | null =
-    users?.find(u => u.id === inputMatch.user2) ?? null
   const isSelectableTrack = (t: Track) =>
     !t.deletedAt || (!isCreating && t.id === inputMatch.track)
   const initialTrack: Track | null = isCreating
@@ -86,18 +80,21 @@ export default function MatchInput({
       sessions?.find(u => u.id === paramId) ??
       null)
     : (sessions?.find(u => u.id === inputMatch.session) ?? null)
-  const initialWinner: string | null = inputMatch.winner ?? null
-  const initialStatus: EntryStatus = inputMatch.status ?? 'planned'
-  const initialStage: MatchStage | null = inputMatch.stage ?? null
 
-  const [user1, setUser1] = useState(initialUser1)
-  const [user2, setUser2] = useState(initialUser2)
+  const [user1, setUser1] = useState(
+    users?.find(u => u.id === inputMatch.user1) ?? null
+  )
+  const [user2, setUser2] = useState(
+    users?.find(u => u.id === inputMatch.user2) ?? null
+  )
   const [track, setTrack] = useState(initialTrack)
 
   const [session, setSession] = useState(initialSession)
-  const [winner, setWinner] = useState(initialWinner)
-  const [status, setStatus] = useState(initialStatus)
-  const [stage, setStage] = useState(initialStage)
+  const [winner, setWinner] = useState(inputMatch.winner ?? null)
+  const [status, setStatus] = useState<EntryStatus>(
+    inputMatch.status ?? 'planned'
+  )
+  const [stage, setStage] = useState(inputMatch.stage ?? null)
   const [comment, setComment] = useState(inputMatch.comment ?? '')
   const [user1Digits, setUser1Digits] = useState(
     durationToInputList(inputMatch.user1DurationMs)
@@ -111,49 +108,33 @@ export default function MatchInput({
   const [user2ChugDigits, setUser2ChugDigits] = useState(
     durationToInputList(inputMatch.user2ChugDurationMs)
   )
-  const times = {
+  const values = {
+    user1: user1?.id ?? null,
+    user2: user2?.id ?? null,
+    track: track?.id ?? null,
+    session: session?.id ?? null,
+    winner: !winner || winner === 'none' ? null : winner,
+    status,
+    stage,
+    comment: comment.trim() || null,
     user1DurationMs: digitsToMs(user1Digits),
     user2DurationMs: digitsToMs(user2Digits),
     user1ChugDurationMs: digitsToMs(user1ChugDigits),
     user2ChugDurationMs: digitsToMs(user2ChugDigits),
   }
-
-  const request = useMemo(() => {
-    if (isCreating && !track) return undefined
-
-    return {
-      user1: user1?.id ?? null,
-      user2: user2?.id ?? null,
-      track: track?.id,
-      session: session?.id ?? null,
-      winner: !winner || winner === 'none' ? null : winner,
-      status: status,
-      stage: stage ?? null,
-      comment: comment.trim() === '' ? null : comment.trim(),
-      user1DurationMs: digitsToMs(user1Digits),
-      user2DurationMs: digitsToMs(user2Digits),
-      user1ChugDurationMs: digitsToMs(user1ChugDigits),
-      user2ChugDurationMs: digitsToMs(user2ChugDigits),
-    } satisfies CreateMatchRequest
-  }, [
-    isCreating,
-    user1,
-    user2,
-    track,
-    session,
-    winner,
-    status,
-    stage,
-    comment,
-    user1Digits,
-    user2Digits,
-    user1ChugDigits,
-    user2ChugDigits,
-  ])
+  const [initialValues] = useState(values)
+  // Only changes are sent, because the server reads an empty time as cleared.
+  const changes: Partial<typeof values> = Object.fromEntries(
+    Object.entries(values).filter(
+      ([key, value]) => value !== initialValues[key as keyof typeof values]
+    )
+  )
+  const hasChanges = Object.keys(changes).length > 0
 
   function handleCreate(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault()
-    if (!request) return toast.error(loc.no.match.toast.validationError)
+    if (!track) return toast.error(loc.no.match.toast.validationError)
+    const request: CreateMatchRequest = { ...values, track: track.id }
 
     toast.promise(
       socket.emitWithAck('create_match', request).then(r => {
@@ -168,40 +149,19 @@ export default function MatchInput({
     e.preventDefault()
     const id = inputMatch.id
     if (!id) return
+    if (!hasChanges) return onSubmitResponse?.(true)
 
     toast.promise(
-      socket
-        .emitWithAck('edit_match', {
-          id,
-          ...request,
-        })
-        .then(r => {
-          onSubmitResponse?.(r.success)
-          if (!r.success) throw new Error(r.message)
-        }),
+      socket.emitWithAck('edit_match', { id, ...changes }).then(r => {
+        onSubmitResponse?.(r.success)
+        if (!r.success) throw new Error(r.message)
+      }),
       loc.no.match.toast.update
     )
   }
 
   const canSwapSeats =
-    !disabled && !!user1 && !!user2 && (isCreating || !hasUnsavedChanges())
-
-  function hasUnsavedChanges() {
-    return (
-      user1?.id !== initialUser1?.id ||
-      user2?.id !== initialUser2?.id ||
-      track?.id !== initialTrack?.id ||
-      session?.id !== initialSession?.id ||
-      winner !== initialWinner ||
-      status !== initialStatus ||
-      stage !== initialStage ||
-      comment !== (inputMatch.comment ?? '') ||
-      times.user1DurationMs !== (inputMatch.user1DurationMs ?? null) ||
-      times.user2DurationMs !== (inputMatch.user2DurationMs ?? null) ||
-      times.user1ChugDurationMs !== (inputMatch.user1ChugDurationMs ?? null) ||
-      times.user2ChugDurationMs !== (inputMatch.user2ChugDurationMs ?? null)
-    )
-  }
+    !disabled && !!user1 && !!user2 && (isCreating || !hasChanges)
 
   function handleSwapSeats() {
     const id = inputMatch.id

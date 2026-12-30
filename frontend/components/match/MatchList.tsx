@@ -1,6 +1,6 @@
 import { useData } from '@/contexts/DataContext'
-import { useTimeEntryInput } from '@/contexts/TimeEntryInputContext'
 import { useActiveEntries } from '@/hooks/useActiveEntries'
+import { useOpenMatchBroadcast } from '@/hooks/useOpenMatchBroadcast'
 import loc from '@common/locale/locales'
 import type { Match } from '@common/models/match'
 import { Fragment } from 'react'
@@ -23,7 +23,7 @@ function groupByTrack(matches: Match[]): TrackGroup[] {
 
 export default function MatchList({ matches }: Readonly<{ matches: Match[] }>) {
   const { tracks } = useData()
-  const { openMatch } = useTimeEntryInput()
+  const openBroadcast = useOpenMatchBroadcast()
   const { getNow } = useActiveEntries()
 
   if (matches.length === 0) {
@@ -55,9 +55,7 @@ export default function MatchList({ matches }: Readonly<{ matches: Match[] }>) {
                     key={match.id}
                     item={match}
                     className={isNow ? 'rounded-none px-4 py-3' : 'px-4 py-3'}
-                    onClick={() => {
-                      if (!match.tournament?.readOnly) openMatch(match)
-                    }}
+                    onClick={() => openBroadcast(match)}
                     hideTrack
                   />
                 )
