@@ -70,6 +70,7 @@ The `/sessions` route shows upcoming and past events. Authorized users may creat
 - `TOKEN_EXPIRY_H` (optional): Override default 1-hour auth token expiry.
 - API tokens: users manage personal tokens on `/tokens` (max 10 active for non-admins). Tokens are signed with `SECRET`, so changing it invalidates every API token as well as every session. API tokens work only on HTTP `/api/*` routes, never as a Socket.IO session.
 - `ALLOW_SIGNUPS` (optional): Set to `true` in the server's runtime environment to enable the public `Registrer` button on the login page. It defaults to disabled. Recreate the container with the new environment to apply a change.
+- `GITHUB_REPOSITORY` (optional): The GitHub repository, as `owner/name`, that the app links to and checks for new releases. Defaults to `kalleruud/chugmania`. Forks that publish their own releases should set it.
 - `.env.example` also exposes `SECRET` for local defaults—never commit secrets.
 
 ## Docker
@@ -78,6 +79,28 @@ The `/sessions` route shows upcoming and past events. Authorized users may creat
 - Run: `docker run -p 6996:6996 -v ./data:/app/data --env-file .env chugmania`
 - The entrypoint executes `bun run start`, so migrations apply automatically before serving.
 - Mount `/app/data` as a volume to persist the SQLite database across restarts. For a bind mount, give UID and GID 65534 (`nobody:nogroup`) write access to the host directory and all SQLite files.
+
+## Releases
+
+Merge a PR from `develop` to `main` with a merge commit. The publish workflow then:
+
+1. Builds the image and pushes it to Docker Hub as `latest` and as its version. The version is the workflow's run number, such as `v65`.
+2. Tags the commit and creates a GitHub Release that lists the merged PRs. The app links to it at the bottom of every page once you are logged in.
+
+Below the version, the app asks you to reload when the server runs another version than the page. Admins who open the app also see a warning when the server is behind the latest GitHub Release, for example because Watchtower has stopped.
+
+[Watchtower](https://watchtower.nickfedor.com) 1.26 or newer deploys the new `latest`. Set `WATCHTOWER_CONTAINER_SCHEDULES=true` on Watchtower and give the Chugmania container this label to check every minute:
+
+```
+com.centurylinklabs.watchtower.schedule=@every 1m
+```
+
+Nothing rolls back automatically once the app has started, because the new version may have migrated the database. When a release is bad:
+
+- Release a fix. If the app has stopped or keeps restarting, also pull `latest` and recreate the container yourself, because Watchtower ignores such containers.
+- To go back, set the image to an earlier version. Do this only if `drizzle/` did not change between the two versions. Otherwise, also restore a database backup from before the release.
+
+Never re-run an old publish run. It moves `latest` back to old code, which Watchtower then deploys. Run the workflow again on `main` instead.
 
 ## Contributing
 

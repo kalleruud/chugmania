@@ -20,6 +20,8 @@ type ConnectionContextType = {
   socket: typeof socket
   isConnected: boolean
   allowSignups: boolean
+  serverVersion: string | undefined
+  repository: string | undefined
   setToken: typeof setToken
 }
 
@@ -46,9 +48,15 @@ export function ConnectionProvider({
   >(socket.connected)
 
   const [allowSignups, setAllowSignups] = useState(false)
+  const [serverVersion, setServerVersion] = useState<string>()
+  const [repository, setRepository] = useState<string>()
 
   useEffect(() => {
     socket.on('registration_available', setAllowSignups)
+    socket.on('server_version', (version, repository) => {
+      setServerVersion(version)
+      setRepository(repository)
+    })
     socket.on('connect', () => {
       console.log('Connected to backend:', socket.id)
       setIsConnected(socket.connected)
@@ -69,6 +77,7 @@ export function ConnectionProvider({
 
     return () => {
       socket.off('registration_available', setAllowSignups)
+      socket.off('server_version')
       socket.off('connect')
       socket.off('disconnect')
       socket.off('connect_error')
@@ -81,9 +90,11 @@ export function ConnectionProvider({
       socket,
       isConnected,
       allowSignups,
+      serverVersion,
+      repository,
       setToken,
     }),
-    [socket, isConnected, allowSignups]
+    [socket, isConnected, allowSignups, serverVersion, repository]
   )
 
   return (

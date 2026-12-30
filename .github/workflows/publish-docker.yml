@@ -5,17 +5,16 @@ on:
   push:
     branches:
       - main
-    paths:
-      - '**/*.ts'
-      - package.json
-      - bun.lock
-      - tsconfig*
-      - dockerfile
-      - '**/publish-docker.yml'
+
+permissions:
+  contents: write
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
+
+env:
+  VERSION: v${{ github.run_number }}
 
 jobs:
   docker:
@@ -41,4 +40,15 @@ jobs:
           file: ./dockerfile
           push: true
           platforms: linux/amd64,linux/arm64
-          tags: ${{ vars.DOCKER_USERNAME }}/chugmania
+          build-args: VITE_VERSION=${{ env.VERSION }}
+          tags: |
+            ${{ vars.DOCKER_USERNAME }}/chugmania:latest
+            ${{ vars.DOCKER_USERNAME }}/chugmania:${{ env.VERSION }}
+
+      - name: Tag commit & create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view "$VERSION" >/dev/null 2>&1; then
+            gh release create "$VERSION" --target "$GITHUB_SHA" --title "$VERSION" --generate-notes
+          fi

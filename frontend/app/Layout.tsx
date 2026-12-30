@@ -1,4 +1,5 @@
 import AchievementToasts from '@/components/achievement/AchievementToasts'
+import AppVersion from '@/components/AppVersion'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
@@ -30,6 +31,7 @@ export default function Layout() {
         <div className='w-full max-w-2xl'>
           <main className='z-0 pb-28'>
             <Outlet />
+            <AppVersion />
           </main>
         </div>
       </div>

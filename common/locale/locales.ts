@@ -92,6 +92,11 @@ const no = {
     copyFailed: 'Kunne ikke kopiere verdien',
     expand: 'Vis hele teksten',
   },
+  version: {
+    refresh: (version: string) => `Last inn siden på nytt for å få ${version}`,
+    serverOutdated: (current: string, latest: string) =>
+      `Serveren kjører ${current}, men ${latest} er ute. Den må oppdateres.`,
+  },
   admin: {
     title: 'Admin',
     description: 'Det som skjer i admin panelet, blir i admin panelet.',

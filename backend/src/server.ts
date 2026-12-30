@@ -41,6 +41,7 @@ import WebhookManager from './managers/webhook.manager'
 
 const isProduction = process.env.NODE_ENV === 'production'
 let port = process.env.PORT ? Number.parseInt(process.env.PORT) : 6996
+const REPOSITORY = process.env.GITHUB_REPOSITORY || 'kalleruud/chugmania'
 const ORIGIN = new URL(process.env.ORIGIN ?? `http://localhost:${port}`)
 
 const app = express()
@@ -69,7 +70,11 @@ export type TypedSocket = Socket<
 
 type ProtectedServerEvent = Exclude<
   keyof ServerToClientEvents,
-  'user_data' | 'all_tournaments' | 'registration_available' | 'api_tokens'
+  | 'user_data'
+  | 'all_tournaments'
+  | 'registration_available'
+  | 'server_version'
+  | 'api_tokens'
 >
 
 async function emitData(socket: TypedSocket) {
@@ -199,6 +204,9 @@ server.listen(port, () => {
 
 async function Connect(s: TypedSocket) {
   console.debug(new Date().toISOString(), s.id, 'Connected')
+
+  const version = process.env.VITE_VERSION
+  if (version) s.emit('server_version', version, REPOSITORY)
 
   const auth = await AuthManager.refreshToken(s)
   s.emit('registration_available', process.env.ALLOW_SIGNUPS === 'true')

@@ -5,6 +5,8 @@ COPY package.json bun.lock ./
 RUN bun install --frozen-lockfile
 
 COPY . .
+ARG VITE_VERSION
+ENV VITE_VERSION=$VITE_VERSION
 RUN bun run build
 
 FROM oven/bun:1.5.0-slim AS runner
@@ -19,6 +21,8 @@ COPY drizzle ./drizzle
 RUN mkdir -p data && chown nobody:nogroup data
 
 USER nobody:nogroup
+ARG VITE_VERSION
+ENV VITE_VERSION=$VITE_VERSION
 VOLUME ["/app/data"]
 EXPOSE 6996
 
