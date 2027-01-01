@@ -33,6 +33,17 @@ type Layer = {
   properties?: Properties
 }
 type Layers = Record<string, Layer>
+type LintReport = {
+  errorCount: number
+  warningCount: number
+  messages: {
+    severity: string
+    ruleId: string
+    nodePath: string[]
+    nodeId: string
+    message: string
+  }[]
+}
 
 const LOAD = `
 await figma.loadAllPagesAsync()
@@ -123,7 +134,7 @@ async function installTools() {
   return dir
 }
 
-async function openpencil(args: string[], input = '') {
+async function invokeOpenPencil(args: string[], input = '') {
   const child = Bun.spawn(
     [path.join(toolsDir, 'node_modules/.bin/openpencil'), ...args],
     {
@@ -141,8 +152,34 @@ async function openpencil(args: string[], input = '') {
     new Response(child.stderr).text(),
     child.exited,
   ])
+  return { stdout, stderr, code }
+}
+
+async function openpencil(args: string[], input = '') {
+  const { stdout, stderr, code } = await invokeOpenPencil(args, input)
   if (code !== 0) fail(`openpencil ${args[0]} failed: ${stderr || stdout}`)
   return stdout
+}
+
+async function lint() {
+  const { stdout, stderr, code } = await invokeOpenPencil([
+    'lint',
+    DESIGN_FILE,
+    '--preset=strict',
+    '--json',
+  ])
+  if (!stdout.trim()) fail(stderr || 'OpenPencil returned no lint report.')
+  const { messages, errorCount, warningCount }: LintReport = JSON.parse(stdout)
+  for (const { severity, ruleId, nodePath, nodeId, message } of messages)
+    console.log(
+      `${severity} ${ruleId} ${nodePath.join(' / ')} (${nodeId}): ${message}`
+    )
+  if (errorCount !== 0 || warningCount !== 0)
+    fail(
+      `design/chugmania.fig has ${errorCount} errors and ${warningCount} warnings.`
+    )
+  if (code !== 0) fail(stderr || `OpenPencil lint exited with code ${code}.`)
+  console.log('design/chugmania.fig passed strict lint.')
 }
 
 async function run<T>(file: string, script: string, output?: string) {
@@ -305,7 +342,8 @@ const [command, ...args] = positionals
 if (!existsSync(DESIGN_FILE)) fail(`${DESIGN_FILE} does not exist.`)
 const toolsDir = await installTools()
 
-if (command === 'list')
+if (command === 'lint' && args.length === 0) await lint()
+else if (command === 'list')
   for (const { id, page, name } of await readScreens())
     console.log(`${id}\t${page}\t${name}`)
 else if (command === 'render' && args.length > 0)
@@ -313,5 +351,5 @@ else if (command === 'render' && args.length > 0)
 else if (command === 'edit' && args.length === 1) await edit(args[0])
 else
   fail(
-    'Usage: bun run design list | render <screen>... [--out <dir>] | edit <script.js>'
+    'Usage: bun run design lint | list | render <screen>... [--out <dir>] | edit <script.js>'
   )

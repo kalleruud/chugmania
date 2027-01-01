@@ -12,6 +12,7 @@ const checks = [
     ['--noEmit', '--pretty', 'false', '-p', 'tsconfig.app.json'],
   ],
   ['Prettier', 'prettier', ['-c', '.']],
+  ['OpenPencil', 'scripts/design.ts', ['lint']],
 ]
 
 const failedChecks = []
