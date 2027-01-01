@@ -34,7 +34,10 @@ import { useDetailRecord } from '@/hooks/useDetailRecord'
 import loc from '@common/locale/locales'
 import { isDatePollOpen, type SessionWithSignups } from '@common/models/session'
 import { isUpcoming } from '@common/utils/date'
-import { isInactiveFinalReset } from '@common/utils/tournament'
+import {
+  isInactiveFinalReset,
+  tournamentEnabled,
+} from '@common/utils/tournament'
 import { PencilIcon, PlusIcon, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router'
@@ -112,6 +115,9 @@ export default function SessionPage() {
         !isInactiveFinalReset(match)
     ),
   ]
+  const hasTournament =
+    !!tournament &&
+    (!tournament.canConfigure || tournamentEnabled(tournament.config))
   const sessionTracks = tracks.filter(track =>
     sessionEntries.some(entry => entry.track === track.id)
   )
@@ -191,7 +197,7 @@ export default function SessionPage() {
         defaultValue={
           searchParams.get('tab') === 'tournament'
             ? loc.no.tournament.title
-            : getDefaultTab(session, !!tournament, loggedInUser?.id)
+            : getDefaultTab(session, hasTournament, loggedInUser?.id)
         }>
         <TabsList className='-mt-2 mb-2 w-full bg-background-secondary'>
           <TabsTrigger value={loc.no.session.session}>
@@ -259,8 +265,11 @@ export default function SessionPage() {
             />
           )}
         </TabsContent>
-        <TabsContent value={loc.no.tournament.title}>
-          <TournamentTab session={session} />
+        <TabsContent
+          value={loc.no.tournament.title}
+          forceMount={tournament?.status === 'started' ? undefined : true}
+          className='data-[state=inactive]:hidden'>
+          <TournamentTab key={loggedInUser?.id} session={session} />
         </TabsContent>
       </Tabs>
     </div>

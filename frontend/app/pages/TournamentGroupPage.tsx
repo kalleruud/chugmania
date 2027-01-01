@@ -196,7 +196,10 @@ export default function TournamentGroupPage() {
         <div className='flex items-center gap-2 rounded p-2'>
           <div className='size-2 rounded-full bg-primary' />
           <p className='text-sm text-muted-foreground'>
-            {loc.no.tournament.groupInfo(tournament.config.advancementCount)}
+            {loc.no.tournament.groupInfo(
+              tournament.config.advancementCount,
+              tournament.groups.length
+            )}
           </p>
         </div>
       </section>

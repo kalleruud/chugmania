@@ -61,6 +61,7 @@ type Results = {
   get_recycle_record: SuccessResponse & RecycleRecord
   get_recycle_bin: SuccessResponse & RecyclePage
   create_tournament: Details
+  preview_tournament: SuccessResponse & { details: TournamentDetails }
   update_tournament: Details | TournamentConflictResponse
   start_tournament: Details | TournamentConflictResponse
   get_tournament: Details

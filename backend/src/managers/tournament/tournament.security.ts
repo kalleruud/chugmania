@@ -6,6 +6,7 @@ import type {
   TournamentStatus,
 } from '@common/models/tournament'
 import type { User } from '@common/models/user'
+import { tournamentEnabled } from '@common/utils/tournament'
 import UserSource from '../../../database/sources/user.source'
 import type { TypedSocket } from '../../server'
 
@@ -48,7 +49,7 @@ export default class TournamentSecurity {
     const user = UserSource.getActiveById(socket.data.userId)
     socket.emit(
       'all_tournaments',
-      user ? details.map(detail => this.project(detail, user)) : [],
+      user ? details.flatMap(detail => this.project(detail, user) ?? []) : [],
       actor
     )
   }
@@ -92,13 +93,16 @@ export default class TournamentSecurity {
   private static project(
     details: TournamentDetails,
     user: User
-  ): TournamentDetails {
+  ): TournamentDetails | null {
     const canConfigure = this.canConfigure(user, details.config)
     if (details.status === 'started' || canConfigure)
       return { ...structuredClone(details), canConfigure }
+    if (!tournamentEnabled(details.config)) return null
     const visibility = details.config.previewVisibility
     const showMatches = visibility === 'visible' || visibility === 'hide_tracks'
-    const showGroups = showMatches || visibility === 'groups_only'
+    const showGroups =
+      showMatches ||
+      (visibility === 'groups_only' && details.config.groupsCount > 0)
     return {
       id: details.id,
       status: details.status,

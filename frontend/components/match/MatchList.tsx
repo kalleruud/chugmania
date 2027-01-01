@@ -21,7 +21,10 @@ function groupByTrack(matches: Match[]): TrackGroup[] {
   return groups
 }
 
-export default function MatchList({ matches }: Readonly<{ matches: Match[] }>) {
+export default function MatchList({
+  matches,
+  hideTracks = false,
+}: Readonly<{ matches: Match[]; hideTracks?: boolean }>) {
   const { tracks } = useData()
   const openBroadcast = useOpenMatchBroadcast()
   const { getNow } = useActiveEntries()
@@ -34,16 +37,14 @@ export default function MatchList({ matches }: Readonly<{ matches: Match[] }>) {
     )
   }
 
+  const groups = hideTracks ? [{ track: null, matches }] : groupByTrack(matches)
   return (
     <div className='flex flex-col gap-2'>
-      {groupByTrack(matches).map(group => {
-        const separatorTrack =
-          group.track === null
-            ? null
-            : tracks?.find(track => track.id === group.track)
+      {groups.map(group => {
+        const separatorTrack = tracks?.find(track => track.id === group.track)
         return (
           <Fragment key={group.matches[0].id}>
-            {separatorTrack !== undefined && (
+            {separatorTrack && (
               <TrackRow item={separatorTrack} className='border-b px-2 py-3' />
             )}
             <div className='flex flex-col rounded-sm bg-background-secondary'>

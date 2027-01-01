@@ -239,6 +239,7 @@ async function Connect(s: TypedSocket) {
   setup(s, 'delete_session', SessionManager.onDeleteSession)
 
   setup(s, 'create_tournament', TournamentManager.onCreate)
+  setup(s, 'preview_tournament', TournamentManager.onPreview)
   setup(s, 'update_tournament', TournamentManager.onUpdate)
   setup(s, 'start_tournament', TournamentManager.onStart)
   setup(s, 'get_tournament', TournamentManager.onGet)

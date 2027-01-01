@@ -10,7 +10,11 @@ import {
 } from '@common/models/tournament'
 import { RATING_CONSTANTS } from '@common/utils/constants'
 import { isPast } from '@common/utils/date'
-import { getTournamentStages } from '@common/utils/tournament'
+import {
+  defaultTournamentConfig,
+  getTournamentStages,
+  needsTieBreakerTrack,
+} from '@common/utils/tournament'
 import { createHash, randomUUID } from 'node:crypto'
 import type { SessionStatus } from '../../../database/schema'
 import TournamentSource from '../../../database/sources/tournament.source'
@@ -59,7 +63,7 @@ export default class TournamentManager {
         globalRank: rating?.ranking ?? null,
         rating: rating?.totalRating ?? RATING_CONSTANTS.NO_DATA_RATING,
         admission: 0,
-        groupId: '',
+        groupId: null,
       }
     })
   }
@@ -106,10 +110,11 @@ export default class TournamentManager {
     state: TournamentState
   ): string | null {
     if (input.sessionStatus === 'cancelled') return loc.no.tournament.session
-    if (!state.fixtures.length) return loc.no.tournament.awaitingSignups
+    if (state.notReadyReason) return state.notReadyReason
     if (
-      !input.config.tieBreakerTrack ||
-      !input.available.has(input.config.tieBreakerTrack)
+      needsTieBreakerTrack(input.config) &&
+      (!input.config.tieBreakerTrack ||
+        !input.available.has(input.config.tieBreakerTrack))
     )
       return loc.no.tournament.tieBreakerTrackRequired
     if (
@@ -275,14 +280,22 @@ export default class TournamentManager {
   ): void {
     TournamentSource.transaction(() => {
       const state = TournamentManager.getState(session)
-      if (!state || state.cancelled || !state.config.tieBreakerTrack) return
-      const automatic = resolveTournament(state)
-      TournamentSource.reconcileLaps(automatic, tieBreakerNeeds(automatic))
-      const refreshed = TournamentManager.getState(session)
-      if (!refreshed) return
-      const resolved = resolveTournament(refreshed)
+      if (!state) return
+      if (
+        state.config.groupsCount &&
+        state.participants.some(p => !p.groupId && p.publishedRank == null)
+      )
+        throw new Error(loc.no.tournament.invalidGroup)
+      if (state.cancelled) return
+      let stored = state
+      let resolved = resolveTournament(state)
+      if (state.config.tieBreakerTrack) {
+        TournamentSource.reconcileLaps(resolved, tieBreakerNeeds(resolved))
+        stored = TournamentManager.getState(session) ?? state
+        resolved = resolveTournament(stored)
+      }
       protectResults(before ?? state, resolved, editing)
-      TournamentSource.saveTournament(resolved, refreshed)
+      TournamentSource.saveTournament(resolved, stored)
     })
   }
 
@@ -319,6 +332,34 @@ export default class TournamentManager {
       .map(details => this.withSchedule(details))
   }
 
+  static async onPreview(
+    socket: TypedSocket,
+    raw: EventReq<'preview_tournament'>
+  ): Promise<EventRes<'preview_tournament'>> {
+    const user = await AuthManager.checkAuth(socket)
+    const config = parseRequest('preview_tournament', raw, invalidTournament)
+    const row = TournamentSource.findActiveTournament(config.session)
+    if (row) {
+      TournamentSecurity.authorize(
+        user.id,
+        TournamentSource.loadConfig(row),
+        row.status,
+        config
+      )
+      if (row.status !== 'draft') throw new Error(loc.no.tournament.conflict)
+    } else if (user.role === 'user' || config.owner !== user.id)
+      throw new Error(loc.no.error.messages.insufficient_permissions)
+    const input = TournamentManager.draftInput(
+      row?.id ?? config.session,
+      config
+    )
+    const state = TournamentManager.draftState(input)
+    return {
+      success: true,
+      details: TournamentManager.withSchedule(tournamentDetails(state)),
+    }
+  }
+
   static async onCreate(
     socket: TypedSocket,
     raw: EventReq<'create_tournament'>
@@ -330,14 +371,8 @@ export default class TournamentManager {
       if (TournamentSource.findActiveTournament(request.session))
         throw new Error(loc.no.tournament.exists)
       TournamentSource.saveConfig(randomUUID(), {
-        session: request.session,
-        owner: user.id,
-        previewVisibility: 'visible',
-        groupsCount: 1,
-        advancementCount: 2,
-        eliminationType: 'single',
-        stageTracks: {},
-        tieBreakerTrack: null,
+        ...defaultTournamentConfig(request.session, user.id),
+        ...request,
       })
       return TournamentManager.response(request.session, user.id)
     })
@@ -379,6 +414,8 @@ export default class TournamentManager {
         const now = new Date()
         state.frozenAt = now
         state.config.previewVisibility = 'visible'
+        if (!needsTieBreakerTrack(state.config))
+          state.config.tieBreakerTrack = null
         for (const fixture of state.fixtures) fixture.match.createdAt = now
         TournamentSource.saveTournament(state)
       }

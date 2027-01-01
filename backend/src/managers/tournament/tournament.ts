@@ -9,7 +9,7 @@ import type {
   TournamentGroup,
   TournamentState,
 } from '@common/models/tournament'
-import { isInactiveFinalReset } from '@common/utils/tournament'
+import { bracketSize, isInactiveFinalReset } from '@common/utils/tournament'
 import { hasResult, rankLapTie, stageComplete } from './tournament.tie-breakers'
 
 type RankedStanding = Pick<
@@ -264,7 +264,7 @@ export function protectResults(
 function placementScore(
   state: TournamentState,
   player: Participant,
-  groups: Standing[],
+  standing: Standing | undefined,
   bracket: TournamentFixture[],
   final: TournamentFixture | undefined
 ): number {
@@ -288,14 +288,8 @@ function placementScore(
     )
     .at(-1)
   if (loss) return STANDING_PRIORITY.ELIMINATED + loss.round
-  if (groups.find(row => row.user === player.user)?.qualifies)
-    return STANDING_PRIORITY.QUALIFIED
+  if (standing?.qualifies) return STANDING_PRIORITY.QUALIFIED
   return STANDING_PRIORITY.GROUP_ONLY
-}
-
-function groupWinRatio(groups: Standing[], user: string): number {
-  const row = groups.find(row => row.user === user)
-  return row ? winRatio(row) : 0
 }
 
 function placementFixtures(
@@ -344,14 +338,12 @@ function placementSettled(
   )
 }
 
-function overallStandings(
-  state: TournamentState,
-  applyLaps = true
-): {
+function overallStandings(state: TournamentState): {
   rows: { user: string; rank: number }[]
   completed: boolean
-  needs: string[][]
+  needs: Map<string, boolean>
 } {
+  const needs = new Map<string, boolean>()
   const fixtures = state.fixtures.filter(f => !isInactiveFinalReset(f.match))
   const decidedAll = fixtures.every(f => decided(f.match))
   if (state.frozenAt && decidedAll) {
@@ -361,39 +353,57 @@ function overallStandings(
     if (published.length === state.participants.length) {
       published.sort((a, b) => a.rank - b.rank)
       if (published[0]?.rank === 1)
-        return { rows: published, completed: true, needs: [] }
+        return { rows: published, completed: true, needs }
     }
   }
-  const final = fixtures.at(-1)
-  if (!final) return { rows: [], completed: false, needs: [] }
-  const groups = state.groups.flatMap(group => groupStandings(state, group.id))
-  const bracket = state.fixtures.filter(f => f.bracket !== 'group')
+  if (!state.frozenAt || !fixtures.length)
+    return { rows: [], completed: false, needs }
+  const bracket = fixtures.filter(f => f.bracket !== 'group')
+  const final = bracket.at(-1)
+  const groups = state.groups.flatMap(group => {
+    const rows = groupStandings(state, group.id, !!final)
+    return rows.map(row => ({
+      ...row,
+      headToHeadRank: final
+        ? 0
+        : row.rank - rows.findIndex(r => r.winPercentage === row.winPercentage),
+    }))
+  })
+  const byUser = new Map(groups.map(row => [row.user, row]))
   const contenders = activePlacementContenders(state, groups, bracket)
-  const scores = new Map(
-    state.participants.map(player => [
-      player.user,
-      placementScore(state, player, groups, bracket, final),
-    ])
-  )
-  const score = (player: Participant): number => scores.get(player.user) ?? 0
-  const compare = (a: Participant, b: Participant): number =>
-    score(b) - score(a) ||
-    (score(a) === STANDING_PRIORITY.GROUP_ONLY
-      ? groupWinRatio(groups, b.user) - groupWinRatio(groups, a.user)
-      : 0)
-  const ordered = state.participants.toSorted(
-    (a, b) => compare(a, b) || a.user.localeCompare(b.user)
-  )
+  const placements = state.participants.map(player => {
+    const standing = byUser.get(player.user)
+    const score = placementScore(state, player, standing, bracket, final)
+    const group = score === STANDING_PRIORITY.GROUP_ONLY ? standing : undefined
+    return {
+      user: player.user,
+      score,
+      winPercentage: group?.winPercentage ?? 0,
+      headToHead: group?.headToHeadRank ?? 0,
+    }
+  })
+  type Placement = (typeof placements)[number]
+  const compare = (a: Placement, b: Placement) =>
+    b.score - a.score ||
+    b.winPercentage - a.winPercentage ||
+    a.headToHead - b.headToHead
+  placements.sort((a, b) => compare(a, b) || a.user.localeCompare(b.user))
   const rows: { user: string; rank: number }[] = []
-  const needs: string[][] = []
-  for (let start = 0; start < ordered.length;) {
-    const tied = ordered.filter(player => compare(ordered[start], player) === 0)
-    const placement = score(ordered[start])
+  let completed = decidedAll
+  for (let start = 0; start < placements.length;) {
+    let end = start + 1
+    while (
+      end < placements.length &&
+      compare(placements[start], placements[end]) === 0
+    )
+      end++
+    const tied = placements.slice(start, end)
+    const placement = placements[start].score
     const round = placementFixtures(state, placement)
     const ranked = rankTiedPlayers(
       tied.map(player => player.user),
       round.map(fixture => fixture.match),
-      users => {
+      (users, offset) => {
         const settled = placementSettled(
           state,
           placement,
@@ -401,37 +411,37 @@ function overallStandings(
           users,
           contenders
         )
-        if (settled) needs.push(users)
-        return applyLaps && settled
-          ? rankLapTie(state, users, false)
-          : users.map(user => ({ user, rank: 1, resolved: false }))
+        if (!settled)
+          return users.map(user => ({ user, rank: 1, resolved: false }))
+        const required =
+          !final && state.groups.length > 1 && start + offset === 0
+        for (const user of users) needs.set(user, required)
+        const places = rankLapTie(state, users, required)
+        if (required && places.some(place => !place.resolved)) completed = false
+        return places
       }
     )
     rows.push(
       ...ranked.map(row => ({ user: row.user, rank: start + row.rank }))
     )
-    start += tied.length
+    start = end
   }
-  return {
-    completed: decidedAll,
-    rows,
-    needs,
-  }
+  return { completed, rows, needs }
 }
 
-export function tieBreakerNeeds(state: TournamentState): Map<string, boolean> {
-  const needs = new Map<string, boolean>()
-  if (!state.config.tieBreakerTrack) return needs
-  if (groupComplete(state)) {
+export function tieBreakerNeeds(
+  state: TournamentState,
+  placements?: Map<string, boolean>
+): Map<string, boolean> {
+  if (!state.config.tieBreakerTrack) return new Map()
+  const needs = placements ?? overallStandings(state).needs
+  if (state.config.advancementCount && groupComplete(state)) {
     for (const group of state.groups) {
       for (const row of groupStandings(state, group.id, false)) {
         if (!row.resolved)
           needs.set(row.user, row.rank <= state.config.advancementCount)
       }
     }
-  }
-  for (const users of overallStandings(state, false).needs) {
-    for (const user of users) if (!needs.has(user)) needs.set(user, false)
   }
   return needs
 }
@@ -453,7 +463,7 @@ function editableSlots(fixture: TournamentFixture): ('user1' | 'user2')[] {
   return keys.filter(key => {
     const slot = playerSlot(fixture, key)
     return (
-      fixture.bracket !== 'group' ||
+      (fixture.bracket !== 'group' && slot.kind !== 'player') ||
       (fixture.match.status === 'planned' &&
         (!fixture.match[key] || !!slot.override))
     )
@@ -689,12 +699,13 @@ function workloadSummary(
     group =>
       state.participants.filter(player => player.groupId === group.id).length
   )
-  const advancers = state.config.groupsCount * state.config.advancementCount
-  const bracketRounds = Math.log2(advancers)
-  const doubleElimination = state.config.eliminationType === 'double'
   summary.minMatches = groupSizes.length ? Math.min(...groupSizes) - 1 : 0
   summary.maxMatches = groupSizes.length ? Math.max(...groupSizes) - 1 : 0
-  if (state.participants.length === advancers)
+  const advancers = bracketSize(state.config, state.participants.length)
+  if (!advancers) return summary
+  const bracketRounds = Math.log2(advancers)
+  const doubleElimination = state.config.eliminationType === 'double'
+  if (!groupSizes.length || state.participants.length === advancers)
     summary.minMatches += doubleElimination ? 2 : 1
   summary.maxMatches += doubleElimination
     ? bracketRounds * 2 + 1
@@ -706,7 +717,7 @@ export function tournamentDetails(state: TournamentState): TournamentDetails {
   const active = state.fixtures.filter(f => !isInactiveFinalReset(f.match))
   const group = progress(state.fixtures.filter(f => f.bracket === 'group'))
   const overall = overallStandings(state)
-  const needs = tieBreakerNeeds(state)
+  const needs = tieBreakerNeeds(state, overall.needs)
   return {
     status: state.frozenAt ? 'started' : 'draft',
     canConfigure: false,

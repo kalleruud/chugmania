@@ -1,13 +1,20 @@
 import { useAuth } from '@/contexts/AuthContext'
 import { useConnection } from '@/contexts/ConnectionContext'
 import { useData } from '@/contexts/DataContext'
+import { PreviewScheduleContext } from '@/hooks/useSchedule'
 import loc from '@common/locale/locales'
 import type { SessionWithSignups } from '@common/models/session'
+import type {
+  TournamentConfig,
+  TournamentDetails,
+} from '@common/models/tournament'
+import { defaultTournamentConfig } from '@common/utils/tournament'
 import { PlusIcon } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '../ui/button'
 import { Empty } from '../ui/empty'
+import { Spinner } from '../ui/spinner'
 import TournamentForm from './TournamentForm'
 import TournamentPanel from './TournamentPanel'
 
@@ -18,41 +25,63 @@ export default function TournamentTab({
 }) {
   const { isLoggedIn, loggedInUser } = useAuth()
   const { socket, isConnected } = useConnection()
-  const { tournaments, applyTournamentDetails } = useData()
-  const [creating, setCreating] = useState(false)
+  const { tournaments } = useData()
+  const [edit, setEdit] = useState<{
+    config: TournamentConfig
+    key?: string | null
+  }>()
+  const [preview, setPreview] = useState<TournamentDetails>()
   const details = tournaments?.find(
     tournament => tournament.config.session === session.id
   )
   const canEdit = isLoggedIn && loggedInUser.role !== 'user'
 
-  async function create() {
-    if (creating || !isConnected || session.status === 'cancelled') return
-    setCreating(true)
-    try {
-      const response = await socket.emitWithAck('create_tournament', {
-        session: session.id,
-      })
-      if (!response.success) throw new Error(response.message)
-      applyTournamentDetails(response.details, session.id)
-      toast.success(loc.no.tournament.saved)
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : String(error))
-    } finally {
-      setCreating(false)
-    }
+  const conflict = !!edit && edit.key !== details?.configKey
+
+  function change(config?: TournamentConfig) {
+    if (config && conflict) return
+    if (!config || JSON.stringify(config) === JSON.stringify(details?.config)) {
+      setEdit(undefined)
+      setPreview(undefined)
+    } else setEdit({ config, key: details?.configKey })
   }
 
-  if (!details)
+  useEffect(() => {
+    if (!edit || conflict || !isConnected) return
+    let current = true
+    const timer = setTimeout(async () => {
+      try {
+        socket.timeout(10_000)
+        const response = await socket.emitWithAck(
+          'preview_tournament',
+          edit.config
+        )
+        if (!current) return
+        if (!response.success) throw new Error(response.message)
+        setPreview(response.details)
+      } catch (error) {
+        if (!current) return
+        toast.error(error instanceof Error ? error.message : String(error))
+        if (!details && !preview) setEdit(undefined)
+      }
+    }, 100)
+    return () => {
+      current = false
+      clearTimeout(timer)
+    }
+  }, [edit, conflict, session, details?.previewKey, isConnected, socket])
+
+  if (!details && !edit)
     return (
       <Empty className='border border-input text-sm text-muted-foreground'>
         {canEdit ? (
           <Button
             variant='outline'
             size='sm'
-            disabled={
-              creating || !isConnected || session.status === 'cancelled'
-            }
-            onClick={() => void create()}>
+            disabled={!isConnected || session.status === 'cancelled'}
+            onClick={() =>
+              change(defaultTournamentConfig(session.id, loggedInUser.id))
+            }>
             <PlusIcon />
             {loc.no.tournament.create}
           </Button>
@@ -61,13 +90,22 @@ export default function TournamentTab({
         )}
       </Empty>
     )
-  if (details.status === 'started') return <TournamentPanel details={details} />
+  if (details && (details.status === 'started' || !details.canConfigure))
+    return <TournamentPanel details={details} />
+
+  const view = preview ?? details
+  if (!view) return <Spinner />
   return (
-    <div className='flex min-w-0 flex-col gap-6'>
-      {details.canConfigure && (
-        <TournamentForm key={details.id} details={details} />
-      )}
-      <TournamentPanel details={details} />
-    </div>
+    <PreviewScheduleContext value={view.schedule}>
+      <TournamentPanel details={view}>
+        <TournamentForm
+          details={view}
+          draft={edit?.config}
+          configKey={details?.configKey}
+          conflict={conflict}
+          change={change}
+        />
+      </TournamentPanel>
+    </PreviewScheduleContext>
   )
 }

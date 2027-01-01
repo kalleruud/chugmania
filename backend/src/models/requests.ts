@@ -101,8 +101,8 @@ const tournament = z.object({ session: id })
 const config = tournament.extend({
   owner: id.nullable(),
   previewVisibility: z.enum(tournaments.previewVisibility.enumValues),
-  groupsCount: z.int().positive(),
-  advancementCount: z.int().positive(),
+  groupsCount: z.int().nonnegative(),
+  advancementCount: z.int().nonnegative(),
   eliminationType: z.enum(tournaments.eliminationType.enumValues),
   stageTracks: z.partialRecord(matchStage, z.array(id)),
   tieBreakerTrack: id.nullable(),
@@ -164,7 +164,11 @@ export const requests = {
     session: id,
     entry: z.object({ kind: z.enum(['match', 'timeEntry']), id }).nullable(),
   }),
-  create_tournament: tournament,
+  create_tournament: config
+    .omit({ owner: true })
+    .partial()
+    .required({ session: true }),
+  preview_tournament: config,
   get_tournament: tournament,
   update_tournament: z.object({ config, configKey: z.string() }),
   start_tournament: tournament.extend({ previewKey: z.string() }),
