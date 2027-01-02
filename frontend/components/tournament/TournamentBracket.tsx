@@ -11,9 +11,11 @@ import type { Match } from '@common/models/match'
 import { isInactiveFinalReset, stageName } from '@common/utils/tournament'
 import { useCallback, useState } from 'react'
 import { twMerge } from 'tailwind-merge'
+import MatchDetails from '../match/MatchDetails'
 import MatchList from '../match/MatchList'
+import { matchResult } from '../match/matchResult'
+import { bestRowClassName } from '../row/bestRow'
 
-const rowHeight = 112
 const heading = 40
 
 function rounds(matches: Match[], side: 'upper' | 'lower') {
@@ -39,7 +41,8 @@ export default function TournamentBracket({
   draft: boolean
   hideTracks: boolean
 }) {
-  const { users } = useData()
+  const rowHeight = hideTracks ? 112 : 144
+  const { users, tracks, bests } = useData()
   const open = useOpenMatchBroadcast()
   const [overflow, setOverflow] = useState(false)
   const observeWidth = useCallback((el: HTMLDivElement | null) => {
@@ -100,6 +103,8 @@ export default function TournamentBracket({
               : heading + (space * (index + 0.5)) / group.length
           positions.set(match.id, { x, y: y + offset })
           const current = match.id === active
+          const track = tracks?.find(t => t.id === match.track)
+          const result = matchResult(match, bests)
           return (
             <Button
               variant='ghost'
@@ -108,36 +113,44 @@ export default function TournamentBracket({
               onClick={() => open(match)}
               disabled={draft || isInactiveFinalReset(match)}
               className={twMerge(
-                'absolute inset-x-4 h-22 -translate-y-1/2 items-stretch gap-0 border bg-card p-0 text-left text-muted-foreground disabled:opacity-100',
+                bestRowClassName(result.lapBest),
+                'absolute inset-x-4 h-auto -translate-y-1/2 flex-col items-stretch gap-0 border bg-card p-0 text-left text-muted-foreground disabled:opacity-100',
                 isInactiveFinalReset(match) && 'border-dashed',
                 current && 'border-primary bg-live-card text-foreground'
               )}
               style={{ top: y }}>
-              <span className='flex w-14 shrink-0 flex-col items-center justify-center gap-2 border-r font-kh-interface text-sm'>
-                {match.tournament?.label}
-                {current && <span className='live-dot' />}
+              <span className='flex h-22'>
+                <span className='flex w-14 shrink-0 flex-col items-center justify-center gap-2 border-r font-kh-interface text-sm'>
+                  {match.tournament?.label}
+                  {current && <span className='live-dot' />}
+                </span>
+                <span className='grid min-w-0 flex-1 grid-rows-2 divide-y'>
+                  {[match.user1, match.user2].map((id, i) => {
+                    const user = users?.find(u => u.id === id)
+                    const slot = i
+                      ? match.tournament?.slot2
+                      : match.tournament?.slot1
+                    const name = shortName(user, slot || '–')
+                    return (
+                      <span
+                        key={i}
+                        className={twMerge(
+                          'content-center truncate px-4 font-f1 text-base font-bold uppercase',
+                          id &&
+                            match.winner === id &&
+                            'text-foreground underline decoration-primary decoration-2 underline-offset-4'
+                        )}>
+                        {name}
+                      </span>
+                    )
+                  })}
+                </span>
               </span>
-              <span className='grid min-w-0 flex-1 grid-rows-2 divide-y'>
-                {[match.user1, match.user2].map((id, i) => {
-                  const user = users?.find(u => u.id === id)
-                  const slot = i
-                    ? match.tournament?.slot2
-                    : match.tournament?.slot1
-                  const name = shortName(user, slot || '–')
-                  return (
-                    <span
-                      key={i}
-                      className={twMerge(
-                        'content-center truncate px-4 font-f1 text-base font-bold uppercase',
-                        id &&
-                          match.winner === id &&
-                          'text-foreground underline decoration-primary decoration-2 underline-offset-4'
-                      )}>
-                      {name}
-                    </span>
-                  )
-                })}
-              </span>
+              {!hideTracks && (
+                <span className='flex h-8 items-center border-t px-3'>
+                  <MatchDetails match={match} track={track} result={result} />
+                </span>
+              )}
             </Button>
           )
         })}
@@ -162,11 +175,11 @@ export default function TournamentBracket({
       <div
         key={columns}
         ref={observeWidth}
-        className='overflow-x-auto'
+        className='-mx-4 overflow-x-auto'
         tabIndex={0}
         aria-label='Sluttspill'>
         <div
-          className='relative -mx-4'
+          className='relative'
           style={{
             minWidth: columns * 284,
             height: lowerHeight

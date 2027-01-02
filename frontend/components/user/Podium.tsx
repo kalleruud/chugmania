@@ -32,9 +32,8 @@ export default function Podium({
           <Item asChild>
             <Link to={'/users/' + user.id} title={getUserFullName(user)}>
               <span className='metric podium-rank'>{rank}</span>
-              <span className='min-w-0 flex-1'>
-                <span className='podium-first'>{user.firstName}</span>
-                <span className='podium-last'>{user.lastName}</span>
+              <span className='min-w-0 flex-1 text-lg leading-tight font-semibold wrap-anywhere text-foreground'>
+                {getUserFullName(user)}
               </span>
               <span className='metric podium-detail'>{detail}</span>
             </Link>

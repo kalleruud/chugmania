@@ -93,7 +93,11 @@ export default function ActiveEntryPanel({
                   <MatchRow
                     key={queued.entry.id}
                     item={queued.entry}
-                    hideTrack={queued.entry.track === nowTrack}
+                    compact={!!queued.entry.tournament}
+                    hideTrack={
+                      !queued.entry.tournament &&
+                      queued.entry.track === nowTrack
+                    }
                     className='bg-card px-4 py-3'
                     onClick={onOpen(queued)}
                   />
@@ -115,7 +119,7 @@ export default function ActiveEntryPanel({
               <PageSubheader title={loc.no.activeEntry.ownNext} />
               <MatchRow
                 item={ownNext}
-                hideTrack={ownNext.track === nowTrack}
+                compact
                 className='bg-card px-4 py-3'
                 onClick={() => openBroadcast(ownNext)}
               />

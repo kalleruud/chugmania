@@ -9,7 +9,6 @@ import {
   type LeaderboardEntryGap,
 } from '@common/models/timeEntry'
 import { getTrackName } from '@common/models/track'
-import { getChugBest, getLapBest, getWinnerDuration } from '@common/utils/bests'
 import { isInactiveFinalReset, stageName } from '@common/utils/tournament'
 import { MinusIcon } from '@heroicons/react/24/solid'
 import { Swords } from 'lucide-react'
@@ -26,7 +25,9 @@ import {
   TimePart,
 } from '../timeentries/TimeEntryRow'
 import { Badge } from '../ui/badge'
+import MatchDetails from './MatchDetails'
 import type { MatchProps } from './MatchProps'
+import { matchResult } from './matchResult'
 import MatchStartTime from './MatchStartTime'
 
 type MatchRowProps = MatchProps & {
@@ -61,21 +62,11 @@ export default function MatchRow({
       users?.find(u => u.id === id),
       index === 0 ? match.tournament?.slot1 : match.tournament?.slot2
     ),
-    chug: index === 0 ? match.user1ChugDurationMs : match.user2ChugDurationMs,
   }))
-  const winnerSeat = seats.find(seat => !!seat.id && seat.id === match.winner)
-  const totalDuration = getWinnerDuration(match, match.winner)
+  const result = matchResult(match, bests)
   const winnerDuration = drivingTime
-    ? getDrivingDuration({
-        duration: totalDuration,
-        chugDurationMs: winnerSeat?.chug ?? null,
-      })
-    : totalDuration
-  const lapBest =
-    bests &&
-    getLapBest(bests, match.winner, match.track, totalDuration, match.status)
-  const chugBest = (seat: (typeof seats)[number]) =>
-    bests && getChugBest(bests, seat.id, seat.chug, match.status)
+    ? getDrivingDuration(result)
+    : result.duration
 
   function renderSeat({ id, name }: (typeof seats)[number]) {
     const { winner } = match
@@ -110,7 +101,8 @@ export default function MatchRow({
         rest.onClick && 'cursor-pointer hover:bg-foreground/5',
         isCancelled && 'opacity-50',
         className,
-        !compact && !drivingTime && bestRowClassName(lapBest)
+        compact && 'flex-wrap gap-y-1',
+        !drivingTime && bestRowClassName(result.lapBest)
       )}
       title={match.comment ?? undefined}
       {...rest}>
@@ -131,7 +123,7 @@ export default function MatchRow({
         {renderSeat(seats[1])}
       </div>
       <Marker className='-mx-2' show={!!match.comment} symbol='*' />
-      {track && (
+      {track && !compact && (
         <span
           className={twMerge(
             'truncate font-kh-interface tabular-nums',
@@ -149,7 +141,7 @@ export default function MatchRow({
       <div className='ml-auto flex flex-none items-center gap-2 sm:gap-4'>
         {children}
 
-        {!compact && winnerSeat && <BestChugIcon kind={chugBest(winnerSeat)} />}
+        {!compact && <BestChugIcon kind={result.chugBest} />}
         {!compact && isUpcoming && <MatchStartTime match={match} />}
         {match.stage && (
           <Badge variant='outline' className='flex-none text-muted-foreground'>
@@ -168,6 +160,9 @@ export default function MatchRow({
           <NowButton kind='match' entry={match} subject={subject} />
         )}
       </div>
+      {compact && !hideTrack && (
+        <MatchDetails match={match} track={track} result={result} />
+      )}
     </EntryRow>
   )
 }

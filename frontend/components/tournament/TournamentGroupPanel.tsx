@@ -25,7 +25,7 @@ export default function TournamentGroupPanel({
 
   return (
     <Card className='gap-0 overflow-hidden py-0'>
-      <CardHeader className='relative flex items-center justify-between gap-2 border-b border-border bg-card px-4 py-3'>
+      <CardHeader className='relative flex items-center justify-between gap-2 border-b px-3 py-2 [.border-b]:pb-2'>
         {href && (
           <Link
             to={href}
@@ -33,11 +33,11 @@ export default function TournamentGroupPanel({
             className='absolute inset-0 rounded-sm transition-colors hover:bg-accent/50 focus-visible:outline-2 focus-visible:outline-primary'
           />
         )}
-        <div className='pointer-events-none relative min-w-0 flex-1'>
-          <p className='truncate font-f1 text-sm font-bold text-muted-foreground uppercase'>
+        <div className='pointer-events-none relative flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2'>
+          <p className='text-xs font-semibold text-muted-foreground uppercase'>
             {loc.no.tournament.group} {group.code}
           </p>
-          <h3 className='truncate'>{group.name}</h3>
+          <h3 className='truncate text-base'>{group.name}</h3>
         </div>
         {href && (
           <ChevronRight
@@ -47,12 +47,12 @@ export default function TournamentGroupPanel({
         )}
       </CardHeader>
 
-      <CardContent className='min-h-16 divide-y px-0'>
+      <CardContent className='divide-y px-0'>
         {players.map((p, index) =>
           p.user === undefined ? null : (
             <UserRow
               key={p.user.id}
-              className='min-h-14 rounded-none px-4 py-2'
+              className='min-h-10 gap-2 rounded-none px-3 py-1'
               item={p.user}
               rank={hasResults ? p.rank : index + 1}
 

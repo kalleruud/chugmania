@@ -269,12 +269,6 @@ button[data-action] {
   .podium-rank {
     @apply text-[44px] leading-none;
   }
-  .podium-first {
-    @apply block font-northwell text-[2rem] leading-none wrap-anywhere text-signature;
-  }
-  .podium-last {
-    @apply block font-f1 text-xl leading-tight font-bold wrap-anywhere text-foreground uppercase;
-  }
   .podium-detail {
     @apply shrink-0 text-right text-xl text-foreground;
   }

@@ -259,8 +259,8 @@ export default function TournamentPanel({
                 compact
                 item={match}
                 key={match.id}
-                hideTrack
-                className={`min-h-12 break-inside-avoid gap-2 rounded-none border-b bg-card px-4 ${i >= 10 && !all ? 'max-md:hidden' : ''}`}
+                hideTrack={visibility === 'hide_tracks'}
+                className={`min-h-11 break-inside-avoid gap-2 rounded-none border-b bg-card px-3 py-2 ${i >= 10 && !all ? 'max-md:hidden' : ''}`}
                 onClick={draft ? undefined : () => open(match)}
               />
             ))}

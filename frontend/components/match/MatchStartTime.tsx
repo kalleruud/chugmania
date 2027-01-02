@@ -2,6 +2,7 @@ import { useSchedule } from '@/hooks/useSchedule'
 import loc from '@common/locale/locales'
 import type { Match } from '@common/models/match'
 import { formatEstimatedStart } from '@common/utils/date'
+import { Clock } from 'lucide-react'
 
 export default function MatchStartTime({ match }: Readonly<{ match: Match }>) {
   const schedule = useSchedule(match.session)
@@ -12,7 +13,8 @@ export default function MatchStartTime({ match }: Readonly<{ match: Match }>) {
     <time
       dateTime={new Date(startsAt).toISOString()}
       title={loc.no.tournament.estimatedStart}
-      className='flex-none text-sm text-muted-foreground tabular-nums'>
+      className='inline-flex flex-none items-center gap-1 text-sm text-muted-foreground tabular-nums'>
+      <Clock aria-hidden className='size-3.5' />
       {formatEstimatedStart(startsAt, schedule.now)}
     </time>
   )
