@@ -1,4 +1,5 @@
 import loc from '@common/locale/locales'
+import { cn } from 'cn'
 import { useEffect, useState } from 'react'
 import { Button } from './ui/button'
 
@@ -9,7 +10,10 @@ type ConfirmationButtonProps = Parameters<typeof Button>[0] & {
 
 export default function ConfirmationButton({
   confirmText = loc.no.common.confirm,
-  confirmDuration = 8000,
+  confirmDuration = 3000,
+  children,
+  className,
+  size,
   form,
   onClick,
   ...props
@@ -22,33 +26,49 @@ export default function ConfirmationButton({
     return () => clearTimeout(timer)
   }, [isConfirming, confirmDuration])
 
-  if (isConfirming)
-    return (
-      <Button
-        {...props}
-        aria-label={confirmText}
-        onClick={e => {
-          if (form)
-            (
-              document.getElementById(form) as HTMLFormElement | undefined
-            )?.requestSubmit()
-          onClick?.(e)
-          setIsConfirming(false)
-        }}
-        style={{ ...props.style, minWidth: width }}
-        variant={'default'}>
-        {confirmText}
-      </Button>
-    )
-
+  const icon = size?.startsWith('icon')
   return (
     <Button
       {...props}
-      type='button'
+      size={size}
+      type={isConfirming ? (props.type ?? 'button') : 'button'}
+      aria-label={isConfirming ? confirmText : props['aria-label']}
+      className={cn(
+        icon && 'w-auto gap-0',
+        icon && (size === 'icon-sm' ? 'px-2' : 'px-2.5'),
+        className
+      )}
+      style={
+        isConfirming && !icon
+          ? { ...props.style, minWidth: width }
+          : props.style
+      }
       onClick={e => {
-        setWidth(e.currentTarget.offsetWidth)
-        setIsConfirming(true)
-      }}
-    />
+        if (!isConfirming) {
+          if (!icon) setWidth(e.currentTarget.offsetWidth)
+          setIsConfirming(true)
+          return
+        }
+        if (form)
+          (
+            document.getElementById(form) as HTMLFormElement | null
+          )?.requestSubmit()
+        onClick?.(e)
+        setIsConfirming(false)
+      }}>
+      {isConfirming && !icon ? confirmText : children}
+      {icon && (
+        <span
+          aria-hidden
+          className={cn(
+            'grid transition-[grid-template-columns]',
+            isConfirming ? 'grid-cols-[1fr]' : 'grid-cols-[0fr]'
+          )}>
+          <span className='overflow-hidden'>
+            <span className='pl-2'>{confirmText}</span>
+          </span>
+        </span>
+      )}
+    </Button>
   )
 }

@@ -3,9 +3,6 @@
   &[data-variant='outline'] {
     @apply border-border bg-card hover:bg-accent;
   }
-  &[data-variant='destructive'] {
-    @apply border border-primary/30 bg-selected-background text-selected-text hover:border-destructive;
-  }
 }
 [data-slot='input'],
 [data-slot='textarea'],

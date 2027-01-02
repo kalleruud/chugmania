@@ -805,6 +805,7 @@ export default function TimeEntryInput({
               <ConfirmationButton
                 type='button'
                 variant='destructive'
+                size='icon'
                 aria-label='Slett'
                 disabled={busy}
                 onClick={remove}>

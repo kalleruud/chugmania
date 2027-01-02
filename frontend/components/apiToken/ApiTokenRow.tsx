@@ -114,7 +114,7 @@ export default function ApiTokenRow({
           </Button>
         )}
         <ConfirmationButton
-          size='sm'
+          size='icon-sm'
           variant='destructive'
           title={removeLabel}
           aria-label={removeLabel}

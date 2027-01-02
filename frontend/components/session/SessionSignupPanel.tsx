@@ -109,8 +109,8 @@ export default function SessionSignupPanel({
         />
         {canManageSignups && (
           <ConfirmationButton
-            variant='ghost'
-            size='sm'
+            variant='destructive'
+            size='icon-sm'
             disabled={disabled}
             aria-label={loc.no.session.rsvp.remove.label(user.firstName)}
             onClick={() => handleRemove(id)}>
