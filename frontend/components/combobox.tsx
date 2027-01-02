@@ -69,7 +69,7 @@ export default function Combobox<T extends ComboboxLookupItem>({
       <Popover open={open} onOpenChange={setOpen} modal={true}>
         <PopoverTrigger asChild>
           <Button
-            className='flex h-fit w-full items-center justify-between gap-2 p-4'
+            className='flex h-fit w-full items-center justify-between gap-2 p-4 has-[>svg]:px-4'
             variant='outline'
             disabled={disabled}
             aria-expanded={open}

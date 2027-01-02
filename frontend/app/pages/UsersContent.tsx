@@ -52,7 +52,7 @@ export default function UsersContent({ home }: Readonly<{ home?: boolean }>) {
             </span>
           </div>
         )}
-        <PlayerStandings users={users} />
+        <PlayerStandings users={users} compact={home} />
       </div>
     </div>
   )

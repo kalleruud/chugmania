@@ -11,7 +11,7 @@
 [data-slot='textarea'],
 [data-slot='native-select'],
 [data-slot='select-trigger'] {
-  @apply bg-card;
+  @apply bg-card focus-visible:ring-2;
 }
 [data-slot='select-trigger']:not(:focus-visible),
 [data-slot='native-select']:not(:focus-visible) {
@@ -117,7 +117,7 @@
   }
 }
 .add-run[data-slot='button'] {
-  @apply size-14 rounded-full lg:h-9 lg:w-auto lg:rounded-md max-lg:[&>svg]:size-6;
+  @apply size-14 rounded-full desktop:h-9 desktop:w-auto desktop:rounded-md max-desktop:[&>svg]:size-6;
 }
 .appearance-options {
   @apply w-full justify-around gap-0;
@@ -145,6 +145,9 @@
 }
 button[data-action] {
   @apply h-auto shrink justify-start p-0 text-base font-normal whitespace-normal disabled:opacity-100;
+  &[data-action='run-selector'] {
+    @apply -mx-2 w-fit px-2 py-1 focus-visible:ring-2;
+  }
   &[data-action='achievement-action'] {
     @apply justify-center text-center text-sm leading-tight;
   }
@@ -170,7 +173,7 @@ button[data-action] {
     @apply flex items-center gap-[min(1vw,4px)];
   }
   [data-slot='input'] {
-    @apply h-[min(14vw,54px)] w-[min(9vw,36px)] p-0 text-center font-kh-interface text-[min(7vw,28px)] font-bold text-foreground tabular-nums caret-transparent transition selection:bg-transparent invalid:border-destructive invalid:bg-destructive/20 focus:border-primary focus:ring-ring;
+    @apply h-[min(14vw,54px)] w-[min(9vw,36px)] p-0 text-center font-kh-interface text-[min(7vw,28px)] font-bold text-foreground tabular-nums caret-transparent transition selection:bg-transparent invalid:border-destructive invalid:bg-destructive/20;
   }
   &[data-size='sm'] {
     @apply text-sm;

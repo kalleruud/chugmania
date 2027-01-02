@@ -13,10 +13,12 @@ export type PodiumEntry = {
 
 type PodiumProps = {
   entries: PodiumEntry[]
+  compact?: boolean
 } & ComponentProps<'ol'>
 
 export default function Podium({
   entries,
+  compact,
   className,
   ...props
 }: Readonly<PodiumProps>) {
@@ -26,7 +28,8 @@ export default function Podium({
   return (
     <ol
       className={twMerge(
-        'podium @container/podium grid grid-cols-2 gap-2 desktop:gap-4',
+        'podium grid grid-cols-2 gap-2 desktop:gap-4',
+        !compact && '@container/podium',
         className
       )}
       {...props}>
@@ -41,7 +44,7 @@ export default function Podium({
           {entries
             .filter(entry => entry.rank === rank)
             .map(entry => (
-              <PodiumPlayer key={entry.user.id} {...entry} />
+              <PodiumPlayer key={entry.user.id} compact={compact} {...entry} />
             ))}
         </li>
       ))}
@@ -49,7 +52,12 @@ export default function Podium({
   )
 }
 
-function PodiumPlayer({ rank, user, detail }: Readonly<PodiumEntry>) {
+function PodiumPlayer({
+  rank,
+  user,
+  detail,
+  compact,
+}: Readonly<PodiumEntry & { compact?: boolean }>) {
   const name = getUserFullName(user)
   return (
     <div
@@ -65,18 +73,23 @@ function PodiumPlayer({ rank, user, detail }: Readonly<PodiumEntry>) {
         <Link to={'/users/' + user.id} title={name}>
           <span
             className={twMerge(
-              'metric text-[44px] leading-none',
+              'metric leading-none',
+              compact ? 'text-3xl' : 'text-[44px]',
               rank === 1 && '@3xl/podium:text-7xl'
             )}>
             {rank}
           </span>
           <PlayerName
             user={user}
-            className='leading-tight text-balance wrap-anywhere @max-2xs:text-sm @sm:text-lg @3xl:text-2xl'
+            className={twMerge(
+              'leading-tight text-balance wrap-anywhere',
+              compact ? 'text-sm' : '@max-2xs:text-sm @sm:text-lg @3xl:text-2xl'
+            )}
           />
           <span
             className={twMerge(
-              'metric shrink-0 text-right text-xl text-foreground',
+              'metric shrink-0 text-right text-foreground',
+              compact ? 'text-base [&_.text-sm]:text-xs' : 'text-xl',
               rank === 1 && '@3xl/podium:text-4xl'
             )}>
             {detail}

@@ -28,7 +28,7 @@
   --accent-foreground: var(--foreground);
   --destructive: oklch(0.4947 0.1847 29.44);
   --border: oklch(0.2184 0.0436 69.44 / 14.1%);
-  --input: oklch(0.6371 0.0117 39.4);
+  --input: oklch(0.2184 0.0436 69.44 / 22%);
   --ring: oklch(0.5198 0.1854 30.39);
 }
 
@@ -41,7 +41,7 @@
   --accent: var(--muted);
   --destructive: oklch(0.6981 0.1928 28.16);
   --border: oklch(0.9926 0.0105 196.99 / 10.2%);
-  --input: oklch(0.5531 0.0088 48.56);
+  --input: oklch(0.9926 0.0105 196.99 / 17%);
   --ring: oklch(0.6845 0.2049 29.77);
 
   --color-canvas: #000000;
@@ -94,7 +94,7 @@
 }
 
 @theme {
-  --breakpoint-desktop: 75rem;
+  --breakpoint-desktop: 64rem;
   --font-code: ui-monospace, monospace;
   --font-sans: 'Titillium Web', sans-serif;
   --color-personal-best: var(--color-up);

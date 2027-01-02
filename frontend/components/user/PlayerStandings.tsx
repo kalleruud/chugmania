@@ -37,7 +37,8 @@ function RankChange({ change }: Readonly<{ change: number | null }>) {
 
 export default function PlayerStandings({
   users,
-}: Readonly<{ users: UserInfo[] }>) {
+  compact,
+}: Readonly<{ users: UserInfo[]; compact?: boolean }>) {
   const [limit, setLimit] = useState(20)
   const { rankings, matches, sessions } = useData()
   const records = useMemo(() => {
@@ -92,7 +93,7 @@ export default function PlayerStandings({
   const rest = users.slice(podium.length, limit)
   return (
     <div className='flex flex-col gap-4'>
-      <Podium entries={podium} />
+      <Podium entries={podium} compact={compact} />
       {rest.length > 0 && (
         <div className='desktop:columns-2 desktop:gap-4'>
           <ItemGroup className='standings-list block'>

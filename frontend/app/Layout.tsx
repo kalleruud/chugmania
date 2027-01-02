@@ -151,16 +151,16 @@ export function Header() {
     </div>
   )
   return (
-    <header className='flex min-h-[65px] flex-wrap items-center gap-x-3 border-b gutter lg:flex-nowrap xl:gap-x-6'>
+    <header className='flex min-h-[65px] flex-wrap items-center gap-x-3 border-b gutter desktop:flex-nowrap xl:gap-x-6'>
       <Link
         to='/'
-        className='flex h-16 items-center font-f1 text-[clamp(1.4rem,8vw,1.875rem)] font-black text-primary uppercase lg:max-xl:text-2xl'>
+        className='flex h-16 items-center font-f1 text-[clamp(1.4rem,8vw,1.875rem)] font-black text-primary uppercase desktop:max-xl:text-2xl'>
         Chugmania
       </Link>
       <LiveShortcuts userId={user.id} />
       <Popover open={account} onOpenChange={setAccount}>
         <PopoverTrigger asChild>
-          <Button className='ml-auto hidden lg:flex' variant='ghost'>
+          <Button className='ml-auto hidden desktop:flex' variant='ghost'>
             <User data-icon='inline-start' />
             <span className='max-w-20 truncate'>
               {user.shortName || user.firstName}
@@ -181,7 +181,7 @@ export function Header() {
       <Sheet open={drawer} onOpenChange={setDrawer}>
         <SheetTrigger asChild>
           <Button
-            className='ml-auto lg:hidden'
+            className='ml-auto desktop:hidden'
             size='icon'
             variant='ghost'
             aria-label='Meny'>
@@ -198,9 +198,9 @@ export function Header() {
         </SheetContent>
       </Sheet>
       <EditPlayer user={user} open={editing} onOpenChange={setEditing} />
-      <div className='fixed right-5 bottom-safe-or-5 z-40 flex flex-col items-end lg:static'>
+      <div className='fixed right-5 bottom-safe-or-5 z-40 flex flex-col items-end desktop:static'>
         {!import.meta.env.PROD && (
-          <span className='rounded bg-card px-1 text-xs text-muted-foreground lg:absolute lg:top-0'>
+          <span className='rounded bg-card px-1 text-xs text-muted-foreground desktop:absolute desktop:top-0'>
             Development
           </span>
         )}
@@ -209,7 +209,7 @@ export function Header() {
           onClick={() => open()}
           className='add-run'>
           <Plus data-icon='inline-start' />
-          <span className='hidden lg:inline'>Ny kjøring</span>
+          <span className='hidden desktop:inline'>Ny kjøring</span>
         </Button>
       </div>
     </header>
@@ -227,7 +227,7 @@ export default function Layout({ bare }: Readonly<{ bare?: boolean }>) {
   if (!isLoggedIn) return <LoginPage />
   if (bare) return <Outlet />
   return (
-    <div className='mx-auto min-h-dvh max-w-304 bg-background pt-safe pb-safe-or-28 lg:border-x lg:pb-safe'>
+    <div className='mx-auto min-h-dvh max-w-304 bg-background pt-safe pb-safe-or-28 desktop:border-x desktop:pb-safe'>
       <AchievementToasts />
       <Header />
       <main>

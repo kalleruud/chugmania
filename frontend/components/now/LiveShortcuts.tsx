@@ -64,7 +64,7 @@ export default function LiveShortcuts({
   return (
     <nav
       aria-label='Aktiv session'
-      className='flex min-w-0 gap-2 max-lg:order-last max-lg:w-full max-lg:pb-3 lg:flex-1 max-[380px]:[&_svg]:hidden [&>*]:min-w-0 [&>*]:shrink max-lg:[&>*]:flex-1 max-sm:[&>*]:gap-1 max-sm:[&>*]:text-[13px] max-sm:[&>*]:has-[>svg]:px-1'>
+      className='flex min-w-0 gap-2 max-desktop:order-last max-desktop:w-full max-desktop:pb-3 desktop:flex-1 max-[380px]:[&_svg]:hidden [&>*]:min-w-0 [&>*]:shrink max-desktop:[&>*]:flex-1 max-sm:[&>*]:gap-1 max-sm:[&>*]:text-[13px] max-sm:[&>*]:has-[>svg]:px-1'>
       <Button asChild size='sm' variant='outline'>
         <Link to={'/sessions/' + session.id} title={session.name}>
           <Calendar />
