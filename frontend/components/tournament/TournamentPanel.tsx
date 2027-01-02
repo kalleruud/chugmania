@@ -204,7 +204,7 @@ export default function TournamentPanel({
                 aria-describedby={undefined}
                 className='md:max-w-[880px]'
                 heading='Resultater'>
-                <Podium entries={podium} className='desktop:grid-cols-1' />
+                <Podium entries={podium} />
                 <div className='gap-4 md:columns-2'>
                   {standings
                     .filter(row => row.rank > 3)

@@ -12,34 +12,75 @@ export type PodiumEntry = {
 
 type PodiumProps = {
   entries: PodiumEntry[]
-  compact?: boolean
 } & ComponentProps<'ol'>
 
 export default function Podium({
   entries,
-  compact,
   className,
   ...props
 }: Readonly<PodiumProps>) {
   if (!entries.length) return null
+  const ranks = [...new Set(entries.map(entry => entry.rank))]
+  const separateMedals = ranks.length === 3 && entries.length === 3
   return (
     <ol
-      className={twMerge('podium', className)}
-      data-compact={compact}
+      className={twMerge(
+        'podium @container/podium grid grid-cols-2 gap-2 desktop:gap-4',
+        className
+      )}
       {...props}>
-      {entries.map(({ user, rank, detail }) => (
-        <li key={user.id} data-rank={rank}>
-          <Item asChild>
-            <Link to={'/users/' + user.id} title={getUserFullName(user)}>
-              <span className='metric podium-rank'>{rank}</span>
-              <span className='min-w-0 flex-1 text-lg leading-tight font-semibold wrap-anywhere text-foreground'>
-                {getUserFullName(user)}
-              </span>
-              <span className='metric podium-detail'>{detail}</span>
-            </Link>
-          </Item>
+      {ranks.map(rank => (
+        <li
+          key={rank}
+          value={rank}
+          className={twMerge(
+            'col-span-full grid auto-cols-[minmax(8.5rem,1fr)] grid-flow-col gap-2 overflow-x-auto desktop:gap-4',
+            separateMedals && rank !== 1 && '@3xl/podium:col-span-1'
+          )}>
+          {entries
+            .filter(entry => entry.rank === rank)
+            .map(entry => (
+              <PodiumPlayer key={entry.user.id} {...entry} />
+            ))}
         </li>
       ))}
     </ol>
+  )
+}
+
+function PodiumPlayer({ rank, user, detail }: Readonly<PodiumEntry>) {
+  const name = getUserFullName(user)
+  return (
+    <div
+      data-rank={rank}
+      className='@container rounded-sm border-t-2 border-current bg-current/10 data-[rank=1]:text-gold data-[rank=2]:text-silver data-[rank=3]:text-bronze'>
+      <Item
+        asChild
+        className={twMerge(
+          'h-full min-h-[73px] flex-nowrap gap-3 border-0 px-4 py-2 text-base focus-visible:ring-inset @max-2xs:flex-col @max-2xs:gap-1 @max-2xs:px-2 @max-2xs:text-center @3xl/podium:min-h-[89px]',
+          rank === 1 &&
+            '@3xl/podium:min-h-[113px] @3xl/podium:gap-7 @3xl/podium:px-6'
+        )}>
+        <Link to={'/users/' + user.id} title={name}>
+          <span
+            className={twMerge(
+              'metric text-[44px] leading-none',
+              rank === 1 && '@3xl/podium:text-7xl'
+            )}>
+            {rank}
+          </span>
+          <span className='min-w-0 flex-1 text-lg leading-tight font-semibold wrap-anywhere text-foreground'>
+            {name}
+          </span>
+          <span
+            className={twMerge(
+              'metric shrink-0 text-right text-xl text-foreground',
+              rank === 1 && '@3xl/podium:text-4xl'
+            )}>
+            {detail}
+          </span>
+        </Link>
+      </Item>
+    </div>
   )
 }

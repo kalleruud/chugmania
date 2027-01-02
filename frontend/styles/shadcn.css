@@ -221,7 +221,7 @@ button[data-action] {
     @apply border-b-border;
   }
   &.session-row {
-    @apply min-h-15 min-w-0 flex-nowrap gap-3 rounded-sm px-4 py-0 text-base hover:bg-muted;
+    @apply min-h-15 min-w-0 flex-nowrap gap-3 rounded-sm px-4 py-0 text-base;
   }
   &.chug-row,
   &.sector-row,
@@ -250,47 +250,9 @@ button[data-action] {
     @apply pt-0;
   }
 }
-.standings-list,
-.podium[data-compact='true'] {
-  @apply divide-y rounded-sm border bg-card box-decoration-clone;
-}
 .standings-list {
+  @apply divide-y rounded-sm border bg-card box-decoration-clone;
   [data-slot='item'] {
     @apply rounded-none border-0;
-  }
-}
-.podium {
-  [data-rank] {
-    @apply min-w-0 data-[rank=1]:text-gold data-[rank=2]:text-silver data-[rank=3]:text-bronze;
-  }
-  [data-slot='item'] {
-    @apply min-h-[73px] flex-nowrap gap-3 border-0 px-4 py-2 text-base hover:bg-muted;
-  }
-  .podium-rank {
-    @apply text-[44px] leading-none;
-  }
-  .podium-detail {
-    @apply shrink-0 text-right text-xl text-foreground;
-  }
-  &:not([data-compact='true']) {
-    @apply grid gap-2 desktop:grid-cols-2 desktop:gap-4;
-    [data-rank] {
-      @apply rounded-sm border-t-2 border-current bg-current/10;
-    }
-    [data-slot='item'] {
-      @apply desktop:min-h-[89px];
-    }
-    [data-rank='1'] {
-      @apply col-span-full;
-      [data-slot='item'] {
-        @apply desktop:min-h-[113px] desktop:gap-7 desktop:px-6;
-      }
-      .podium-rank {
-        @apply desktop:text-7xl;
-      }
-      .podium-detail {
-        @apply desktop:text-4xl;
-      }
-    }
   }
 }

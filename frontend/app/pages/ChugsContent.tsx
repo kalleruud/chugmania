@@ -88,7 +88,7 @@ export default function ChugsContent({ home }: Readonly<{ home?: boolean }>) {
           <NoItems />
         ) : (
           <div className='flex flex-col gap-4'>
-            <Podium entries={podium} compact={home} />
+            <Podium entries={podium} />
             {chugs.length > podium.length && (
               <Card className='gap-0 py-0'>
                 {chugs.slice(podium.length).map((chug, restIndex) => {
