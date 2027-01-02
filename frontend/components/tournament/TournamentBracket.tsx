@@ -1,9 +1,4 @@
 import { Button } from '@/components/ui/button'
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from '@/components/ui/collapsible'
 import { useData } from '@/contexts/DataContext'
 import { useOpenMatchBroadcast } from '@/hooks/useOpenMatchBroadcast'
 import { shortName } from '@/lib/lookup-utils'
@@ -13,7 +8,6 @@ import { useCallback, useState } from 'react'
 import { twMerge } from 'tailwind-merge'
 import { groupMatchesByTrack } from '../match/groupMatchesByTrack'
 import MatchDetails from '../match/MatchDetails'
-import MatchList from '../match/MatchList'
 import { matchResult } from '../match/matchResult'
 import { bestRowClassName } from '../row/bestRow'
 import { TrackRow } from '../track/TrackRow'
@@ -41,7 +35,7 @@ export default function TournamentBracket({
   draft: boolean
   hideTracks: boolean
 }) {
-  const rowHeight = hideTracks ? 112 : 144
+  const rowHeight = 112
   const { users, tracks, bests } = useData()
   const open = useOpenMatchBroadcast()
   const [overflow, setOverflow] = useState(false)
@@ -144,45 +138,49 @@ export default function TournamentBracket({
               disabled={draft || isInactiveFinalReset(match)}
               className={twMerge(
                 bestRowClassName(result.lapBest),
-                'absolute inset-x-4 h-auto -translate-y-1/2 flex-col items-stretch gap-0 border bg-card p-0 text-left text-muted-foreground disabled:opacity-100',
+                'absolute inset-x-4 h-22 -translate-y-1/2 items-stretch gap-0 border bg-card p-0 text-left text-muted-foreground disabled:opacity-100',
                 isInactiveFinalReset(match) && 'border-dashed',
                 current && 'border-primary bg-live-card text-foreground'
               )}
               style={{ top: y }}>
-              <span className='flex h-22'>
-                <span className='flex w-14 shrink-0 flex-col items-center justify-center gap-2 border-r font-kh-interface text-sm'>
+              <span
+                className={twMerge(
+                  'flex shrink-0 flex-col items-center justify-center gap-1 border-r text-sm',
+                  hideTracks ? 'w-14' : 'w-24'
+                )}>
+                <span className='font-kh-interface'>
                   {match.tournament?.label}
-                  {current && <span className='live-dot' />}
                 </span>
-                <span className='grid min-w-0 flex-1 grid-rows-2 divide-y'>
-                  {[match.user1, match.user2].map((id, i) => {
-                    const user = users?.find(u => u.id === id)
-                    const slot = i
-                      ? match.tournament?.slot2
-                      : match.tournament?.slot1
-                    const name = shortName(user, slot || '–')
-                    return (
-                      <span
-                        key={i}
-                        className={twMerge(
-                          'content-center truncate px-4 font-f1 text-base font-bold uppercase',
-                          id &&
-                            match.winner === id &&
-                            'text-foreground underline decoration-primary decoration-2 underline-offset-4'
-                        )}>
-                        {name}
-                      </span>
-                    )
-                  })}
-                </span>
+                {!hideTracks && (
+                  <MatchDetails
+                    match={match}
+                    result={result}
+                    className='flex-col-reverse text-xs'
+                  />
+                )}
+                {current && <span className='live-dot' />}
               </span>
-              {!hideTracks && (
-                <MatchDetails
-                  match={match}
-                  result={result}
-                  className='h-8 justify-end border-t px-3'
-                />
-              )}
+              <span className='grid min-w-0 flex-1 grid-rows-2 divide-y'>
+                {[match.user1, match.user2].map((id, i) => {
+                  const user = users?.find(u => u.id === id)
+                  const slot = i
+                    ? match.tournament?.slot2
+                    : match.tournament?.slot1
+                  const name = shortName(user, slot || '–')
+                  return (
+                    <span
+                      key={i}
+                      className={twMerge(
+                        'content-center truncate px-4 font-f1 text-base font-bold uppercase',
+                        id &&
+                          match.winner === id &&
+                          'text-foreground underline decoration-primary decoration-2 underline-offset-4'
+                      )}>
+                      {name}
+                    </span>
+                  )
+                })}
+              </span>
             </Button>
           )
         })}
@@ -258,16 +256,6 @@ export default function TournamentBracket({
           Sveip sidelengs for å se hele sluttspillet.
         </p>
       )}
-      <Collapsible>
-        <CollapsibleTrigger
-          type='button'
-          className='cursor-pointer py-2 text-sm text-muted-foreground'>
-          Vis sluttspillmatcher med baner og tider
-        </CollapsibleTrigger>
-        <CollapsibleContent>
-          <MatchList matches={matches} draft={draft} hideTracks={hideTracks} />
-        </CollapsibleContent>
-      </Collapsible>
     </>
   )
 }
