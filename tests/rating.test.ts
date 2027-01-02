@@ -51,6 +51,10 @@ test('overall rank movement spans three result sessions including track-only ses
     assert(before)
     expect(current.recentChange).toBe(before - current.ranking)
   }
+  assert(rating(b).sessionChanges[session] > 0)
+  assert(rating(a).sessionChanges[session] < 0)
+  assert.equal(rating(a).sessionChanges[practice], undefined)
+  assert(rating(newcomer).sessionChanges[practice] > 0)
   expect(rating(b).recentChange).toBeGreaterThan(0)
   expect(rating(a).recentChange).toBeLessThan(0)
   expect(rating(newcomer).recentChange).toBeNull()

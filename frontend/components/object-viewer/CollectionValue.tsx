@@ -1,5 +1,9 @@
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from '@/components/ui/collapsible'
 import loc from '@common/locale/locales'
-import { useState } from 'react'
 import ObjectValue from './ObjectValue'
 
 export default function CollectionValue({
@@ -13,7 +17,6 @@ export default function CollectionValue({
   links?: Record<string, string>
   expanded?: boolean
 }>) {
-  const [open, setOpen] = useState(false)
   if (ancestors.includes(value))
     return (
       <span className='text-sm text-muted-foreground'>
@@ -27,8 +30,8 @@ export default function CollectionValue({
         {Array.isArray(value) ? '[]' : '{}'}
       </code>
     )
-  const fields = (expanded || open) && (
-    <dl className='min-w-0 divide-y rounded-md border bg-background-secondary/40'>
+  const fields = (
+    <dl className='min-w-0 divide-y rounded-md border bg-card/40'>
       {entries.map(([key, entry]) => (
         <div
           key={key}
@@ -52,16 +55,18 @@ export default function CollectionValue({
   )
   if (expanded) return fields
   return (
-    <details
-      onToggle={event => setOpen(event.currentTarget.open)}
-      className='min-w-0'>
-      <summary className='w-fit cursor-pointer rounded-sm text-sm text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring'>
+    <Collapsible className='min-w-0'>
+      <CollapsibleTrigger
+        type='button'
+        className='w-fit cursor-pointer rounded-sm text-sm text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring'>
         {Array.isArray(value)
           ? loc.no.objectViewer.items(entries.length)
           : loc.no.objectViewer.fields(entries.length)}
-      </summary>
-      <div className='mt-3'>{fields}</div>
-    </details>
+      </CollapsibleTrigger>
+      <CollapsibleContent>
+        <div className='mt-3'>{fields}</div>
+      </CollapsibleContent>
+    </Collapsible>
   )
 }
 

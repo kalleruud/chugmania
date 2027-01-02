@@ -1,3 +1,13 @@
+import { AppDialogContent } from '@/components/AppDialog'
+import { Button } from '@/components/ui/button'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
 import { useData } from '@/contexts/DataContext'
 import loc from '@common/locale/locales'
 import {
@@ -9,12 +19,10 @@ import {
 } from '@common/models/achievement'
 import type { UserInfo } from '@common/models/user'
 import { Check, LockKeyhole } from 'lucide-react'
-import { type ComponentProps, type ReactElement } from 'react'
+import { type ReactElement } from 'react'
 import { twMerge } from 'tailwind-merge'
-import { Button } from '../ui/button'
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogTitle,
   DialogTrigger,
@@ -57,7 +65,7 @@ function Status({
   if (earned)
     return (
       <Check
-        className='ml-auto size-4 text-green-500'
+        className='ml-auto size-4 text-up'
         aria-label={labels.earned}
         role='img'
       />
@@ -77,15 +85,9 @@ function Status({
   )
 }
 
-type UserAchievementsProps = {
-  user: UserInfo['id']
-} & ComponentProps<'section'>
-
 export default function UserAchievements({
   user,
-  className,
-  ...props
-}: Readonly<UserAchievementsProps>) {
+}: Readonly<{ user: UserInfo['id'] }>) {
   const { achievements, isLoadingData } = useData()
   if (isLoadingData) return <Spinner className='size-4' />
 
@@ -107,25 +109,49 @@ export default function UserAchievements({
   if (held.size === 0 && !closest) return undefined
 
   return (
-    <section
-      aria-label={labels.title}
-      className={twMerge(
-        'mx-auto flex w-full max-w-sm flex-col items-center gap-2',
-        className
-      )}
-      {...props}>
+    <section aria-label={labels.title} className='section'>
       <Dialog>
-        <div className='flex flex-wrap items-center justify-center'>
+        <div className='toolbar mb-6'>
+          <h2>{labels.title}</h2>
+          <span className='font-kh-interface text-sm text-muted-foreground uppercase'>
+            {held.size} oppnådd
+          </span>
+        </div>
+        <div className='grid grid-cols-[repeat(auto-fill,minmax(76px,1fr))] items-start gap-x-2 gap-y-5 desktop:grid-cols-[repeat(auto-fill,minmax(92px,1fr))]'>
           {rows
-            .filter(row => row.earned)
-            .map(({ type }) => (
-              <AchievementTrigger key={type} type={type}>
-                <Button variant='ghost' size='icon-sm'>
-                  <AchievementIcon type={type} className='size-6' />
-                </Button>
-              </AchievementTrigger>
-            ))}
-          <DialogContent className='flex max-h-[85dvh] flex-col gap-2 overflow-hidden p-4 sm:p-6'>
+            .filter(row => row.earned || row === closest)
+            .map(({ type, earned, progress }) => {
+              const percent = progress && completion(progress) * 100
+              return (
+                <AchievementTrigger key={type} type={type}>
+                  <Button
+                    variant='ghost'
+                    data-action='achievement-action'
+                    className='grid justify-items-center'>
+                    <AchievementIcon
+                      type={type}
+                      className={
+                        earned
+                          ? 'size-14 desktop:size-16'
+                          : 'size-14 opacity-40 desktop:size-16'
+                      }
+                    />
+                    {labels.names[type]}
+                    {!earned && progress && (
+                      <>
+                        <Progress
+                          className='h-1 w-12'
+                          value={percent}
+                          aria-valuenow={percent}
+                        />
+                        {progress.value}/{progress.target}
+                      </>
+                    )}
+                  </Button>
+                </AchievementTrigger>
+              )
+            })}
+          <AppDialogContent className='flex max-h-[85dvh] flex-col gap-2 overflow-hidden p-4 sm:p-6'>
             <div className='shrink-0 pr-8'>
               <DialogTitle>{labels.title}</DialogTitle>
               <DialogDescription>
@@ -133,26 +159,26 @@ export default function UserAchievements({
               </DialogDescription>
             </div>
             <div className='min-h-0 flex-1 overflow-y-auto overscroll-contain'>
-              <table
-                className='w-full text-left text-xs'
+              <Table
+                className='w-full text-left text-sm'
                 aria-label={labels.title}>
-                <thead className='sr-only'>
-                  <tr>
-                    <th>{labels.title}</th>
-                    <th>{labels.status}</th>
-                  </tr>
-                </thead>
-                <tbody className='divide-y'>
+                <TableHeader className='sr-only'>
+                  <TableRow>
+                    <TableHead>{labels.title}</TableHead>
+                    <TableHead>{labels.status}</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody className='divide-y'>
                   {rows.map(({ type, earned, progress }) => (
-                    <tr key={type}>
-                      <th
+                    <TableRow key={type}>
+                      <TableHead
                         scope='row'
-                        className='py-2 pr-2 font-normal wrap-anywhere'>
+                        className='py-2 pr-2 pl-0 font-normal wrap-anywhere whitespace-normal'>
                         <div className='flex items-center gap-3'>
                           <AchievementIcon
                             type={type}
                             className={twMerge(
-                              'size-7',
+                              'size-11',
                               !earned && 'opacity-40'
                             )}
                           />
@@ -165,44 +191,17 @@ export default function UserAchievements({
                             </span>
                           </div>
                         </div>
-                      </th>
-                      <td className='pr-1 text-right whitespace-nowrap tabular-nums'>
+                      </TableHead>
+                      <TableCell className='pr-1 text-right whitespace-nowrap tabular-nums'>
                         <Status earned={earned} progress={progress} />
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
-          </DialogContent>
+          </AppDialogContent>
         </div>
-        {closest?.progress && (
-          <AchievementTrigger type={closest.type}>
-            <button
-              type='button'
-              className='flex w-full cursor-pointer items-center gap-2 rounded-md px-3 text-left text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring'>
-              <AchievementIcon
-                type={closest.type}
-                className='size-6 opacity-50'
-              />
-              <div className='flex flex-1 flex-col gap-1'>
-                <div className='flex justify-between gap-2'>
-                  <span className='font-f1 font-bold'>
-                    {labels.names[closest.type]}
-                  </span>
-                  <span className='text-muted-foreground tabular-nums'>
-                    {closest.progress.value}/{closest.progress.target}
-                  </span>
-                </div>
-                <Progress
-                  className='h-1.5'
-                  aria-label={labels.descriptions[closest.type]}
-                  value={completion(closest.progress) * 100}
-                />
-              </div>
-            </button>
-          </AchievementTrigger>
-        )}
       </Dialog>
     </section>
   )

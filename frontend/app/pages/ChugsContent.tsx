@@ -1,30 +1,24 @@
+import NoItems from '@/components/NoItems'
 import { PageHeader } from '@/components/PageHeader'
-import { SeeMoreLink } from '@/components/SeeMoreLink'
 import {
   GapPart,
   NameCellPart,
   PositionBadgePart,
-  TimePart,
 } from '@/components/timeentries/TimeEntryRow'
-import { Empty } from '@/components/ui/empty'
+import { ViewMenu } from '@/components/timeentries/ViewMenu'
+import { Card } from '@/components/ui/card'
+import { Item } from '@/components/ui/item'
 import { Skeleton } from '@/components/ui/skeleton'
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import Podium from '@/components/user/Podium'
 import { useAuth } from '@/contexts/AuthContext'
 import { useData } from '@/contexts/DataContext'
+import { useView } from '@/hooks/useView'
+import { shortName } from '@/lib/lookup-utils'
 import loc from '@common/locale/locales'
-import type { ChugMode, ChugTime } from '@common/models/chugTime'
-import type { GapType, LeaderboardEntryGap } from '@common/models/timeEntry'
+import type { ChugTime } from '@common/models/chugTime'
+import type { LeaderboardEntryGap } from '@common/models/timeEntry'
 import { formatTime } from '@common/utils/time'
-import { Beer } from 'lucide-react'
-import { useState, type ComponentProps } from 'react'
 import { Link } from 'react-router'
-import { twMerge } from 'tailwind-merge'
-
-export type ChugsContentProps = {
-  limit?: number
-  showLink?: boolean
-} & ComponentProps<'div'>
 
 function getChugGap(chugs: ChugTime[], index: number): LeaderboardEntryGap {
   const durationMs = chugs[index].durationMs
@@ -35,28 +29,24 @@ function getChugGap(chugs: ChugTime[], index: number): LeaderboardEntryGap {
   }
 }
 
-export function ChugsContent({
-  className,
-  limit,
-  showLink,
-}: Readonly<ChugsContentProps>) {
+export default function ChugsContent({ home }: Readonly<{ home?: boolean }>) {
   const { users, chugTimes, isLoadingData } = useData()
   const { loggedInUser } = useAuth()
-  const [gapType, setGapType] = useState<GapType>('interval')
-  const [mode, setMode] = useState<ChugMode>('average')
-
+  const [view, setView] = useView('all')
+  const mode = view.filter === 'best' ? 'best' : 'average'
+  const gapType = view.gap
   const header = (
     <PageHeader
       title={loc.no.chugs.title}
       description={loc.no.chugs.description}
-      to={showLink ? '/chugs' : undefined}
-      Icon={Beer}
-    />
+      to={home ? '/chugs' : undefined}>
+      {!home && <ViewMenu chugs view={view} onChange={setView} />}
+    </PageHeader>
   )
 
   if (isLoadingData) {
     return (
-      <div className={twMerge('flex flex-col', className)}>
+      <div className='flex flex-col'>
         {header}
         <div className='overflow-clip rounded-sm'>
           <Skeleton className='h-12 w-full rounded-none' />
@@ -69,7 +59,7 @@ export function ChugsContent({
 
   const chugs = chugTimes[mode]
     .filter(chug => users.some(u => u.id === chug.user))
-    .slice(0, limit)
+    .slice(0, home ? 3 : undefined)
 
   const podium = chugs.slice(0, 3).flatMap((chug, index) => {
     const user = users.find(u => u.id === chug.user)
@@ -78,92 +68,59 @@ export function ChugsContent({
       {
         user,
         rank: index + 1,
-        detail: formatTime(chug.durationMs).replace(/^0/, ''),
+        detail: (
+          <>
+            {formatTime(chug.durationMs, true)}
+            <div className='font-normal'>
+              <GapPart gap={getChugGap(chugs, index)} gapType={gapType} />
+            </div>
+          </>
+        ),
       },
     ]
   })
 
   return (
-    <div className={twMerge('flex flex-col gap-2', className)}>
+    <div className={home ? 'section' : 'chug-standings'}>
       {header}
-      <div className='flex w-full justify-between'>
-        <ToggleGroup
-          type='single'
-          value={mode}
-          onValueChange={value => {
-            if (value === 'average' || value === 'best') setMode(value)
-          }}
-          variant='outline'
-          size='sm'>
-          <ToggleGroupItem value='average'>
-            {loc.no.chugs.mode.average}
-          </ToggleGroupItem>
-          <ToggleGroupItem value='best'>
-            {loc.no.chugs.mode.best}
-          </ToggleGroupItem>
-        </ToggleGroup>
-
-        <ToggleGroup
-          type='single'
-          value={gapType}
-          onValueChange={value => {
-            if (value === 'leader' || value === 'interval') setGapType(value)
-          }}
-          variant='outline'
-          size='sm'>
-          <ToggleGroupItem value='leader' aria-label='Gap to leader'>
-            {loc.no.timeEntry.gap.leader}
-          </ToggleGroupItem>
-          <ToggleGroupItem value='interval' aria-label='Gap to previous'>
-            {loc.no.timeEntry.gap.interval}
-          </ToggleGroupItem>
-        </ToggleGroup>
+      <div className={home ? '' : 'section'}>
+        {chugs.length === 0 ? (
+          <NoItems />
+        ) : (
+          <div className='flex flex-col gap-4'>
+            <Podium entries={podium} compact={home} />
+            {chugs.length > podium.length && (
+              <Card className='gap-0 py-0'>
+                {chugs.slice(podium.length).map((chug, restIndex) => {
+                  const index = restIndex + podium.length
+                  const user = users.find(u => u.id === chug.user)
+                  const gap = getChugGap(chugs, index)
+                  return (
+                    <Item
+                      asChild
+                      key={chug.user}
+                      className='chug-row'
+                      data-current={chug.user === loggedInUser?.id}>
+                      <Link to={`/users/${chug.user}`}>
+                        <PositionBadgePart
+                          position={gap.position}
+                          status='completed'
+                        />
+                        <NameCellPart name={shortName(user)} />
+                        <span className='mr-auto' />
+                        <GapPart gap={gap} gapType={gapType} />
+                        <span className='metric'>
+                          {formatTime(chug.durationMs, true)}
+                        </span>
+                      </Link>
+                    </Item>
+                  )
+                })}
+              </Card>
+            )}
+          </div>
+        )}
       </div>
-
-      {chugs.length === 0 ? (
-        <Empty className='border border-input text-sm text-muted-foreground'>
-          {loc.no.common.noItems}
-        </Empty>
-      ) : (
-        <div className='flex flex-col gap-4'>
-          <Podium entries={podium} />
-          {chugs.length > podium.length && (
-            <div className='flex flex-col rounded-sm bg-background-secondary'>
-              {chugs.slice(podium.length).map((chug, restIndex) => {
-                const index = restIndex + podium.length
-                const user = users.find(u => u.id === chug.user)
-                const gap = getChugGap(chugs, index)
-                return (
-                  <Link
-                    key={chug.user}
-                    to={`/users/${chug.user}`}
-                    className={twMerge(
-                      'flex items-center gap-4 rounded-md px-4 py-3 transition-colors duration-150 hover:bg-foreground/5',
-                      chug.user === loggedInUser?.id && 'bg-foreground/3'
-                    )}>
-                    <PositionBadgePart
-                      position={gap.position}
-                      status='completed'
-                    />
-                    <NameCellPart
-                      name={
-                        user?.shortName ??
-                        user?.lastName ??
-                        user?.firstName ??
-                        loc.no.match.unknownUser
-                      }
-                    />
-                    <span className='mr-auto' />
-                    <GapPart gap={gap} gapType={gapType} />
-                    <TimePart duration={chug.durationMs} status='completed' />
-                  </Link>
-                )
-              })}
-            </div>
-          )}
-        </div>
-      )}
-      {showLink && <SeeMoreLink to='/chugs' />}
     </div>
   )
 }

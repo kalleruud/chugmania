@@ -1,11 +1,14 @@
 import { useAuth } from '@/contexts/AuthContext'
 import { useConnection } from '@/contexts/ConnectionContext'
 import loc from '@common/locale/locales'
-import type { EditMatchRequest, Match } from '@common/models/match'
+import type { Match } from '@common/models/match'
+import type { ErrorResponse, SuccessResponse } from '@common/models/socket.io'
+import { useState } from 'react'
 import { toast } from 'sonner'
 
 export function useMatch(match: Match) {
-  const { socket } = useConnection()
+  const [pending, setPending] = useState(false)
+  const { socket, isConnected } = useConnection()
   const { isLoggedIn, loggedInUser } = useAuth()
   const canSetResult =
     isLoggedIn &&
@@ -14,35 +17,40 @@ export function useMatch(match: Match) {
     !!match.user1 &&
     !!match.user2
 
-  function toggleWinner(userId: string) {
-    if (!canSetResult) return
-    const isWinner = match.winner === userId
-    const payload: EditMatchRequest = {
-      id: match.id,
-      winner: isWinner ? null : userId,
-      status: isWinner ? 'planned' : 'completed',
-    }
+  const actionsDisabled = pending || !isConnected
+  function submit(
+    action: () => Promise<SuccessResponse | ErrorResponse>,
+    messages: Parameters<typeof toast.promise>[1]
+  ) {
+    if (!canSetResult || actionsDisabled) return
+    setPending(true)
+    socket.timeout(10_000)
     toast.promise(
-      socket.emitWithAck('edit_match', payload).then(r => {
-        if (!r.success) throw new Error(r.message)
-      }),
+      action()
+        .then(r => {
+          if (!r.success) throw new Error(r.message)
+        })
+        .finally(() => setPending(false)),
+      messages
+    )
+  }
+
+  function chooseWinner(userId: string) {
+    submit(
+      () =>
+        socket.emitWithAck('edit_match', {
+          id: match.id,
+          winner: userId,
+          status: 'completed',
+        }),
       loc.no.match.toast.update
     )
   }
-
   function swapSeats() {
-    if (!canSetResult) return
-    toast.promise(
-      socket
-        .emitWithAck('swap_match_seats', {
-          id: match.id,
-        })
-        .then(r => {
-          if (!r.success) throw new Error(r.message)
-        }),
+    submit(
+      () => socket.emitWithAck('swap_match_seats', { id: match.id }),
       loc.no.match.toast.swap
     )
   }
-
-  return { canSetResult, toggleWinner, swapSeats }
+  return { canSetResult, actionsDisabled, chooseWinner, swapSeats }
 }

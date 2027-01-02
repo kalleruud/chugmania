@@ -1,3 +1,4 @@
+import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { useData } from '@/contexts/DataContext'
 import loc from '@common/locale/locales'
 import type { TournamentDetails } from '@common/models/tournament'
@@ -23,8 +24,8 @@ export default function TournamentGroupPanel({
   }))
 
   return (
-    <section className='min-w-0 overflow-hidden rounded-sm border border-border bg-background'>
-      <header className='relative flex items-center justify-between gap-2 border-b border-border bg-background-secondary px-4 py-3'>
+    <Card className='gap-0 overflow-hidden py-0'>
+      <CardHeader className='relative flex items-center justify-between gap-2 border-b px-4 py-3 [.border-b]:pb-3'>
         {href && (
           <Link
             to={href}
@@ -44,27 +45,24 @@ export default function TournamentGroupPanel({
             className='pointer-events-none relative size-4 shrink-0'
           />
         )}
-      </header>
+      </CardHeader>
 
-      <div className='min-h-16 p-2'>
-        {players.map(p =>
+      <CardContent className='px-0'>
+        {players.map((p, index) =>
           p.user === undefined ? null : (
             <UserRow
               key={p.user.id}
-              className='px-3 py-2'
+              className='min-h-12 gap-2 rounded-none border-0 border-b border-border px-4 py-1 last:border-b-0'
               item={p.user}
-              rank={p.rank}
-              hideRanking={!hasResults}
+              rank={hasResults ? p.rank : index + 1}
               highlight={hasResults && p.rank <= advancementCount}>
-              <p className='flex gap-1 font-kh-interface tabular-nums'>
-                {p.wins}
-                <span className='opacity-33'>|</span>
-                {p.losses}
+              <p className='metric flex'>
+                {p.wins}–{p.losses}
               </p>
             </UserRow>
           )
         )}
-      </div>
-    </section>
+      </CardContent>
+    </Card>
   )
 }

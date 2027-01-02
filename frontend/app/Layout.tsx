@@ -1,58 +1,239 @@
 import AchievementToasts from '@/components/achievement/AchievementToasts'
 import AppVersion from '@/components/AppVersion'
-import { Badge } from '@/components/ui/badge'
+import LiveShortcuts from '@/components/now/LiveShortcuts'
 import { Button } from '@/components/ui/button'
-import { Spinner } from '@/components/ui/spinner'
+import { Field, FieldTitle } from '@/components/ui/field'
+import {
+  NavigationMenu,
+  NavigationMenuItem,
+  NavigationMenuLink,
+  NavigationMenuList,
+} from '@/components/ui/navigation-menu'
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover'
+import {
+  Sheet,
+  SheetContent,
+  SheetTitle,
+  SheetTrigger,
+} from '@/components/ui/sheet'
+import { Skeleton } from '@/components/ui/skeleton'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { EditPlayer } from '@/components/user/UserCard'
 import { useAuth } from '@/contexts/AuthContext'
+import { type Theme, useTheme } from '@/contexts/ThemeContext'
 import { useTimeEntryInput } from '@/contexts/TimeEntryInputContext'
-import { PlusIcon } from '@heroicons/react/24/solid'
-import { Hammer } from 'lucide-react'
-import { Outlet } from 'react-router'
+import {
+  Beer,
+  Calendar,
+  ChevronDown,
+  House,
+  KeyRound,
+  LogOut,
+  Map,
+  Menu,
+  Monitor,
+  Moon,
+  Pencil,
+  Plus,
+  Shield,
+  Sun,
+  User,
+  Users,
+} from 'lucide-react'
+import { useState } from 'react'
+import { Link, NavLink, Outlet } from 'react-router'
 import LoginPage from './pages/LoginPage'
+
+const destinations = [
+  { to: '/', icon: House, label: 'Hjem' },
+  { to: '/sessions', icon: Calendar, label: 'Sessions' },
+  { to: '/tracks', icon: Map, label: 'Baner' },
+  { to: '/users', icon: Users, label: 'Spillere' },
+  { to: '/chugs', icon: Beer, label: 'Chuggetider' },
+]
+const modes: { key: Theme; icon: typeof Moon; label: string }[] = [
+  { key: 'system', icon: Monitor, label: 'System' },
+  { key: 'light', icon: Sun, label: 'Lys' },
+  { key: 'dark', icon: Moon, label: 'Mørk' },
+]
+export function Header() {
+  const { loggedInUser: user, logout } = useAuth()
+  const { open } = useTimeEntryInput()
+  const { theme, setTheme } = useTheme()
+  const [drawer, setDrawer] = useState(false)
+  const [account, setAccount] = useState(false)
+  const [editing, setEditing] = useState(false)
+  if (!user) return null
+  function close() {
+    setDrawer(false)
+    setAccount(false)
+  }
+  const links = (
+    <NavigationMenu
+      aria-label='Hovedmeny'
+      orientation='vertical'
+      viewport={false}
+      className='site-nav mt-1'>
+      <NavigationMenuList className='flex-col items-stretch gap-0'>
+        {destinations.map(({ to, icon: Icon, label }) => (
+          <NavigationMenuItem key={to}>
+            <NavigationMenuLink asChild>
+              <NavLink className='nav-item' to={to} onClick={close}>
+                <Icon />
+                {label}
+              </NavLink>
+            </NavigationMenuLink>
+          </NavigationMenuItem>
+        ))}
+      </NavigationMenuList>
+    </NavigationMenu>
+  )
+  const actions = (
+    <div className='flex flex-col font-semibold text-muted-foreground'>
+      {user.role === 'admin' && (
+        <NavLink to='/admin' className='nav-item' onClick={close}>
+          <Shield />
+          Admin
+        </NavLink>
+      )}
+      <NavLink to='/tokens' className='nav-item' onClick={close}>
+        <KeyRound />
+        API-nøkler
+      </NavLink>
+      <Button
+        type='button'
+        variant='ghost'
+        className='nav-item'
+        onClick={() => {
+          close()
+          setEditing(true)
+        }}>
+        <Pencil data-icon='inline-start' />
+        Rediger bruker
+      </Button>
+      <Field className='my-1 gap-2 border-y py-3'>
+        <FieldTitle id='appearance-label' className='px-3'>
+          Utseende
+        </FieldTitle>
+        <ToggleGroup
+          className='appearance-options'
+          aria-labelledby='appearance-label'
+          type='single'
+          spacing={1}
+          value={theme}
+          onValueChange={value => {
+            const next = modes.find(mode => mode.key === value)
+            if (next) setTheme(next.key)
+          }}>
+          {modes.map(({ key, label, icon: Icon }) => (
+            <ToggleGroupItem key={key} value={key}>
+              <Icon data-icon='inline-start' />
+              {label}
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
+      </Field>
+      <Button
+        type='button'
+        variant='ghost'
+        onClick={() => {
+          close()
+          logout()
+        }}
+        className='nav-item'>
+        <LogOut data-icon='inline-start' />
+        Logg ut
+      </Button>
+    </div>
+  )
+  return (
+    <header className='flex min-h-[65px] flex-wrap items-center gap-x-3 border-b gutter desktop:flex-nowrap xl:gap-x-6'>
+      <Link
+        to='/'
+        className='flex h-16 items-center font-f1 text-[clamp(1.4rem,8vw,1.875rem)] font-black text-primary uppercase desktop:max-xl:text-2xl'>
+        Chugmania
+      </Link>
+      <LiveShortcuts userId={user.id} />
+      <Popover open={account} onOpenChange={setAccount}>
+        <PopoverTrigger asChild>
+          <Button className='ml-auto hidden desktop:flex' variant='ghost'>
+            <User data-icon='inline-start' />
+            <span className='max-w-20 truncate'>
+              {user.shortName || user.firstName}
+            </span>
+            <ChevronDown data-icon='inline-end' />
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent
+          className='max-h-(--radix-popover-content-available-height) w-[268px] overflow-y-auto p-2'
+          align='end'>
+          <div className='px-3 text-sm font-semibold text-muted-foreground uppercase'>
+            Utforsk
+          </div>
+          {links}
+          {actions}
+        </PopoverContent>
+      </Popover>
+      <Sheet open={drawer} onOpenChange={setDrawer}>
+        <SheetTrigger asChild>
+          <Button
+            className='ml-auto desktop:hidden'
+            size='icon'
+            variant='ghost'
+            aria-label='Meny'>
+            <Menu data-icon='inline-start' className='size-6' />
+          </Button>
+        </SheetTrigger>
+        <SheetContent aria-describedby={undefined} className='site-sheet'>
+          <SheetTitle>Utforsk</SheetTitle>
+          {links}
+          <div className='mt-7 px-3 py-2 text-sm font-semibold text-muted-foreground uppercase'>
+            Konto
+          </div>
+          {actions}
+        </SheetContent>
+      </Sheet>
+      <EditPlayer user={user} open={editing} onOpenChange={setEditing} />
+      <div className='fixed right-5 bottom-safe-or-5 z-40 flex flex-col items-end desktop:static'>
+        {!import.meta.env.PROD && (
+          <span className='rounded bg-card px-1 text-xs text-muted-foreground desktop:absolute desktop:top-0'>
+            Development
+          </span>
+        )}
+        <Button
+          aria-label='Ny kjøring'
+          onClick={() => open()}
+          className='add-run'>
+          <Plus data-icon='inline-start' />
+          <span className='hidden desktop:inline'>Ny kjøring</span>
+        </Button>
+      </div>
+    </header>
+  )
+}
 
 export default function Layout({ bare }: Readonly<{ bare?: boolean }>) {
   const { isLoggedIn, isLoading } = useAuth()
-  const { open } = useTimeEntryInput()
-
-  if (isLoading) {
+  if (isLoading)
     return (
-      <main className='flex min-h-dvh-safe items-center justify-center'>
-        <Spinner />
+      <main aria-label='Laster' className='mx-auto max-w-304 p-4'>
+        <Skeleton className='h-16' />
       </main>
     )
-  }
-
   if (!isLoggedIn) return <LoginPage />
   if (bare) return <Outlet />
-
   return (
-    <>
+    <div className='mx-auto min-h-dvh max-w-304 bg-background pt-safe pb-safe-or-28 desktop:border-x desktop:pb-safe'>
       <AchievementToasts />
-      <div className='flex flex-col items-center-safe py-safe-or-4 px-safe-or-2'>
-        <div className='w-full max-w-2xl'>
-          <main className='z-0 pb-28'>
-            <Outlet />
-            <AppVersion />
-          </main>
-        </div>
-      </div>
-
-      <div className='fixed right-0 bottom-0 z-50 m-12 flex flex-col items-center gap-4'>
-        {!import.meta.env.PROD && (
-          <Badge
-            className='font-kh-interface tracking-wider uppercase tabular-nums'
-            variant='secondary'>
-            <Hammer />
-            dev
-          </Badge>
-        )}
-        <Button
-          onClick={() => open()}
-          className='rounded-full drop-shadow-2xl drop-shadow-black backdrop-blur-2xl'
-          size='icon-2xl'>
-          <PlusIcon className='size-8' />
-        </Button>
-      </div>
-    </>
+      <Header />
+      <main>
+        <Outlet />
+      </main>
+      <AppVersion />
+    </div>
   )
 }

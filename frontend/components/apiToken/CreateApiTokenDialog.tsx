@@ -1,3 +1,9 @@
+import { AppDialogContent, DialogCancel } from '@/components/AppDialog'
+import {
+  FieldGroup,
+  FieldTitle,
+  Field as FormField,
+} from '@/components/ui/field'
 import { useConnection } from '@/contexts/ConnectionContext'
 import loc from '@common/locale/locales'
 import {
@@ -6,22 +12,14 @@ import {
 } from '@common/models/apiToken'
 import { DEFAULT_ZONE, formatDateWithYear } from '@common/utils/date'
 import { ChevronDownIcon } from '@heroicons/react/24/solid'
+import { nb } from 'date-fns/locale/nb'
 import { DateTime } from 'luxon'
 import { useState, type SubmitEvent } from 'react'
 import { toast } from 'sonner'
 import { Field } from '../FormFields'
 import { Button } from '../ui/button'
 import { Calendar } from '../ui/calendar'
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '../ui/dialog'
-import { Label } from '../ui/label'
+import { Dialog, DialogFooter } from '../ui/dialog'
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover'
 import { ToggleGroup, ToggleGroupItem } from '../ui/toggle-group'
 
@@ -53,6 +51,7 @@ export default function CreateApiTokenDialog({
 
   const handleSubmit = async (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault()
+    if (isSubmitting) return
     setIsSubmitting(true)
     const expiresAt = selectedDate
       ? DateTime.fromJSDate(selectedDate, { zone: DEFAULT_ZONE })
@@ -79,93 +78,84 @@ export default function CreateApiTokenDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{loc.no.apiTokens.createTitle}</DialogTitle>
-          <DialogDescription>
-            {loc.no.apiTokens.createDescription}
-          </DialogDescription>
-        </DialogHeader>
+      <AppDialogContent
+        heading={loc.no.apiTokens.createTitle}
+        description={loc.no.apiTokens.createDescription}>
+        <form id='createApiTokenForm' className='py-2' onSubmit={handleSubmit}>
+          <FieldGroup className='gap-4'>
+            <Field
+              id='apiTokenName'
+              name={loc.no.apiTokens.name}
+              placeholder={loc.no.apiTokens.namePlaceholder}
+              value={name}
+              maxLength={MAX_API_TOKEN_NAME_LENGTH}
+              onChange={e => setName(e.target.value)}
+              required
+              autoFocus
+            />
 
-        <form
-          id='createApiTokenForm'
-          className='flex flex-col gap-4 py-2'
-          onSubmit={handleSubmit}>
-          <Field
-            id='apiTokenName'
-            name={loc.no.apiTokens.name}
-            placeholder={loc.no.apiTokens.namePlaceholder}
-            value={name}
-            maxLength={MAX_API_TOKEN_NAME_LENGTH}
-            onChange={e => setName(e.target.value)}
-            required
-            autoFocus
-          />
+            <FormField className='gap-2'>
+              <FieldTitle>{loc.no.apiTokens.expiry}</FieldTitle>
+              <div className='flex flex-col items-start gap-2'>
+                <ToggleGroup
+                  aria-label={loc.no.apiTokens.expiry}
+                  type='single'
+                  value={mode}
+                  onValueChange={value => {
+                    if (value === 'date' || value === 'never') setMode(value)
+                  }}
+                  variant='outline'>
+                  <ToggleGroupItem value='date'>
+                    {loc.no.apiTokens.expiryDate}
+                  </ToggleGroupItem>
+                  <ToggleGroupItem value='never'>
+                    {loc.no.apiTokens.expiryNever}
+                  </ToggleGroupItem>
+                </ToggleGroup>
 
-          <div className='flex flex-col gap-2'>
-            <Label>{loc.no.apiTokens.expiry}</Label>
-            <div className='flex flex-wrap gap-2'>
-              <ToggleGroup
-                type='single'
-                value={mode}
-                onValueChange={value => {
-                  if (value === 'date' || value === 'never') setMode(value)
-                }}
-                variant='outline'>
-                <ToggleGroupItem value='date'>
-                  {loc.no.apiTokens.expiryDate}
-                </ToggleGroupItem>
-                <ToggleGroupItem value='never'>
-                  {loc.no.apiTokens.expiryNever}
-                </ToggleGroupItem>
-              </ToggleGroup>
-
-              {mode === 'date' && (
-                <Popover open={isPickerOpen} onOpenChange={setIsPickerOpen}>
-                  <PopoverTrigger asChild>
-                    <Button
-                      variant='outline'
-                      className='flex-1 justify-between font-normal'>
-                      {formatDateWithYear(date)}
-                      <ChevronDownIcon />
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent
-                    className='w-auto overflow-hidden p-0'
-                    align='start'>
-                    <Calendar
-                      mode='single'
-                      timeZone={DEFAULT_ZONE}
-                      required
-                      showOutsideDays
-                      showWeekNumber
-                      weekStartsOn={1}
-                      selected={date}
-                      defaultMonth={date}
-                      disabled={{
-                        before: today
-                          .plus({ days: 1 })
-                          .startOf('day')
-                          .toJSDate(),
-                      }}
-                      onSelect={selected => {
-                        setSelectedDate(selected)
-                        setIsPickerOpen(false)
-                      }}
-                    />
-                  </PopoverContent>
-                </Popover>
-              )}
-            </div>
-          </div>
+                {mode === 'date' && (
+                  <Popover open={isPickerOpen} onOpenChange={setIsPickerOpen}>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant='outline'
+                        className='w-full justify-between font-normal'>
+                        {formatDateWithYear(date)}
+                        <ChevronDownIcon data-icon='inline-end' />
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent
+                      className='w-auto overflow-hidden p-0'
+                      align='start'>
+                      <Calendar
+                        locale={nb}
+                        mode='single'
+                        timeZone={DEFAULT_ZONE}
+                        required
+                        showOutsideDays
+                        showWeekNumber
+                        selected={date}
+                        defaultMonth={date}
+                        disabled={{
+                          before: today
+                            .plus({ days: 1 })
+                            .startOf('day')
+                            .toJSDate(),
+                        }}
+                        onSelect={selected => {
+                          setSelectedDate(selected)
+                          setIsPickerOpen(false)
+                        }}
+                      />
+                    </PopoverContent>
+                  </Popover>
+                )}
+              </div>
+            </FormField>
+          </FieldGroup>
         </form>
 
         <DialogFooter>
-          <DialogClose asChild>
-            <Button variant='outline' disabled={isSubmitting}>
-              {loc.no.common.cancel}
-            </Button>
-          </DialogClose>
+          <DialogCancel disabled={isSubmitting} />
           <Button
             type='submit'
             form='createApiTokenForm'
@@ -173,7 +163,7 @@ export default function CreateApiTokenDialog({
             {loc.no.apiTokens.submit}
           </Button>
         </DialogFooter>
-      </DialogContent>
+      </AppDialogContent>
     </Dialog>
   )
 }

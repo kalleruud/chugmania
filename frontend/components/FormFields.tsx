@@ -1,17 +1,23 @@
 import loc from '@common/locale/locales'
-import { formatDateWithYear, formatTimeOnly } from '@common/utils/date'
-import { ChevronDownIcon } from '@heroicons/react/24/solid'
-import { XIcon } from 'lucide-react'
+import {
+  DEFAULT_LOCALE,
+  DEFAULT_ZONE,
+  formatTimeOnly,
+} from '@common/utils/date'
+import { nb } from 'date-fns/locale/nb'
+import { CalendarIcon, XIcon } from 'lucide-react'
+import { DateTime } from 'luxon'
 import { useState, type ComponentProps, type KeyboardEvent } from 'react'
 import { twMerge } from 'tailwind-merge'
 import { Button } from './ui/button'
 import { Calendar } from './ui/calendar'
+import { FieldError, FieldLabel, Field as FormField } from './ui/field'
 import { Input } from './ui/input'
-import { Label } from './ui/label'
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover'
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
   SelectTrigger,
   SelectValue,
@@ -31,12 +37,12 @@ export function Field({
 }: Readonly<Parameters<typeof Input>[0]>) {
   if (hidden) return undefined
   return (
-    <div className='grid w-full gap-2'>
-      <Label htmlFor={props.id} className='gap-1'>
+    <FormField data-disabled={props.disabled} className='gap-2'>
+      <FieldLabel htmlFor={props.id} className='gap-1'>
         {props.name} {props.required && <span className='text-primary'>*</span>}
-      </Label>
+      </FieldLabel>
       <Input {...props} />
-    </div>
+    </FormField>
   )
 }
 
@@ -46,12 +52,12 @@ export function TextField({
 }: Readonly<Parameters<typeof Textarea>[0]>) {
   if (hidden) return undefined
   return (
-    <div className='grid w-full gap-2'>
-      <Label htmlFor={props.id} className='gap-1'>
+    <FormField data-disabled={props.disabled} className='gap-2'>
+      <FieldLabel htmlFor={props.id} className='gap-1'>
         {props.name} {props.required && <span className='text-primary'>*</span>}
-      </Label>
+      </FieldLabel>
       <Textarea {...props} />
-    </div>
+    </FormField>
   )
 }
 
@@ -67,30 +73,46 @@ export function SelectField<T extends string>({
   {
     id?: string
     hidden?: boolean
-    entries: { key: T; label: string }[]
+    entries: Record<T, string>
     value?: T
     onValueChange?: (value: T) => void
   } & Omit<ComponentProps<typeof Select>, 'value' | 'onValueChange'>
 >) {
   if (hidden) return undefined
-  return (
-    <div className='flex w-full flex-col gap-2'>
-      <Label htmlFor={id} className='gap-1'>
-        {name} {props.required && <span className='text-primary'>*</span>}
-      </Label>
-      <Select value={value} onValueChange={onValueChange} {...props}>
-        <SelectTrigger className='w-full'>
-          <SelectValue placeholder={name} />
-        </SelectTrigger>
-        <SelectContent id={id}>
-          {entries.map(({ key, label }) => (
+  const keys = Object.keys(entries) as T[]
+  const select = (
+    <Select
+      value={value}
+      onValueChange={next => {
+        const key = keys.find(k => k === next)
+        if (key) onValueChange?.(key)
+      }}
+      {...props}>
+      <SelectTrigger
+        id={id}
+        size={name ? 'default' : 'sm'}
+        className={name ? 'w-full' : 'mb-2'}>
+        <SelectValue placeholder={name} />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectGroup>
+          {keys.map(key => (
             <SelectItem key={key} value={key}>
-              {label}
+              {entries[key]}
             </SelectItem>
           ))}
-        </SelectContent>
-      </Select>
-    </div>
+        </SelectGroup>
+      </SelectContent>
+    </Select>
+  )
+  if (!name) return select
+  return (
+    <FormField data-disabled={props.disabled} className='gap-2'>
+      <FieldLabel htmlFor={id} className='gap-1'>
+        {name} {props.required && <span className='text-primary'>*</span>}
+      </FieldLabel>
+      {select}
+    </FormField>
   )
 }
 
@@ -180,48 +202,60 @@ export function CalendarField({
     onSelect?.(newDate)
   }
 
+  const dateLabel =
+    selected || !placeholder
+      ? DateTime.fromJSDate(selected ?? now, { zone: DEFAULT_ZONE })
+          .setLocale(DEFAULT_LOCALE)
+          .toFormat('ccc d. MMM yyyy')
+      : placeholder
   function handleDateSelect(day: Date) {
     applyDate(day)
     setOpen(false)
   }
 
   return (
-    <div className='flex w-full flex-col gap-2'>
-      <Label htmlFor={id} className='gap-1'>
+    <FormField
+      data-invalid={!!timeError}
+      data-disabled={disabled}
+      className='gap-2'>
+      <FieldLabel htmlFor={id} className='gap-1'>
         {name}
         {required && <span className='text-primary'>*</span>}
-      </Label>
+      </FieldLabel>
       <div className='flex gap-2'>
         <Popover open={open} onOpenChange={setOpen}>
           <PopoverTrigger asChild>
             <Button
               variant='outline'
-              id='date-picker'
+              id={id}
               className={twMerge(
-                'flex-1 justify-between font-normal',
+                'min-w-0 flex-1 justify-between font-normal',
                 isEmpty && 'text-muted-foreground'
               )}
               disabled={disabled}>
-              {selected
-                ? formatDateWithYear(selected)
-                : (placeholder ?? formatDateWithYear(now))}
-              <ChevronDownIcon />
+              <span className='truncate first-letter:uppercase'>
+                {dateLabel}
+              </span>
+              <CalendarIcon
+                data-icon='inline-end'
+                className='text-muted-foreground'
+              />
             </Button>
           </PopoverTrigger>
           <PopoverContent className='w-auto overflow-hidden p-0' align='start'>
             <Calendar
+              locale={nb}
               mode='single'
               required
               showOutsideDays
               showWeekNumber
-              weekStartsOn={1}
               selected={selected}
               onSelect={handleDateSelect}
             />
           </PopoverContent>
         </Popover>
 
-        <div className='flex w-32 flex-col gap-1'>
+        <div className='flex w-22 shrink-0 flex-col gap-1'>
           <Input
             type='text'
             placeholder={formatTimeOnly(now)}
@@ -232,9 +266,9 @@ export function CalendarField({
             inputMode='decimal'
             disabled={disabled}
             required={required}
-            className={twMerge(
-              timeError && 'border-destructive ring-2 ring-destructive'
-            )}
+            aria-label={name + ' – klokkeslett'}
+            aria-invalid={!!timeError}
+            aria-describedby={timeError ? id + '-error' : undefined}
           />
         </div>
 
@@ -250,11 +284,12 @@ export function CalendarField({
               setTimeError(undefined)
               onClear()
             }}>
-            <XIcon />
+            <XIcon data-icon='inline-start' />
           </Button>
         )}
       </div>
-    </div>
+      <FieldError id={id + '-error'}>{timeError}</FieldError>
+    </FormField>
   )
 }
 

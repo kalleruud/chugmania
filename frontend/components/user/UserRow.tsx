@@ -1,17 +1,20 @@
-import { Item, ItemActions, ItemContent, ItemTitle } from '@/components/ui/item'
+import { Item, ItemActions, ItemContent } from '@/components/ui/item'
 import { useData } from '@/contexts/DataContext'
-import { getUserFullName, type UserInfo } from '@common/models/user'
+import type { UserInfo } from '@common/models/user'
 import { ChevronRight, Minus } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { twMerge } from 'tailwind-merge'
 import type { BaseRowProps } from '../row/RowProps'
 import { Spinner } from '../ui/spinner'
+import PlayerName from './PlayerName'
+import RatingChange from './RatingChange'
 
 type UserRowProps = BaseRowProps<UserInfo> & {
   hideRanking?: boolean
   rank?: number
   trailing?: ReactNode
+  session?: string
 }
 
 export default function UserRow({
@@ -23,6 +26,7 @@ export default function UserRow({
   children,
   rank,
   trailing,
+  session,
   ...props
 }: Readonly<UserRowProps>) {
   const { rankings, isLoadingData } = useData()
@@ -43,8 +47,8 @@ export default function UserRow({
         {showRanking && (
           <p
             className={twMerge(
-              'w-6 flex-none text-center font-kh-interface text-lg font-black tabular-nums',
-              highlight && 'text-primary'
+              'w-6 flex-none text-center font-kh-interface text-lg font-black text-muted-foreground tabular-nums',
+              highlight && 'text-selected-text'
             )}>
             {ranking}
           </p>
@@ -54,15 +58,9 @@ export default function UserRow({
           <Minus className='size-4 flex-none text-muted-foreground' />
         )}
 
-        {hideRanking && (
-          <div className='h-4 w-1 flex-none rounded-full bg-primary' />
-        )}
-
-        <ItemTitle
-          className='mr-auto block min-w-0 flex-1 truncate text-start font-f1 uppercase'
-          title={getUserFullName(user)}>
-          {user.firstName} <span className='font-bold'>{user.lastName}</span>
-        </ItemTitle>
+        <PlayerName user={user} className='mr-auto truncate text-start'>
+          {session && <RatingChange user={user.id} session={session} />}
+        </PlayerName>
 
         {children && (
           <div className='pointer-events-auto relative z-10 flex-none'>
@@ -72,7 +70,7 @@ export default function UserRow({
 
         {trailing && <div className='flex-none'>{trailing}</div>}
       </ItemContent>
-      {!hideLink && (
+      {!hideLink && !(children && hideRanking) && (
         <ItemActions className='relative z-10'>
           <ChevronRight className='size-4' />
         </ItemActions>

@@ -5,6 +5,8 @@ import {
 } from '@/components/apiToken/apiTokens'
 import TokenLimitDialog from '@/components/apiToken/TokenLimitDialog'
 import TokenValueDialog from '@/components/apiToken/TokenValueDialog'
+import { SelectField } from '@/components/FormFields'
+import GroupedList from '@/components/grouped-list/GroupedList'
 import type { Grouping } from '@/components/grouped-list/grouping'
 import {
   byMonth,
@@ -12,20 +14,16 @@ import {
   byYear,
 } from '@/components/grouped-list/groupings/date'
 import { PageHeader } from '@/components/PageHeader'
-import { SeeMoreLink } from '@/components/SeeMoreLink'
-import SessionsList from '@/components/session/SessionsList'
+import CreateSession from '@/components/session/CreateSession'
+import SessionCard from '@/components/session/SessionCard'
+import { SessionRow } from '@/components/session/SessionRow'
+import SessionSignupButton from '@/components/session/SessionSignupButton'
 import { Button } from '@/components/ui/button'
 import { ButtonGroup } from '@/components/ui/button-group'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
 import { useAuth } from '@/contexts/AuthContext'
 import { useConnection } from '@/contexts/ConnectionContext'
 import { useData } from '@/contexts/DataContext'
+import { useRsvp } from '@/hooks/useRsvp'
 import loc from '@common/locale/locales'
 import { CALENDAR_TOKEN_NAME } from '@common/models/apiToken'
 import type { SessionWithSignups } from '@common/models/session'
@@ -38,7 +36,7 @@ import {
 import { tryCatchAsync } from '@common/utils/try-catch'
 import { CalendarIcon } from '@heroicons/react/24/solid'
 import { Copy } from 'lucide-react'
-import { useEffect, useState, type ComponentProps } from 'react'
+import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { twMerge } from 'tailwind-merge'
 
@@ -50,14 +48,9 @@ const sessionGroupings = {
 
 type SessionGroupingKey = keyof typeof sessionGroupings
 
-const ARCHIVE_TOTAL_LIMIT = 10
-const RECENT_SESSIONS_LIMIT = 1
-
-export function SessionsContent({
-  className,
-  showLink,
-  ...props
-}: Readonly<{ showLink?: boolean } & ComponentProps<'div'>>) {
+export default function SessionsContent({
+  home,
+}: Readonly<{ home?: boolean }>) {
   const { sessions } = useData()
 
   const [archiveGrouping, setArchiveGrouping] =
@@ -70,87 +63,90 @@ export function SessionsContent({
   )
   const ongoingSessions = sessions?.filter(isOngoing) ?? []
 
+  const current = [...ongoingSessions, ...upcomingSessions].toSorted(
+    (a, b) => getSessionDate(a).getTime() - getSessionDate(b).getTime()
+  )
+  const featured = current.find(s => s.status !== 'cancelled') ?? current.at(0)
+  const rsvp = useRsvp(featured)
+  const others = current.filter(s => s !== featured).reverse()
   return (
-    <div className={twMerge('flex flex-col gap-2', className)} {...props}>
+    <div className={home ? 'section' : undefined}>
       <PageHeader
         title={loc.no.session.title}
         description={loc.no.session.description}
-        to={showLink ? '/sessions' : undefined}
-        Icon={CalendarIcon}
-      />
-
-      <SubscribeButton className='w-full' />
-      {ongoingSessions.length > 0 && (
-        <SessionsList
-          header={loc.no.session.status.ongoing}
-          sessions={ongoingSessions}
-          hideCreate
-          featured
-        />
-      )}
-      <SessionsList
-        header={loc.no.session.status.upcoming}
-        sessions={upcomingSessions}
-      />
-      {!showLink && (
-        <SessionsList
-          className='rounded-sm border bg-background p-2 pt-4'
-          header={loc.no.session.past}
-          sessions={archivedSessions}
-          grouping={sessionGroupings[archiveGrouping]}
-          totalLimit={ARCHIVE_TOTAL_LIMIT}
-          hideCreate
-          actions={
-            <ArchiveGroupingSelect
-              value={archiveGrouping}
-              onChange={setArchiveGrouping}
+        to={home ? '/sessions' : undefined}>
+        {!home && (
+          <div className='flex flex-wrap gap-2'>
+            <SubscribeButton />
+            <CreateSession />
+          </div>
+        )}
+      </PageHeader>
+      <div className={twMerge('grid gap-2', !home && 'section')}>
+        {!home && (
+          <div className='toolbar mb-4'>
+            <h2>Kommer</h2>
+            <span className='metric'>{current.length}</span>
+          </div>
+        )}
+        <div className='grid gap-2 desktop:grid-cols-3'>
+          {(home ? others.slice(-3) : others).map((item, i, items) => (
+            <SessionRow
+              key={item.id}
+              item={item}
+              className={
+                home && i < items.length - 1 ? 'max-desktop:hidden' : ''
+              }
             />
-          }
-        />
+          ))}
+        </div>
+        {featured && (
+          <SessionCard item={featured}>
+            <SessionSignupButton {...rsvp} />
+          </SessionCard>
+        )}
+        {home && (
+          <>
+            <div className='grid gap-2 desktop:grid-cols-3'>
+              {archivedSessions.slice(0, 3).map((item, i) => (
+                <SessionRow
+                  key={item.id}
+                  item={item}
+                  className={i ? 'max-desktop:hidden' : ''}
+                />
+              ))}
+            </div>
+            <div className='mt-2 grid gap-2 desktop:grid-cols-2'>
+              <CreateSession home />
+              <SubscribeButton className='w-full *:h-13 *:bg-transparent *:text-base' />
+            </div>
+          </>
+        )}
+      </div>
+      {!home && (
+        <section className='section'>
+          <div className='toolbar mb-5'>
+            <h2>{loc.no.session.past}</h2>
+            <SelectField
+              entries={loc.no.common.groupBy}
+              value={archiveGrouping}
+              onValueChange={setArchiveGrouping}
+            />
+          </div>
+          <GroupedList
+            items={archivedSessions}
+            Row={SessionRow}
+            getKey={session => session.id}
+            rowProps={item => ({ item })}
+            grouping={sessionGroupings[archiveGrouping]}
+            totalLimit={20}
+            itemsClassName='grid desktop:grid-cols-2'
+          />
+        </section>
       )}
-      {showLink && (
-        <SessionsList
-          className='opacity-75'
-          header={loc.no.session.previous}
-          sessions={archivedSessions.slice(0, RECENT_SESSIONS_LIMIT)}
-          hideCreate
-        />
-      )}
-      {showLink && <SeeMoreLink to='/sessions' />}
     </div>
   )
 }
-
-function ArchiveGroupingSelect({
-  value,
-  onChange,
-}: Readonly<{
-  value: SessionGroupingKey
-  onChange: (value: SessionGroupingKey) => void
-}>) {
-  const options = Object.keys(sessionGroupings) as SessionGroupingKey[]
-
-  return (
-    <Select
-      value={value}
-      onValueChange={next => {
-        const option = options.find(key => key === next)
-        if (option) onChange(option)
-      }}>
-      <SelectTrigger size='sm' className='mb-2'>
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        {options.map(key => (
-          <SelectItem key={key} value={key}>
-            {loc.no.common.groupBy[key]}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
-  )
-}
-
 type CalendarAction = 'subscribe' | 'copy'
 
 export function SubscribeButton({
@@ -204,18 +200,23 @@ export function SubscribeButton({
 
   return (
     <>
-      <ButtonGroup className={className} disabled={!apiTokens || !!pending}>
-        <Button className='flex-1' onClick={() => setPending('subscribe')}>
-          <CalendarIcon className='size-4' />
+      <ButtonGroup className={className}>
+        <Button
+          variant='outline'
+          className='flex-1 justify-start'
+          disabled={!apiTokens || !!pending}
+          onClick={() => setPending('subscribe')}>
+          <CalendarIcon data-icon='inline-start' />
           {calendar.subscribe}
         </Button>
         <Button
           size='icon'
-          className='relative w-10 before:absolute before:left-0 before:h-5 before:w-px before:bg-primary-foreground/40'
+          variant='outline'
           title={calendar.copy}
           aria-label={calendar.copy}
+          disabled={!apiTokens || !!pending}
           onClick={() => setPending('copy')}>
-          <Copy />
+          <Copy data-icon='inline-start' />
         </Button>
       </ButtonGroup>
       <TokenLimitDialog

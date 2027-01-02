@@ -1,15 +1,14 @@
-import { groupItems, type Group } from '@/components/grouped-list/grouping'
 import { byDay } from '@/components/grouped-list/groupings/date'
-import { PageSubheader } from '@/components/PageHeader'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Empty } from '@/components/ui/empty'
 import { Spinner } from '@/components/ui/spinner'
 import { recycleKey, useRecycleBin } from '@/hooks/useRecycleBin'
 import loc from '@common/locale/locales'
 import type { RecycleItem } from '@common/models/recycleBin'
-import { useWindowVirtualizer } from '@tanstack/react-virtual'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { twMerge } from 'tailwind-merge'
+import { ChevronDown } from 'lucide-react'
+import { useState } from 'react'
+import GroupedList from '../grouped-list/GroupedList'
 import RecycleDetailsDialog from './RecycleDetailsDialog'
 import RecycleRow from './RecycleRow'
 
@@ -18,89 +17,30 @@ const grouping = {
   description: () => undefined,
 }
 
-const HEADER_HEIGHT = 48
-const ROW_HEIGHT = 64
-
-type Row =
-  | { kind: 'group'; key: string; group: Group<RecycleItem> }
-  | {
-      kind: 'item'
-      key: string
-      item: RecycleItem
-      group: Group<RecycleItem>
-      first: boolean
-      last: boolean
-    }
-
-function toRows(items: RecycleItem[]): Row[] {
-  return groupItems(items, grouping).flatMap(group => [
-    { kind: 'group', key: `group:${group.key}`, group },
-    ...group.items.map((item, index): Row => ({
-      kind: 'item',
-      key: recycleKey(item),
-      item,
-      group,
-      first: index === 0,
-      last: index === group.items.length - 1,
-    })),
-  ])
-}
-
-function GroupHeader({ group }: Readonly<{ group: Group<RecycleItem> }>) {
-  return (
-    <PageSubheader
-      className='bg-background'
-      title={group.label}
-      description={group.items.length.toString()}
-    />
-  )
-}
-
+const pageSize = 8
 export default function RecycleBin() {
   const bin = useRecycleBin()
   const { items, total, error, hasMore, loadMore } = bin
-  const listRef = useRef<HTMLDivElement>(null)
-  const [scrollMargin, setScrollMargin] = useState(0)
-  const rows = toRows(items)
-
-  useLayoutEffect(() => {
-    const element = listRef.current
-    if (element)
-      setScrollMargin(element.getBoundingClientRect().top + window.scrollY)
-  })
-
-  const virtualizer = useWindowVirtualizer({
-    count: rows.length,
-    estimateSize: index =>
-      rows[index].kind === 'group' ? HEADER_HEIGHT : ROW_HEIGHT,
-    getItemKey: index => rows[index].key,
-    overscan: 10,
-    scrollMargin,
-  })
-  const virtualRows = virtualizer.getVirtualItems()
-  const lastIndex = virtualRows.at(-1)?.index ?? -1
-  const firstRow = rows[virtualizer.range?.startIndex ?? 0]
-
-  useEffect(() => {
-    if (rows.length > 0 && lastIndex >= rows.length - 10) loadMore()
-  }, [lastIndex, rows.length, loadMore])
-
+  const [limit, setLimit] = useState(pageSize)
+  function showMore() {
+    if (limit + pageSize > items.length && hasMore) loadMore()
+    setLimit(limit + pageSize)
+  }
   return (
-    <div className='flex flex-col gap-2 rounded-sm border bg-background p-2 pt-4'>
-      <PageSubheader
-        title={loc.no.admin.recycleBin.title}
-        description={total?.toString()}
-      />
-
+    <div className='grid grid-cols-1 gap-4'>
+      <div className='toolbar'>
+        <h2>{loc.no.admin.recycleBin.title}</h2>
+        <span className='metric text-muted-foreground'>{total}</span>
+      </div>
       {error && (
-        <div
-          role='alert'
-          className='flex items-center justify-between gap-3 rounded-sm border border-destructive/40 bg-destructive/10 px-4 py-2 text-sm text-destructive'>
-          <span className='min-w-0'>{error}</span>
+        <Alert
+          variant='destructive'
+          className='flex items-center justify-between gap-3'>
+          <AlertDescription>{error}</AlertDescription>
           <Button size='sm' variant='outline' onClick={() => void bin.reload()}>
             {loc.no.admin.recycleBin.retry}
           </Button>
-        </div>
+        </Alert>
       )}
 
       {total === undefined && !error && (
@@ -115,56 +55,33 @@ export default function RecycleBin() {
         </Empty>
       )}
 
-      {rows.length > 0 && (
-        <div ref={listRef}>
-          {(virtualizer.scrollOffset ?? 0) > scrollMargin && (
-            <div className='pointer-events-none sticky top-0 z-10 h-0'>
-              <GroupHeader group={firstRow.group} />
-            </div>
-          )}
-          <div
-            className='relative w-full'
-            style={{ height: virtualizer.getTotalSize() }}>
-            {virtualRows.map(virtualRow => {
-              const row = rows[virtualRow.index]
-              return (
-                <div
-                  key={virtualRow.key}
-                  className='absolute top-0 left-0 w-full'
-                  style={{
-                    height: virtualRow.size,
-                    transform: `translateY(${virtualRow.start - scrollMargin}px)`,
-                  }}>
-                  {row.kind === 'group' ? (
-                    <div className='flex h-full flex-col justify-end pb-2'>
-                      <GroupHeader group={row.group} />
-                    </div>
-                  ) : (
-                    <RecycleRow
-                      className={twMerge(
-                        'bg-background-secondary',
-                        row.first && 'rounded-t-sm',
-                        row.last && 'rounded-b-sm'
-                      )}
-                      item={row.item}
-                      pending={bin.isPending(row.item)}
-                      onOpen={() => bin.openDetails(row.item)}
-                      onRestore={() => void bin.restore(row.item)}
-                      onRemove={() => void bin.remove(row.item)}
-                    />
-                  )}
-                </div>
-              )
-            })}
-          </div>
-          {hasMore && (
-            <div className='flex h-12 items-center justify-center'>
-              <Spinner />
-            </div>
-          )}
-        </div>
+      {items.length > 0 && (
+        <GroupedList
+          items={items.slice(0, limit)}
+          grouping={grouping}
+          getKey={recycleKey}
+          Row={RecycleRow}
+          itemsClassName='panel gap-0 divide-y [&>*]:h-16'
+          rowProps={item => ({
+            item,
+            pending: bin.isPending(item),
+            onOpen: () => bin.openDetails(item),
+            onRestore: () => void bin.restore(item),
+            onRemove: () => void bin.remove(item),
+          })}
+        />
       )}
-
+      {(limit < items.length || hasMore) && total !== undefined && (
+        <Button
+          className='w-fit'
+          variant='outline'
+          size='sm'
+          disabled={bin.isLoading}
+          onClick={showMore}>
+          <ChevronDown data-icon='inline-start' />
+          {loc.no.common.showMore}
+        </Button>
+      )}
       <RecycleDetailsDialog
         details={bin.details}
         pending={!!bin.details && bin.isPending(bin.details.item)}

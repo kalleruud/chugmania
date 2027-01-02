@@ -3,18 +3,17 @@ import { useActiveEntries } from '@/hooks/useActiveEntries'
 import loc from '@common/locale/locales'
 import { getDrivingDuration, type TimeEntry } from '@common/models/timeEntry'
 import { getUserFullName } from '@common/models/user'
-import type { ComponentProps } from 'react'
 import { twMerge } from 'tailwind-merge'
 import NowBadge from '../now/NowBadge'
 import NowButton from '../now/NowButton'
+import EntryRow, { type EntryRowProps } from '../row/EntryRow'
 import { TrackRow } from '../track/TrackRow'
 import { Marker, NameCellPart, TimePart } from './TimeEntryRow'
 
-type TimeEntryCardProps = {
-  item: TimeEntry
+type TimeEntryCardProps = EntryRowProps<TimeEntry> & {
   hideTrack?: boolean
   drivingTime?: boolean
-} & ComponentProps<'div'>
+}
 
 export default function TimeEntryCard({
   item: entry,
@@ -33,11 +32,13 @@ export default function TimeEntryCard({
       : tracks?.find(track => track.id === entry.track)
 
   return (
-    <div
+    <EntryRow
+      label={name}
       className={twMerge(
         'group relative flex cursor-pointer flex-col gap-3 rounded-sm p-3 transition-colors sm:p-4',
         className,
-        now && 'border-l-2 border-primary bg-primary/5 hover:bg-primary/8'
+        now &&
+          'border border-l-2 border-primary/20 border-l-primary bg-live-card hover:bg-primary/8'
       )}
       {...props}>
       <div className='flex items-center gap-2 sm:gap-4'>
@@ -47,7 +48,7 @@ export default function TimeEntryCard({
           className='min-w-0 text-base whitespace-normal sm:text-xl'
         />
         <Marker
-          className='-ml-1 shrink-0 text-yellow-500 sm:-ml-3'
+          className='shrink-0 text-maybe'
           show={entry.tieBreaker}
           symbol='*'
         />
@@ -60,9 +61,9 @@ export default function TimeEntryCard({
       </div>
       {track !== undefined && !hideTrack && (
         <div className='border-t border-primary/20 pt-3'>
-          <TrackRow item={track} hideLink className='p-0' />
+          <TrackRow item={track} className='p-0' />
         </div>
       )}
-    </div>
+    </EntryRow>
   )
 }

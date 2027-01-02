@@ -42,11 +42,7 @@ export default function ComboboxMulti<T extends ComboboxLookupItem>({
       {selected.map((item, index) => (
         <div key={item.id} className='flex min-w-0 items-center gap-1 px-1'>
           <div className='mr-auto min-w-0 flex-1'>
-            {CustomRow ? (
-              <CustomRow item={item} hideLink className='w-full p-0' />
-            ) : (
-              <span>{item.label}</span>
-            )}
+            <CustomRow item={item} hideLink className='w-full p-0' />
           </div>
           <Button
             type='button'
@@ -56,7 +52,7 @@ export default function ComboboxMulti<T extends ComboboxLookupItem>({
             aria-label={`Flytt ${item.label} opp`}
             disabled={disabled || index === 0}
             onClick={() => move(index, -1)}>
-            <ChevronUp />
+            <ChevronUp data-icon='inline-start' />
           </Button>
           <Button
             type='button'
@@ -66,7 +62,7 @@ export default function ComboboxMulti<T extends ComboboxLookupItem>({
             aria-label={`Flytt ${item.label} ned`}
             disabled={disabled || index === selected.length - 1}
             onClick={() => move(index, 1)}>
-            <ChevronDown />
+            <ChevronDown data-icon='inline-start' />
           </Button>
           <Button
             type='button'

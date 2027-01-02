@@ -1,17 +1,10 @@
 import RecycleBin from '@/components/admin/RecycleBin'
 import FileDrop from '@/components/FileDrop'
 import { PageHeader, PageSubheader } from '@/components/PageHeader'
+import PageSpinner from '@/components/PageSpinner'
 import { Badge } from '@/components/ui/badge'
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
-} from '@/components/ui/breadcrumb'
 import { Button } from '@/components/ui/button'
-import { Spinner } from '@/components/ui/spinner'
+import { Item, ItemActions, ItemTitle } from '@/components/ui/item'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useAuth } from '@/contexts/AuthContext'
 import { useConnection } from '@/contexts/ConnectionContext'
@@ -24,22 +17,18 @@ import {
   CloudArrowDownIcon,
   CloudArrowUpIcon,
   DocumentIcon,
-  KeyIcon,
-  ShieldExclamationIcon,
 } from '@heroicons/react/24/solid'
-import { useState, type ComponentProps } from 'react'
+import { useState } from 'react'
+import { useSearchParams } from 'react-router'
 import { toast } from 'sonner'
-import { twMerge } from 'tailwind-merge'
+import TokensPage from './TokensPage'
 
 export default function AdminPage() {
+  const [search] = useSearchParams()
   const { isLoading, loggedInUser } = useAuth()
 
   if (isLoading) {
-    return (
-      <div className='flex h-dvh-safe w-full items-center justify-center'>
-        <Spinner />
-      </div>
-    )
+    return <PageSpinner compact />
   }
 
   // Check admin access
@@ -48,55 +37,41 @@ export default function AdminPage() {
   }
 
   return (
-    <div className='flex flex-col gap-4'>
-      <Breadcrumb>
-        <BreadcrumbList>
-          <BreadcrumbItem>
-            <BreadcrumbLink to='/'>{loc.no.common.home}</BreadcrumbLink>
-          </BreadcrumbItem>
-          <BreadcrumbSeparator />
-          <BreadcrumbItem>
-            <BreadcrumbPage>{loc.no.admin.title}</BreadcrumbPage>
-          </BreadcrumbItem>
-        </BreadcrumbList>
-      </Breadcrumb>
-
+    <div>
       <PageHeader
         title={loc.no.admin.title}
         description={loc.no.admin.description}
-        Icon={ShieldExclamationIcon}
       />
 
-      <PageHeader
-        title={loc.no.apiTokens.title}
-        description={loc.no.apiTokens.description}
-        Icon={KeyIcon}
-        to='/tokens?scope=all'
-      />
-
-      <Tabs defaultValue={loc.no.admin.recycleBin.title}>
-        <TabsList className='mb-2 w-full bg-background-secondary'>
+      <Tabs
+        defaultValue={
+          search.get('scope') === 'all' ? 'keys' : loc.no.admin.recycleBin.title
+        }>
+        <TabsList variant='line' className='w-full gutter'>
           <TabsTrigger value={loc.no.admin.recycleBin.title}>
             {loc.no.admin.recycleBin.title}
           </TabsTrigger>
           <TabsTrigger value={loc.no.admin.importExport}>
             {loc.no.admin.importExport}
           </TabsTrigger>
+          <TabsTrigger value='keys'>API-nøkler</TabsTrigger>
         </TabsList>
-        <TabsContent value={loc.no.admin.recycleBin.title}>
+        <TabsContent value='keys'>
+          <TokensPage embedded />
+        </TabsContent>
+        <TabsContent className='section' value={loc.no.admin.recycleBin.title}>
           <RecycleBin />
         </TabsContent>
-        <TabsContent className='grid gap-2' value={loc.no.admin.importExport}>
+        <TabsContent
+          className='section grid gap-0'
+          value={loc.no.admin.importExport}>
           <PageSubheader
-            title={loc.no.admin.tableManagement}
+            title='Tabeller'
+            className='mb-5 text-2xl font-bold text-foreground'
             description={`${tableNames.length}`}
           />
           {tableNames.map(t => (
-            <div
-              key={t}
-              className='flex flex-col rounded-sm border bg-background-secondary'>
-              <TableRow table={t} />
-            </div>
+            <TableRow key={t} table={t} />
           ))}
         </TabsContent>
       </Tabs>
@@ -104,107 +79,103 @@ export default function AdminPage() {
   )
 }
 
-function TableRow({
-  table,
-  className,
-  ...props
-}: Readonly<{ table: Table } & ComponentProps<'div'>>) {
+function TableRow({ table }: Readonly<{ table: Table }>) {
   const { socket } = useConnection()
 
   const [isLoading, setIsLoading] = useState<boolean>(false)
   const [selectedFiles, setSelectedFiles] = useState<File[]>([])
 
-  const handleImport = async () => {
-    if (selectedFiles.length === 0) {
-      toast.error(loc.no.error.messages.missing_files)
-      return
-    }
-
-    setIsLoading(true)
-
-    await Promise.all(
-      selectedFiles.map(async file => {
-        return socket
-          .emitWithAck('import_csv', {
-            table,
-            content: await file.text(),
-          })
-          .then(r => {
-            if (r.success)
-              return toast.success(
-                loc.no.admin.importRequest.success(
-                  file.name,
-                  r.created,
-                  r.updated
-                )
-              )
-            toast.error(r.message)
-          })
-      })
+  async function importFile(file: File) {
+    const r = await socket.emitWithAck('import_csv', {
+      table,
+      content: await file.text(),
+    })
+    if (!r.success) throw new Error(r.message)
+    toast.success(
+      loc.no.admin.importRequest.success(file.name, r.created, r.updated)
     )
-
-    setSelectedFiles([])
-    setIsLoading(false)
   }
 
-  const handleExport = () => {
+  async function handleImport() {
+    if (isLoading || !selectedFiles.length) return
     setIsLoading(true)
+    try {
+      await Promise.all(
+        selectedFiles.map(file =>
+          importFile(file).catch((error: unknown) =>
+            toast.error(
+              error instanceof Error
+                ? loc.no.admin.importRequest.error(error)
+                : loc.no.error.messages.unknown_error
+            )
+          )
+        )
+      )
+      setSelectedFiles([])
+    } finally {
+      setIsLoading(false)
+    }
+  }
 
+  function handleExport() {
+    if (isLoading) return
+    setIsLoading(true)
     toast.promise(
       socket
-        .emitWithAck('export_csv', {
-          table,
-        })
+        .emitWithAck('export_csv', { table })
         .then(r => {
           if (!r.success) throw new Error(r.message)
           downloadFile(table, r.csv)
-        }),
+        })
+        .finally(() => setIsLoading(false)),
       loc.no.admin.exportRequest
     )
-    setIsLoading(false)
   }
 
   return (
-    <div
-      className={twMerge(
-        'flex items-center justify-between gap-2 rounded-md p-4',
-        className
-      )}
-      {...props}>
-      <h4>{loc.no.admin.tables[table]}</h4>
+    <Item className='import-row'>
+      <ItemTitle>{loc.no.admin.tables[table]}</ItemTitle>
 
-      <div className='flex items-center gap-2'>
+      <ItemActions className='flex-wrap justify-end gap-1'>
         {selectedFiles.map(f => (
-          <Badge key={f.name} variant='outline' className='size-fit font-mono'>
+          <Badge
+            key={f.name}
+            variant='outline'
+            className='max-w-36 truncate font-mono'>
             {f.name}
           </Badge>
         ))}
 
         <FileDrop
-          size='sm'
-          variant='outline'
+          size='icon'
+          variant='ghost'
           onSelect={setSelectedFiles}
           accept='.csv'
-          isLoading={isLoading}>
-          <DocumentIcon />
-          {loc.no.admin.selectFiles}
+          isLoading={isLoading}
+          disabled={isLoading}>
+          <DocumentIcon data-icon='inline-start' />
+          <span className='sr-only'>{loc.no.admin.selectFiles}</span>
         </FileDrop>
 
         <Button
-          size='sm'
-          variant='outline'
+          size='icon'
+          variant='ghost'
           onClick={handleImport}
-          disabled={selectedFiles.length === 0}>
-          <CloudArrowUpIcon />
-          {loc.no.admin.import}
+          disabled={isLoading || selectedFiles.length === 0}>
+          <CloudArrowUpIcon data-icon='inline-start' />
+          <span className='sr-only'>{loc.no.admin.import}</span>
         </Button>
 
-        <Button size='sm' onClick={handleExport}>
-          <CloudArrowDownIcon />
-          {loc.no.admin.export}
+        <Button
+          size='icon'
+          variant='ghost'
+          onClick={handleExport}
+          disabled={isLoading}>
+          <CloudArrowDownIcon data-icon='inline-start' />
+          <span className='sr-only'>{loc.no.admin.export}</span>
         </Button>
-      </div>
-    </div>
+      </ItemActions>
+    </Item>
   )
 }
 

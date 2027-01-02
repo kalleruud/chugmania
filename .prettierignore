@@ -1,2 +1,4 @@
 **/drizzle
 frontend/components/ui/*.tsx
+
+.agents/skills/shadcn/

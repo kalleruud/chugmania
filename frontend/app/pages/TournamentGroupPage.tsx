@@ -1,16 +1,19 @@
+import { PageBreadcrumb } from '@/components/PageHeader'
+import PageSpinner from '@/components/PageSpinner'
 import MatchList from '@/components/match/MatchList'
 import RenameTournamentGroupDialog from '@/components/tournament/RenameTournamentGroupDialog'
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
-} from '@/components/ui/breadcrumb'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
-import { Spinner } from '@/components/ui/spinner'
+import {
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
 import { useAuth } from '@/contexts/AuthContext'
 import { useData } from '@/contexts/DataContext'
 import { cn } from '@/lib/utils'
@@ -24,11 +27,7 @@ export default function TournamentGroupPage() {
   const { sessions, tournaments, users, isLoadingData } = useData()
   const { loggedInUser, isLoggedIn } = useAuth()
   if (isLoadingData) {
-    return (
-      <div className='flex h-dvh items-center justify-center'>
-        <Spinner className='size-6' />
-      </div>
-    )
+    return <PageSpinner />
   }
   const session = sessions.find(session => session.id === id)
   const tournament = tournaments.find(
@@ -44,34 +43,16 @@ export default function TournamentGroupPage() {
   const canRename = isLoggedIn && loggedInUser.role !== 'user'
 
   return (
-    <div className='flex min-w-0 flex-col gap-6'>
-      <Breadcrumb>
-        <BreadcrumbList>
-          <BreadcrumbItem>
-            <BreadcrumbLink to='/'>{loc.no.common.home}</BreadcrumbLink>
-          </BreadcrumbItem>
-          <BreadcrumbSeparator />
-          <BreadcrumbItem>
-            <BreadcrumbLink to='/sessions'>
-              {loc.no.session.title}
-            </BreadcrumbLink>
-          </BreadcrumbItem>
-          <BreadcrumbSeparator />
-          <BreadcrumbItem>
-            <BreadcrumbLink to={`/sessions/${session.id}`}>
-              {session.name}
-            </BreadcrumbLink>
-          </BreadcrumbItem>
-          <BreadcrumbSeparator />
-          <BreadcrumbItem>
-            <BreadcrumbPage>
-              {loc.no.tournament.group} {group.code}
-            </BreadcrumbPage>
-          </BreadcrumbItem>
-        </BreadcrumbList>
-      </Breadcrumb>
+    <div className='min-w-0'>
+      <PageBreadcrumb
+        title={loc.no.tournament.group + ' ' + group.code}
+        parents={[
+          { to: '/sessions', title: loc.no.session.title },
+          { to: '/sessions/' + session.id, title: session.name },
+        ]}
+      />
 
-      <header className='flex flex-wrap items-end justify-between gap-4'>
+      <header className='section toolbar items-end pt-0'>
         <div className='min-w-0'>
           <p className='font-f1 text-sm text-muted-foreground uppercase'>
             {loc.no.tournament.group} {group.code}
@@ -93,53 +74,59 @@ export default function TournamentGroupPage() {
         )}
       </header>
 
-      <section>
-        <div className='rounded border bg-background-secondary px-1'>
-          <table className='table-auto border-separate border-spacing-x-4 border-spacing-y-3'>
-            <caption className='sr-only'>
+      <section className='section'>
+        <div className='toolbar mb-6'>
+          <h2>Tabell</h2>
+          <span className='font-kh-interface text-sm text-muted-foreground uppercase'>
+            {group.standings.length} spillere
+          </span>
+        </div>
+        <Card className='gap-0 overflow-x-auto px-1 py-0'>
+          <Table className='group-standings table-auto border-separate border-spacing-x-2 border-spacing-y-3 md:border-spacing-x-4'>
+            <TableCaption className='sr-only'>
               {loc.no.tournament.groupStandings}
-            </caption>
+            </TableCaption>
 
-            <thead className='border-b text-sm text-muted-foreground'>
-              <tr>
-                <th scope='col' className='text-left font-medium'>
+            <TableHeader className='border-b text-sm text-muted-foreground'>
+              <TableRow>
+                <TableHead scope='col' className='text-left font-medium'>
                   {loc.no.tournament.rank}
-                </th>
-                <th scope='col' className='w-full text-left font-medium'>
+                </TableHead>
+                <TableHead scope='col' className='w-full text-left font-medium'>
                   {loc.no.user.role.user}
-                </th>
-                <th scope='col' className='text-right font-medium'>
+                </TableHead>
+                <TableHead scope='col' className='text-right font-medium'>
                   {loc.no.tournament.wins}
-                </th>
-                <th scope='col' className='text-right font-medium'>
+                </TableHead>
+                <TableHead scope='col' className='text-right font-medium'>
                   {loc.no.tournament.losses}
-                </th>
-                <th scope='col' className='text-right font-medium'>
+                </TableHead>
+                <TableHead scope='col' className='text-right font-medium'>
                   {loc.no.tournament.matchesPlayed}
-                </th>
-                <th scope='col' className='font-medium'>
+                </TableHead>
+                <TableHead scope='col' className='font-medium'>
                   {loc.no.tournament.winPercentage}
-                </th>
-              </tr>
-            </thead>
+                </TableHead>
+              </TableRow>
+            </TableHeader>
 
-            <tbody>
+            <TableBody>
               {group.standings.map(standing => {
                 const user = users.find(user => user.id === standing.user)
                 if (!user) return null
 
                 return (
                   <Fragment key={standing.user}>
-                    <tr className='tabular-nums'>
-                      <td
+                    <TableRow className='tabular-nums'>
+                      <TableCell
                         className={cn(
                           'text-center font-kh-interface font-bold',
                           standing.rank <= tournament.config.advancementCount &&
                             'text-primary'
                         )}>
                         {standing.rank}
-                      </td>
-                      <th
+                      </TableCell>
+                      <TableHead
                         scope='row'
                         className='-ml-2 block min-w-0 flex-1 truncate text-start font-f1 uppercase'>
                         <Button variant='ghost' size='sm' asChild>
@@ -156,42 +143,43 @@ export default function TournamentGroupPage() {
                             <ChevronRight className='size-4 text-muted-foreground' />
                           </Link>
                         </Button>
-                      </th>
-                      <td className='text-right font-kh-interface'>
+                      </TableHead>
+                      <TableCell className='text-right font-kh-interface'>
                         {standing.wins}
-                      </td>
-                      <td className='text-right font-kh-interface'>
+                      </TableCell>
+                      <TableCell className='text-right font-kh-interface'>
                         {standing.losses}
-                      </td>
-                      <td className='text-right font-kh-interface'>
+                      </TableCell>
+                      <TableCell className='text-right font-kh-interface'>
                         {standing.matchesPlayed}
-                      </td>
-                      <td>
+                      </TableCell>
+                      <TableCell>
                         <Progress
-                          className='w-24'
+                          className='w-12 md:w-24'
                           value={standing.winPercentage}
+                          aria-valuenow={standing.winPercentage}
                         />
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                     {standing.explanation && (
-                      <tr>
-                        <td
-                          colSpan={2}
-                          className='text-xs text-muted-foreground'>
+                      <TableRow>
+                        <TableCell
+                          colSpan={6}
+                          className='text-center text-xs text-muted-foreground'>
                           {
                             loc.no.tournament.standingExplanation[
                               standing.explanation
                             ]
                           }
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     )}
                   </Fragment>
                 )
               })}
-            </tbody>
-          </table>
-        </div>
+            </TableBody>
+          </Table>
+        </Card>
 
         <div className='flex items-center gap-2 rounded p-2'>
           <div className='size-2 rounded-full bg-primary' />
@@ -204,7 +192,7 @@ export default function TournamentGroupPage() {
         </div>
       </section>
 
-      <section className='flex flex-col gap-4 rounded-sm border bg-background p-4'>
+      <section className='section flex flex-col gap-4'>
         <h2 className='text-xl wrap-break-word sm:text-2xl'>
           {loc.no.tournament.groupMatches}
         </h2>

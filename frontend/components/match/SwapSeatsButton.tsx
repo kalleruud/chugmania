@@ -14,7 +14,7 @@ export default function SwapSeatsButton(
       title={loc.no.match.swapSeats}
       aria-label={loc.no.match.swapSeats}
       {...props}>
-      <ArrowLeftRight />
+      <ArrowLeftRight data-icon='inline-start' />
     </Button>
   )
 }

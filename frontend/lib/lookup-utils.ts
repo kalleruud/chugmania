@@ -4,6 +4,11 @@ import { getTrackName, type Track } from '@common/models/track'
 import type { UserInfo } from '@common/models/user'
 import { formatDateWithYear } from '@common/utils/date'
 
+export function matchesLookup(tags: string[] | undefined, search: string) {
+  const term = search.trim().toLowerCase()
+  return !term || !!tags?.join(' ').toLowerCase().includes(term)
+}
+
 export function trackToLookupItem(track: Track) {
   const trackName = '#' + getTrackName(track)
   const realName = track.nickname ? '#' + track.name : null
@@ -36,7 +41,12 @@ export function userToLookupItem(user: UserInfo) {
     ...user,
     label: user.firstName + (user.lastName ? ' ' + user.lastName : ''),
     sublabel: user.shortName,
-    tags: [user.firstName, user.lastName ?? '', user.shortName, user.email],
+    tags: [
+      user.firstName,
+      user.lastName ?? '',
+      user.shortName ?? '',
+      user.email,
+    ],
   }
 }
 
@@ -45,4 +55,16 @@ export function getId(path: string) {
   const uuidRegex =
     /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
   return id && uuidRegex.test(id) ? id : undefined
+}
+
+export function shortName(
+  user: UserInfo | null | undefined,
+  slotLabel?: string
+): string {
+  return (
+    user?.shortName ??
+    user?.lastName ??
+    user?.firstName ??
+    (slotLabel || loc.no.match.unknownUser)
+  )
 }

@@ -1,22 +1,9 @@
-import ConfirmationButton from '@/components/ConfirmationButton'
-import MatchInput from '@/components/match/MatchInput'
+import { AppDialogContent } from '@/components/AppDialog'
 import TimeEntryInput from '@/components/timeentries/TimeEntryInput'
-import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
+import { Dialog } from '@/components/ui/dialog'
 import { useAuth } from '@/contexts/AuthContext'
-import { useConnection } from '@/contexts/ConnectionContext'
-import loc from '@common/locale/locales'
 import type { Match } from '@common/models/match'
 import type { TimeEntry } from '@common/models/timeEntry'
-import { Trash2 } from 'lucide-react'
 import {
   createContext,
   useContext,
@@ -24,14 +11,11 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import { toast } from 'sonner'
 import { useData } from './DataContext'
 
 type TimeEntryInputContextType = {
-  state: 'open' | 'closed'
   open: (editingTimeEntry?: Partial<TimeEntry>) => void
   openMatch: (editingMatch?: Partial<Match>) => void
-  close: () => void
 }
 
 const TimeEntryInputContext = createContext<
@@ -41,205 +25,82 @@ const TimeEntryInputContext = createContext<
 export default function TimeEntryInputProvider({
   children,
 }: Readonly<{ children: ReactNode }>) {
-  const [mode, setMode] = useState<'closed' | 'timeEntry' | 'match'>('closed')
-  const [editingTimeEntry, setEditingTimeEntry] = useState<Partial<TimeEntry>>(
-    {}
-  )
-  const [editingMatch, setEditingMatch] = useState<Partial<Match>>({})
+  const [pending, setPending] = useState(false)
+  const [visible, setVisible] = useState(false)
+  const [selection, select] = useState<
+    { lap: Partial<TimeEntry> } | { match: Partial<Match> }
+  >({ lap: {} })
+  const isMatch = 'match' in selection
+  const selected = isMatch ? selection.match : selection.lap
   const { loggedInUser, isLoggedIn } = useAuth()
-  const { socket } = useConnection()
+
   const { matches, timeEntries, tournaments } = useData()
   const currentTimeEntry: Partial<TimeEntry> | undefined = timeEntries?.find(
-    entry => entry.id === editingTimeEntry.id
+    entry => entry.id === selected.id
   )
   const timeEntryTournament = tournaments?.find(
     t => t.config.session === currentTimeEntry?.session
   )
   const timeEntryReadOnly =
-    !!editingTimeEntry.id &&
+    !!selected.id &&
     (!currentTimeEntry ||
       (currentTimeEntry.status === 'cancelled' &&
         loggedInUser?.role === 'user') ||
       (currentTimeEntry.tieBreaker && !!timeEntryTournament?.cancelled))
   const currentMatch: Partial<Match> | undefined = matches?.find(
-    m => m.id === editingMatch.id
+    m => m.id === selected.id
   )
   const matchReadOnly =
-    !!editingMatch.id && (!currentMatch || !!currentMatch.tournament?.readOnly)
+    !!selected.id && (!currentMatch || !!currentMatch.tournament?.readOnly)
 
-  const matchLocaleStrings = editingMatch.id
-    ? {
-        title: loc.no.match.edit,
-        description: loc.no.match.description,
-        deleteRequest: loc.no.match.toast.delete,
-        update: loc.no.match.toast.update.success,
-        submit: loc.no.match.new,
-      }
-    : {
-        title: loc.no.match.new,
-        description: loc.no.match.description,
-        deleteRequest: loc.no.match.toast.delete,
-        update: loc.no.match.toast.create.success,
-        submit: loc.no.match.new,
-      }
-
-  const timeEntryLocaleStrings = editingTimeEntry.id
-    ? {
-        title: loc.no.timeEntry.input.edit.title,
-        description: loc.no.timeEntry.input.edit.description,
-        deleteRequest: loc.no.timeEntry.input.deleteRequest,
-        update: loc.no.timeEntry.input.update,
-        submit: loc.no.timeEntry.input.submit,
-      }
-    : {
-        title: loc.no.timeEntry.input.create.title,
-        description: loc.no.timeEntry.input.create.description,
-        deleteRequest: loc.no.timeEntry.input.deleteRequest,
-        update: loc.no.timeEntry.input.update,
-        submit: loc.no.timeEntry.input.submit,
-      }
-
-  const localeStrings =
-    mode === 'match' ? matchLocaleStrings : timeEntryLocaleStrings
-
-  const isEditing = mode === 'match' ? !!editingMatch.id : !!editingTimeEntry.id
-
-  const isEditingSelf =
-    isLoggedIn && isEditing && mode === 'timeEntry'
-      ? loggedInUser.id === (editingTimeEntry.user ?? loggedInUser.id)
-      : false
-
+  const lap = isMatch ? undefined : (currentTimeEntry ?? selection.lap)
+  const match = isMatch ? (currentMatch ?? selection.match) : undefined
+  const entry = match ?? lap
   const canEdit =
-    mode === 'match'
-      ? isLoggedIn && loggedInUser.role !== 'user' && !matchReadOnly
+    isLoggedIn &&
+    (isMatch
+      ? loggedInUser.role !== 'user' && !matchReadOnly
       : !timeEntryReadOnly &&
-        (isEditingSelf ||
-          !isEditing ||
-          (isLoggedIn && loggedInUser.role !== 'user'))
-
-  function open(
-    editingTimeEntry: Parameters<TimeEntryInputContextType['open']>[0] = {}
-  ) {
-    setEditingTimeEntry(editingTimeEntry)
-    setMode('timeEntry')
-  }
-
-  function openMatch(
-    editingMatch: Parameters<TimeEntryInputContextType['openMatch']>[0] = {}
-  ) {
-    setEditingMatch(editingMatch)
-    setMode('match')
-  }
-
-  function close() {
-    setMode('closed')
-  }
-
-  function handleDelete() {
-    if (mode === 'match') {
-      if (!editingMatch.id) return
-      toast.promise(
-        socket
-          .emitWithAck('delete_match', {
-            id: editingMatch.id,
-          })
-          .then(r => {
-            if (r.success) close()
-            else throw new Error(r.message)
-            return r
-          }),
-        localeStrings.deleteRequest
-      )
-      return
-    }
-
-    if (!editingTimeEntry.id) {
-      return toast.error('Du kan ikke slette en uregistrert tid...')
-    }
-    toast.promise(
-      socket
-        .emitWithAck('edit_time_entry', {
-          id: editingTimeEntry.id,
-          deletedAt: new Date(),
-        })
-        .then(r => {
-          if (r.success) close()
-          else throw new Error(r.message)
-          return r
-        }),
-      localeStrings.deleteRequest
-    )
-  }
-
+        (!currentTimeEntry?.user ||
+          loggedInUser.role !== 'user' ||
+          currentTimeEntry.user === loggedInUser.id))
   const context = useMemo<TimeEntryInputContextType>(
     () => ({
-      state: mode === 'closed' ? 'closed' : 'open',
-      open,
-      openMatch,
-      close,
+      open(lap = {}) {
+        select({ lap })
+        setVisible(true)
+      },
+      openMatch(match = {}) {
+        select({ match })
+        setVisible(true)
+      },
     }),
-    [mode]
+    []
   )
 
   return (
     <TimeEntryInputContext.Provider value={context}>
       <Dialog
-        open={mode !== 'closed'}
-        onOpenChange={open => setMode(open ? mode : 'closed')}>
-        <DialogContent className='max-h-[calc(100dvh-2rem)] grid-cols-[minmax(0,1fr)] overflow-y-auto'>
-          <DialogHeader>
-            <DialogTitle>{localeStrings.title}</DialogTitle>
-            <DialogDescription>{localeStrings.description}</DialogDescription>
-          </DialogHeader>
-
-          {mode === 'timeEntry' && (
-            <TimeEntryInput
-              id='inputForm'
-              key={`${editingTimeEntry.id ?? 'new'}:${currentTimeEntry?.updatedAt ?? ''}`}
-              inputTimeEntry={currentTimeEntry ?? editingTimeEntry}
-              disabled={!canEdit}
-              onSubmitResponse={success => success && close()}
-            />
-          )}
-
-          {mode === 'match' && (
-            <MatchInput
-              id='inputForm'
-              key={`${editingMatch.id ?? 'new'}:${currentMatch?.updatedAt ?? ''}:${currentMatch?.winner ?? ''}`}
-              inputMatch={currentMatch ?? editingMatch}
-              disabled={!canEdit}
-              onSubmitResponse={success => success && close()}
-            />
-          )}
-
-          <DialogFooter>
-            <DialogClose asChild>
-              <Button variant='outline'>{loc.no.common.cancel}</Button>
-            </DialogClose>
-            {canEdit &&
-              isEditing &&
-              !(mode === 'match' && editingMatch.tournament) &&
-              !(mode === 'timeEntry' && editingTimeEntry.tieBreaker) && (
-                <ConfirmationButton
-                  type='button'
-                  variant='destructive'
-                  onClick={handleDelete}>
-                  <Trash2 />
-                  {loc.no.common.delete}
-                </ConfirmationButton>
-              )}
-
-            {isEditing ? (
-              <ConfirmationButton form='inputForm' disabled={!canEdit}>
-                {mode === 'match' ? loc.no.match.edit : localeStrings.update}
-              </ConfirmationButton>
-            ) : (
-              <Button form='inputForm' disabled={!canEdit}>
-                {localeStrings.submit}
-              </Button>
+        open={visible}
+        onOpenChange={next => {
+          if (!pending) setVisible(next)
+        }}>
+        <AppDialogContent
+          showCloseButton={!pending}
+          aria-describedby={undefined}
+          className='gap-0 overflow-hidden p-0 md:p-0 md:has-[[data-duel=true]]:max-w-[760px]'>
+          <TimeEntryInput
+            key={[isMatch, entry?.id, entry?.updatedAt, match?.winner].join(
+              ':'
             )}
-          </DialogFooter>
-        </DialogContent>
+            lap={lap}
+            match={match}
+            pending={pending}
+            setPending={setPending}
+            disabled={!canEdit}
+            close={() => setVisible(false)}
+          />
+        </AppDialogContent>
       </Dialog>
       {children}
     </TimeEntryInputContext.Provider>

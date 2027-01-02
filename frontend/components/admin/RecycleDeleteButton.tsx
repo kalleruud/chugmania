@@ -9,7 +9,6 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
-import { buttonVariants } from '@/components/ui/button'
 import loc from '@common/locale/locales'
 import type { RecycleItem } from '@common/models/recycleBin'
 import type { ReactNode } from 'react'
@@ -39,9 +38,7 @@ export default function RecycleDeleteButton({
           <AlertDialogCancel>
             {loc.no.admin.recycleBin.cancel}
           </AlertDialogCancel>
-          <AlertDialogAction
-            className={buttonVariants({ variant: 'destructive' })}
-            onClick={onConfirm}>
+          <AlertDialogAction variant='destructive' onClick={onConfirm}>
             {loc.no.admin.recycleBin.delete}
           </AlertDialogAction>
         </AlertDialogFooter>

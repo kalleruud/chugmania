@@ -1,3 +1,4 @@
+import { Item } from '@/components/ui/item'
 import { useData } from '@/contexts/DataContext'
 import { formatLength, sectorColor, sectorLengths } from '@/lib/minimap'
 import loc from '@common/locale/locales'
@@ -16,7 +17,7 @@ export default function TrackSectors({
 }: Readonly<TrackSectorsProps>) {
   const { users } = useData()
   return (
-    <div className='flex flex-col gap-1'>
+    <div className='flex flex-col gap-1 max-desktop:order-last'>
       <span className='text-xs text-muted-foreground uppercase'>
         {loc.no.tracks.minimap.sectors}
       </span>
@@ -24,11 +25,9 @@ export default function TrackSectors({
         const record = sectors.find(s => s.sector === index)
         const user = users?.find(u => u.id === record?.user)
         return (
-          <div
-            key={index}
-            className='flex items-center gap-3 border-b border-border/50 py-1.5 last:border-b-0'>
+          <Item key={index} className='sector-row'>
             <span
-              className='h-6 w-1 shrink-0 rounded-full'
+              className='w-1 shrink-0 self-stretch rounded-full'
               style={{
                 backgroundColor: sectorColor(index),
               }}
@@ -43,10 +42,10 @@ export default function TrackSectors({
               {record &&
                 (user ? getUserFullName(user) : loc.no.match.unknownUser)}
             </span>
-            <span className='font-f1-italic w-20 text-right tabular-nums'>
+            <span className='metric w-20 text-right tabular-nums'>
               {record ? formatTime(record.durationMs, true) : '–'}
             </span>
-          </div>
+          </Item>
         )
       })}
     </div>

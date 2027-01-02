@@ -15,8 +15,10 @@ function Stat({
 }: Readonly<{ label: string; children: ReactNode }>) {
   return (
     <div className='flex flex-col gap-0.5'>
-      <span className='text-xs text-muted-foreground uppercase'>{label}</span>
-      <span className='font-f1-italic text-lg tabular-nums'>{children}</span>
+      <span className='text-sm text-muted-foreground'>{label}</span>
+      <span className='metric text-xl normal-case tabular-nums desktop:text-2xl'>
+        {children}
+      </span>
     </div>
   )
 }
@@ -33,7 +35,7 @@ function BestTime({
         ? formatTime(record.durationMs, true)
         : loc.no.tracks.minimap.noTime}
       {record && (
-        <span className='block truncate font-sans text-xs text-muted-foreground not-italic'>
+        <span className='block truncate font-sans text-sm font-normal text-muted-foreground normal-case not-italic'>
           {user ? getUserFullName(user) : loc.no.match.unknownUser}
         </span>
       )}
@@ -72,18 +74,18 @@ export default function TrackStats({
   )
 
   return (
-    <div className='grid grid-cols-3 gap-4 sm:auto-cols-fr sm:grid-flow-col sm:grid-cols-none'>
-      <Stat label={loc.no.tracks.minimap.length}>
-        {formatLength(metadata.lengthM)}
-      </Stat>
-      {laps > 1 && <Stat label={loc.no.tracks.minimap.laps}>{laps}</Stat>}
-      <Stat label={loc.no.tracks.minimap.topSpeed}>
-        {metadata.topSpeedKmh} km/t
-      </Stat>
+    <div className='col-span-full grid grid-cols-2 gap-4 md:auto-cols-fr md:grid-flow-col md:grid-cols-none'>
       <BestTime label={loc.no.tracks.minimap.bestTime} record={best} />
       {laps > 1 && (
         <BestTime label={loc.no.tracks.minimap.bestLap} record={bestLap} />
       )}
+      <Stat label={loc.no.tracks.minimap.topSpeed}>
+        {metadata.topSpeedKmh} km/t
+      </Stat>
+      <Stat label={loc.no.tracks.minimap.length}>
+        {formatLength(metadata.lengthM)}
+      </Stat>
+      {laps > 1 && <Stat label={loc.no.tracks.minimap.laps}>{laps}</Stat>}
     </div>
   )
 }

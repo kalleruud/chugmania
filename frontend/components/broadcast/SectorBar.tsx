@@ -1,7 +1,8 @@
+import { Progress } from '@/components/ui/progress'
 import { formatClock, type SectorProgress } from '@/lib/race-progress'
 import { cn } from '@/lib/utils'
 import loc from '@common/locale/locales'
-import { toneBackground } from './tones'
+import { toneText } from './tones'
 
 type SectorBarProps = {
   sector: SectorProgress
@@ -33,23 +34,22 @@ export default function SectorBar({
         role: 'img',
         'aria-label': `${loc.no.broadcast.lap(lap)} ${label}`,
       })}>
-      <div
+      <Progress
+        value={fill * 100}
+        aria-valuenow={fill * 100}
+        aria-hidden
         className={cn(
-          'w-full overflow-hidden rounded-full bg-gray-700 outline-offset-3 outline-white',
+          'h-[1.05vw] bg-gray-700 outline-offset-3 outline-white',
           isDriven &&
-            'group-focus-visible:outline-2 group-[:hover]:outline-2 no-hover:group-focus:outline-2'
-        )}>
-        <div
-          className={cn(
-            'h-[1.05vw]',
-            toneBackground[tone],
-            isSlower && 'broadcast-stripes',
-            fill === 1 &&
-              'transition-[width,background-color] duration-400 ease-[ease-out] motion-reduce:transition-none'
-          )}
-          style={{ width: `${fill * 100}%` }}
-        />
-      </div>
+            'group-focus-visible:outline-2 group-[:hover]:outline-2 no-hover:group-focus:outline-2',
+          toneText[tone],
+          '*:bg-current',
+          isSlower && '*:broadcast-stripes',
+          fill === 1
+            ? '*:transition-[transform,background-color] *:duration-400 motion-reduce:*:transition-none'
+            : '*:transition-none'
+        )}
+      />
       {isDriven && (
         <span
           aria-hidden

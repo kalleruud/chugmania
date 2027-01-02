@@ -1,146 +1,144 @@
 import Markdown from '@/components/Markdown'
-import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { useRelativeTime } from '@/hooks/useRelativeTime'
 import { getGoogleMapsUrl } from '@/lib/maps'
-import type { SessionStatus } from '@backend/database/schema'
 import loc from '@common/locale/locales'
 import {
   formatDateWithYear,
   formatTimeOnly,
+  getSessionDate,
   isOngoing,
   isPast,
-  isUpcoming,
 } from '@common/utils/date'
 import {
-  CalendarIcon,
   CheckCircleIcon,
   ClockIcon,
   MapPinIcon,
   QuestionMarkCircleIcon,
   XCircleIcon,
 } from '@heroicons/react/24/solid'
-import { ChevronRight } from 'lucide-react'
+import { ArrowRight, ExternalLink } from 'lucide-react'
+import { DateTime } from 'luxon'
 import { Link } from 'react-router'
 import { twMerge } from 'tailwind-merge'
-import type { SesssionComponentProps } from './SessionRow'
-import SessionSignupButton from './SessionSignupButton'
+import type { SessionComponentProps } from './SessionRow'
 
-function StatusIcon({
-  status,
-  ...props
-}: Readonly<
-  { status: SessionStatus } & Parameters<typeof CheckCircleIcon>[0]
->) {
-  switch (status) {
-    case 'cancelled':
-      return <XCircleIcon {...props} />
-    case 'confirmed':
-      return <CheckCircleIcon {...props} />
-    case 'tentative':
-      return <QuestionMarkCircleIcon {...props} />
-  }
+const statusIcons = {
+  cancelled: XCircleIcon,
+  confirmed: CheckCircleIcon,
+  tentative: QuestionMarkCircleIcon,
 }
 
 export default function SessionCard({
   item: session,
   className,
   hideLink,
-  highlight,
-  ...props
-}: Readonly<SesssionComponentProps>) {
-  const isCancelled = session.status === 'cancelled'
+  children,
+}: Readonly<SessionComponentProps>) {
+  const StatusIcon = statusIcons[session.status]
   const mapsUrl = getGoogleMapsUrl(session.location)
-
-  return (
-    <div
-      className={twMerge(
-        'relative',
-        isCancelled && 'text-muted-foreground line-through',
-        highlight && 'bg-foreground/3',
-        className
-      )}
-      {...props}>
-      {!hideLink && (
-        <Link
-          to={`/sessions/${session.id}`}
-          aria-label={session.name}
-          className='absolute inset-0 rounded-sm transition-colors hover:bg-primary-foreground/5 focus-visible:outline-2 focus-visible:outline-primary'
+  const date = session.date
+    ? DateTime.fromJSDate(new Date(session.date), {
+        zone: 'Europe/Oslo',
+      }).setLocale('nb')
+    : null
+  const distance = useRelativeTime({ date: getSessionDate(session) })
+  const address = mapsUrl && (
+    <Button
+      asChild
+      variant='ghost'
+      size='sm'
+      className='relative -mx-2.5 -my-1 h-auto w-fit max-w-full min-w-0 shrink justify-start gap-2 py-1 text-base whitespace-normal'>
+      <a href={mapsUrl} target='_blank' rel='noopener noreferrer'>
+        {hideLink && <MapPinIcon data-icon='inline-start' />}
+        <span className='wrap-anywhere'>{session.location}</span>
+        <ExternalLink
+          data-icon='inline-end'
+          className='text-muted-foreground'
         />
-      )}
-      <div className='flex w-full items-center justify-between'>
-        <h1 className='min-w-0 text-3xl tracking-wide wrap-break-word'>
-          {session.name}
-        </h1>
-        {!hideLink && <ChevronRight className='size-4' />}
+      </a>
+    </Button>
+  )
+  const calendar = (
+    <div className='metric grid size-16 shrink-0 overflow-hidden rounded-sm bg-foreground text-center text-background desktop:size-20'>
+      <span className='grid h-5 place-content-center bg-primary text-xs text-primary-foreground desktop:h-6'>
+        {date?.toFormat('MMM').replace('.', '') ?? 'Dato'}
+      </span>
+      <span className='text-3xl desktop:text-4xl'>{date?.day ?? '?'}</span>
+    </div>
+  )
+  let statusLabel: string = loc.no.session.statusOptions[session.status]
+  if (isOngoing(session)) statusLabel = 'Pågår'
+  if (isPast(session) && session.status !== 'cancelled')
+    statusLabel = 'Avsluttet'
+  const name = (
+    <h1
+      className={twMerge(
+        'min-w-0 flex-1 wrap-anywhere',
+        hideLink ? 'max-md:text-xl' : 'text-lg desktop:text-2xl',
+        session.status === 'cancelled' && 'line-through'
+      )}>
+      {session.name}
+    </h1>
+  )
+  if (!hideLink)
+    return (
+      <Card className='relative flex-row flex-wrap items-start gap-4 p-4 transition-colors duration-100 hover:bg-accent/50 desktop:items-center desktop:gap-5'>
+        <Link
+          to={'/sessions/' + session.id}
+          aria-label={session.name}
+          className='absolute inset-0'
+        />
+        {calendar}
+        <div className='grid min-w-0 flex-1 gap-1'>
+          {name}
+          <div className='flex flex-wrap items-center gap-x-3 gap-y-1'>
+            {date ? distance : loc.no.session.datePoll.pendingDate}
+            {address}
+          </div>
+        </div>
+        <div className='relative max-desktop:w-full max-desktop:*:w-full'>
+          {children}
+        </div>
+        <ArrowRight className='hidden size-4 desktop:block' />
+      </Card>
+    )
+  return (
+    <section
+      className={twMerge(
+        'section grid grid-cols-[auto_minmax(0,1fr)] items-start gap-4 pt-0 desktop:grid-cols-[auto_minmax(0,1fr)_320px] desktop:gap-x-6',
+        className
+      )}>
+      <div className='desktop:row-span-2'>{calendar}</div>
+      {name}
+      <div className='col-span-full flex flex-wrap items-center gap-2 desktop:col-start-2 desktop:col-end-3'>
+        {children}
       </div>
-
       {session.description && (
-        <Markdown
-          className={twMerge(
-            'text-muted-foreground',
-            !hideLink && 'line-clamp-3'
-          )}>
+        <Markdown className='col-span-full text-muted-foreground desktop:col-start-2 desktop:col-end-3'>
           {session.description}
         </Markdown>
       )}
-
-      <div className='mt-4 flex items-end justify-between'>
-        <div className='flex flex-col gap-1'>
-          <div className='flex items-center gap-2'>
-            <StatusIcon
-              status={session.status}
-              className='size-4 text-muted-foreground'
-            />
-            <span>{loc.no.session.statusOptions[session.status]}</span>
-          </div>
-
-          {session.date && (
-            <div className='flex items-center gap-2'>
-              <ClockIcon className='size-4 text-muted-foreground' />
-              <span className='capitalize'>{formatTimeOnly(session.date)}</span>
-            </div>
+      <div className='col-span-full grid min-w-0 content-start gap-2 text-base desktop:col-start-3 desktop:row-span-3 desktop:row-start-1 desktop:rounded-sm desktop:border desktop:bg-card desktop:p-4'>
+        <div className='flex items-center gap-2'>
+          {isOngoing(session) ? (
+            <span className='live-dot' />
+          ) : (
+            <StatusIcon className='size-4' />
           )}
-
-          <div className='flex items-center gap-2'>
-            <CalendarIcon className='size-4 text-muted-foreground' />
-            <span className={twMerge(session.date && 'capitalize')}>
-              {session.date
-                ? formatDateWithYear(session.date)
-                : loc.no.session.datePoll.pendingDate}
-            </span>
-          </div>
-
-          {mapsUrl && (
-            <div className='flex items-center gap-2'>
-              <MapPinIcon className='size-4 text-muted-foreground' />
-              <a
-                href={mapsUrl}
-                target='_blank'
-                rel='noopener noreferrer'
-                className='relative rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-primary'>
-                {session.location}
-              </a>
-            </div>
-          )}
+          {statusLabel}
         </div>
-
-        <div className='flex flex-col items-end gap-4'>
-          {isPast(session) && (
-            <Badge variant='outline'>{loc.no.session.status.past}</Badge>
-          )}
-          {isOngoing(session) && (
-            <Badge className='animate-pulse'>
-              {loc.no.session.status.ongoing}
-            </Badge>
-          )}
-          {isUpcoming(session) && (
-            <Badge variant='outline'>{loc.no.session.status.upcoming}</Badge>
-          )}
-
-          <div className='relative'>
-            <SessionSignupButton key={session.id} session={session} />
-          </div>
+        <div className='flex items-center gap-2 first-letter:uppercase'>
+          <ClockIcon className='size-4' />
+          {session.date
+            ? formatDateWithYear(session.date) +
+              ', ' +
+              formatTimeOnly(session.date)
+            : loc.no.session.datePoll.pendingDate}
         </div>
+        {address}
       </div>
-    </div>
+    </section>
   )
 }

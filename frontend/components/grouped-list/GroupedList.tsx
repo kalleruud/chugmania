@@ -1,10 +1,11 @@
+import NoItems from '@/components/NoItems'
+import { ItemGroup } from '@/components/ui/item'
 import loc from '@common/locale/locales'
 import { ChevronDown, ChevronUp } from 'lucide-react'
 import { useState, type ComponentType } from 'react'
 import { twMerge } from 'tailwind-merge'
 import { PageSubheader } from '../PageHeader'
 import { Button } from '../ui/button'
-import { Empty } from '../ui/empty'
 import { groupItems, limitGroups, type Group, type Grouping } from './grouping'
 
 type GroupedListProps<T, P> = {
@@ -14,6 +15,8 @@ type GroupedListProps<T, P> = {
   getKey: (item: T) => string
   grouping?: Grouping<T>
   totalLimit?: number
+  paired?: boolean
+  splitColumns?: boolean
   itemsClassName?: string
 }
 
@@ -34,21 +37,21 @@ function LimitButtons({
     <div className='flex gap-2'>
       {onShowMore && (
         <Button
-          variant='ghost'
+          variant='outline'
           size='sm'
-          className='w-fit text-muted-foreground'
+          className='w-fit'
           onClick={onShowMore}>
-          <ChevronDown />
+          <ChevronDown data-icon='inline-start' />
           {loc.no.common.showMore}
         </Button>
       )}
       {onShowLess && (
         <Button
-          variant='ghost'
+          variant='outline'
           size='sm'
-          className='w-fit text-muted-foreground'
+          className='w-fit'
           onClick={onShowLess}>
-          <ChevronUp />
+          <ChevronUp data-icon='inline-start' />
           {loc.no.common.showLess}
         </Button>
       )}
@@ -64,15 +67,13 @@ export default function GroupedList<T, P extends object>({
   grouping,
   totalLimit,
   itemsClassName,
+  paired,
+  splitColumns,
 }: Readonly<GroupedListProps<T, P>>) {
   const [totalCount, setTotalCount] = useState(totalLimit)
 
   if (items.length === 0) {
-    return (
-      <Empty className='border border-input text-sm text-muted-foreground'>
-        {loc.no.common.noItems}
-      </Empty>
-    )
+    return <NoItems />
   }
 
   const { visibleGroups, canShowMore } = limitGroups(
@@ -85,9 +86,10 @@ export default function GroupedList<T, P extends object>({
     totalCount > totalLimit
 
   return (
-    <div className='flex flex-col gap-2'>
+    <div
+      className={paired ? 'pair [&>div]:col-span-full' : 'flex flex-col gap-2'}>
       {visibleGroups.map(({ group, shown }) => (
-        <section key={group.key} className='flex flex-col gap-2'>
+        <section key={group.key} className='flex min-w-0 flex-col gap-2'>
           {grouping && (
             <PageSubheader
               className='sticky top-0 z-10 bg-background'
@@ -96,11 +98,19 @@ export default function GroupedList<T, P extends object>({
               description={group.description}
             />
           )}
-          <div className={twMerge('flex flex-col gap-2', itemsClassName)}>
+          <ItemGroup
+            className={twMerge('gap-2', itemsClassName)}
+            style={
+              splitColumns
+                ? { gridTemplateRows: `repeat(${Math.ceil(shown / 2)}, auto)` }
+                : undefined
+            }>
             {group.items.slice(0, shown).map(item => (
-              <Row key={getKey(item)} {...rowProps(item)} />
+              <div role='listitem' key={getKey(item)} className='grid min-w-0'>
+                <Row {...rowProps(item)} />
+              </div>
             ))}
-          </div>
+          </ItemGroup>
         </section>
       ))}
       {totalLimit !== undefined && (

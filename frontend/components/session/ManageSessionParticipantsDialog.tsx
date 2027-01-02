@@ -1,116 +1,98 @@
+import { AppDialogContent, DialogCancel } from '@/components/AppDialog'
 import Combobox from '@/components/combobox'
+import NoItems from '@/components/NoItems'
 import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog'
-import { Empty } from '@/components/ui/empty'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
+import { Dialog, DialogFooter, DialogTrigger } from '@/components/ui/dialog'
+import { FieldSet } from '@/components/ui/field'
 import UserRow from '@/components/user/UserRow'
+import { useConnection } from '@/contexts/ConnectionContext'
 import { userToLookupItem } from '@/lib/lookup-utils'
+import { updateSignup } from '@/lib/session-utils'
 import loc from '@common/locale/locales'
 import type { UserInfo } from '@common/models/user'
 import { CircleX, UserPlus } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { toast } from 'sonner'
 import type { SessionResponse } from '../../../backend/database/schema'
-import type { BaseRowProps } from '../row/RowProps'
-import { RESPONSE_OPTIONS } from './session-signup-utils'
+import ResponseSelect from './ResponseSelect'
 
 type ManageSessionParticipantsDialogProps = {
   availableUsers: UserInfo[]
   disabled?: boolean
-  onAddParticipants: (
-    response: SessionResponse,
-    users: UserInfo[]
-  ) => Promise<void>
+  session: string
 }
 
 export default function ManageSessionParticipantsDialog({
   availableUsers,
   disabled,
-  onAddParticipants,
+  session,
 }: Readonly<ManageSessionParticipantsDialogProps>) {
+  const { socket, isConnected } = useConnection()
+  const [pending, setPending] = useState(false)
   const [open, setOpen] = useState(false)
   const [selectedUserIds, setSelectedUserIds] = useState<string[]>([])
   const [selectedResponse, setSelectedResponse] =
     useState<SessionResponse>('yes')
 
-  const selectedUsers = useMemo(
-    () => availableUsers.filter(user => selectedUserIds.includes(user.id)),
-    [availableUsers, selectedUserIds]
+  const selectedUsers = availableUsers.filter(user =>
+    selectedUserIds.includes(user.id)
   )
-  const selectableUsers = useMemo(
-    () => availableUsers.filter(user => !selectedUserIds.includes(user.id)),
-    [availableUsers, selectedUserIds]
+  const selectableUsers = availableUsers.filter(
+    user => !selectedUserIds.includes(user.id)
   )
 
-  function handleSelectUser(user: UserInfo | null | undefined) {
-    if (!user) return
-    setSelectedUserIds(current =>
-      current.includes(user.id) ? current : [...current, user.id]
-    )
-  }
-
-  function removeSelectedUser(userId: string) {
-    setSelectedUserIds(current =>
-      current.filter(selectedUserId => selectedUserId !== userId)
-    )
-  }
-
+  const canSubmit =
+    isConnected && !disabled && !pending && selectedUsers.length > 0
   function handleAddParticipants() {
-    if (selectedUsers.length === 0) return
+    if (!canSubmit) return
+    setPending(true)
 
     toast.promise(
-      onAddParticipants(selectedResponse, selectedUsers).then(() => {
-        setSelectedUserIds([])
-        setOpen(false)
-      }),
+      Promise.all(
+        selectedUsers.map(user =>
+          updateSignup(socket, session, user.id, selectedResponse)
+        )
+      )
+        .then(() => {
+          setSelectedUserIds([])
+          setOpen(false)
+        })
+        .finally(() => setPending(false)),
       loc.no.session.rsvp.manage.addRequest(selectedUsers.length)
     )
   }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild className='flex-1'>
+    <Dialog
+      open={open}
+      onOpenChange={v => {
+        if (!pending) setOpen(v)
+      }}>
+      <DialogTrigger asChild>
         <Button type='button' variant='outline' disabled={disabled}>
-          <UserPlus className='size-4' />
-          {loc.no.session.rsvp.manage.add}
+          <UserPlus data-icon='inline-start' />
+          Legg til
         </Button>
       </DialogTrigger>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{loc.no.session.rsvp.manage.title}</DialogTitle>
-        </DialogHeader>
-        <div className='flex flex-col gap-4'>
+      <AppDialogContent
+        aria-describedby={undefined}
+        heading={loc.no.session.rsvp.manage.title}>
+        <FieldSet className='flex min-w-0 flex-col gap-4' disabled={pending}>
           <Combobox
             placeholder={loc.no.session.rsvp.manage.userPlaceholder}
             emptyLabel={loc.no.common.noItems ?? undefined}
             items={selectableUsers.map(userToLookupItem)}
             selected={undefined}
-            setSelected={handleSelectUser}
-            CustomRow={MinimalUserRow}
+            setSelected={user => {
+              if (user) setSelectedUserIds(ids => [...ids, user.id])
+            }}
+            CustomRow={props => <UserRow {...props} hideRanking />}
           />
 
-          {availableUsers.length === 0 && (
-            <Empty className='border border-input text-sm text-muted-foreground'>
-              {loc.no.common.noItems}
-            </Empty>
-          )}
+          {availableUsers.length === 0 && <NoItems />}
 
           {selectedUsers.length > 0 && (
-            <div className='max-h-80 overflow-y-auto rounded-sm bg-background-secondary'>
+            <div className='max-h-80 overflow-y-auto rounded-sm bg-card'>
               {selectedUsers.map(user => (
                 <div
                   key={user.id}
@@ -125,48 +107,34 @@ export default function ManageSessionParticipantsDialog({
                     type='button'
                     size='icon'
                     variant='ghost'
-                    onClick={() => removeSelectedUser(user.id)}>
-                    <CircleX className='size-4' />
+                    aria-label={`Fjern ${user.firstName}`}
+                    onClick={() =>
+                      setSelectedUserIds(ids =>
+                        ids.filter(id => id !== user.id)
+                      )
+                    }>
+                    <CircleX data-icon='inline-start' />
                   </Button>
                 </div>
               ))}
             </div>
           )}
-          <Select
+          <ResponseSelect
+            full
             value={selectedResponse}
-            onValueChange={value => {
-              const choice = RESPONSE_OPTIONS.find(o => o.response === value)
-              if (choice) setSelectedResponse(choice.response)
-            }}>
-            <SelectTrigger className='w-full'>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {RESPONSE_OPTIONS.map(({ response, Icon }) => (
-                <SelectItem key={response} value={response}>
-                  <Icon className='size-4' />
-                  {loc.no.session.rsvp.responses[response]}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+            onChange={setSelectedResponse}
+          />
+        </FieldSet>
         <DialogFooter>
-          <DialogClose asChild>
-            <Button variant='outline'>{loc.no.common.cancel}</Button>
-          </DialogClose>
+          <DialogCancel disabled={pending} />
           <Button
             type='button'
             onClick={handleAddParticipants}
-            disabled={selectedUserIds.length === 0}>
+            disabled={!canSubmit}>
             {loc.no.session.rsvp.manage.addSelected}
           </Button>
         </DialogFooter>
-      </DialogContent>
+      </AppDialogContent>
     </Dialog>
   )
-}
-
-function MinimalUserRow(props: BaseRowProps<UserInfo>) {
-  return <UserRow {...props} hideLink hideRanking />
 }

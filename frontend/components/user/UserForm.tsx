@@ -1,18 +1,16 @@
+import { FieldGroup } from '@/components/ui/field'
 import { useAuth } from '@/contexts/AuthContext'
 import { useConnection } from '@/contexts/ConnectionContext'
 import loc from '@common/locale/locales'
 import { type UserInfo } from '@common/models/user'
 import { useState, type ComponentProps, type SubmitEvent } from 'react'
 import { toast } from 'sonner'
-import { twMerge } from 'tailwind-merge'
 import type { UserRole } from '../../../backend/database/schema'
 import { CalendarField, Field, SelectField } from '../FormFields'
-import { Label } from '../ui/label'
 
 type UserFormProps = {
   user?: UserInfo
   variant: 'login' | 'create' | 'edit'
-  disabled?: boolean
   onSubmitResponse?: (success: boolean) => void
 } & ({ variant: 'edit'; user: UserInfo } | { variant: 'login' | 'create' }) &
   ComponentProps<'form'>
@@ -21,12 +19,11 @@ export default function UserForm({
   user,
   variant,
   className,
-  disabled,
   onSubmitResponse,
   onSubmit,
   ...rest
 }: Readonly<UserFormProps>) {
-  const { socket } = useConnection()
+  const { socket, isConnected } = useConnection()
   const { login, loggedInUser, isLoggedIn } = useAuth()
 
   const [email, setEmail] = useState(user?.email ?? '')
@@ -41,176 +38,161 @@ export default function UserForm({
   )
 
   const isAdmin = isLoggedIn && loggedInUser.role === 'admin'
-  const isSelf = isLoggedIn && loggedInUser.id === user?.id
+
   const isEditing = variant === 'edit'
   const isCreating = variant === 'create'
   const isLoggingIn = variant === 'login'
 
-  const canEdit = isEditing && (isSelf || isAdmin)
-
+  const [pending, setPending] = useState(false)
   function handleSubmit(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault()
-    switch (variant) {
-      case 'login':
-        login?.({ email, password }).then(() => onSubmitResponse?.(isLoggedIn))
-        return
-      case 'edit':
-        return toast.promise(
-          socket
-            .emitWithAck('edit_user', {
-              id: user.id,
-              email,
-              firstName,
-              lastName,
-              shortName,
-              password,
-              newPassword,
-              role,
-              createdAt,
-            })
-            .then(r => {
-              onSubmitResponse?.(r.success)
-              if (!r.success) throw new Error(r.message)
-              return r
-            }),
-          loc.no.user.edit.request
-        )
-
-      case 'create':
-        return toast.promise(
-          socket
-            .emitWithAck('register', {
-              email,
-              firstName,
-              lastName,
-              shortName,
-              password,
-              role,
-              createdAt,
-            })
-            .then(r => {
-              onSubmitResponse?.(r.success)
-              if (!r.success) throw new Error(r.message)
-              return r
-            }),
-          loc.no.user.create.request
-        )
+    if (pending) return
+    if (!isConnected) return toast.error(loc.no.broadcast.offline)
+    if (variant === 'login') {
+      login?.({ email, password }).then(() => onSubmitResponse?.(isLoggedIn))
+      return
     }
+    setPending(true)
+    const fields = {
+      email,
+      firstName,
+      lastName,
+      shortName,
+      password,
+      role,
+      createdAt,
+    }
+    socket.timeout(10_000)
+    const request =
+      variant === 'edit'
+        ? socket.emitWithAck('edit_user', {
+            id: user.id,
+            ...fields,
+            newPassword,
+          })
+        : socket.emitWithAck('register', fields)
+    return toast.promise(
+      request
+        .finally(() => setPending(false))
+        .then(r => {
+          onSubmitResponse?.(r.success)
+          if (!r.success) throw new Error(r.message)
+          return r
+        }),
+      loc.no.user[variant].request
+    )
   }
 
   return (
-    <form
-      className={twMerge('grid gap-4', className)}
-      onSubmit={onSubmit ?? handleSubmit}
-      {...rest}>
-      <Field
-        id='email'
-        name={loc.no.user.form.email}
-        type='email'
-        disabled={disabled && canEdit}
-        required
-        value={email}
-        onChange={e => setEmail(e.target.value.toLowerCase())}
-        placeholder='cumguzzler69@chugmania.no'
-      />
-
-      <div
-        className='grid grid-cols-2 gap-x-2 gap-y-4'
-        hidden={!isEditing && !isCreating}>
+    <form className={className} onSubmit={onSubmit ?? handleSubmit} {...rest}>
+      <FieldGroup className='gap-5'>
         <Field
-          id='first_name'
-          name={loc.no.user.form.firstName}
-          type='text'
-          disabled={disabled && canEdit}
+          id='email'
+          name={loc.no.user.form.email}
+          type='email'
+          disabled={pending}
           required
-          hidden={isLoggingIn}
-          value={firstName}
-          onChange={e => setFirstName(e.target.value)}
-          placeholder='Ola'
+          value={email}
+          onChange={e => setEmail(e.target.value.toLowerCase())}
+          placeholder='deg@eksempel.no'
         />
 
-        <Field
-          id='last_name'
-          name={loc.no.user.form.lastName}
-          type='text'
-          disabled={disabled && canEdit}
-          required
-          hidden={isLoggingIn}
-          value={lastName}
-          onChange={e => setLastName(e.target.value)}
-          placeholder='Nordmann'
-        />
+        <div
+          className='grid grid-cols-2 gap-x-3 gap-y-5'
+          hidden={!isEditing && !isCreating}>
+          <Field
+            id='first_name'
+            name={loc.no.user.form.firstName}
+            type='text'
+            disabled={pending}
+            required
+            hidden={isLoggingIn}
+            value={firstName}
+            onChange={e => setFirstName(e.target.value)}
+            placeholder='Ola'
+          />
 
-        <Field
-          id='short_name'
-          name={loc.no.user.form.shortName}
-          type='text'
-          disabled={disabled && canEdit}
-          minLength={2}
-          maxLength={4}
-          required
-          hidden={isLoggingIn}
-          value={shortName}
-          onChange={e => setShortName(e.target.value.toUpperCase())}
-          placeholder='NOR'
-        />
+          <Field
+            id='last_name'
+            name={loc.no.user.form.lastName}
+            type='text'
+            disabled={pending}
+            required
+            hidden={isLoggingIn}
+            value={lastName}
+            onChange={e => setLastName(e.target.value)}
+            placeholder='Nordmann'
+          />
 
-        <SelectField
-          id='role'
-          hidden={!isAdmin}
-          disabled={disabled}
-          required
-          value={role}
-          onValueChange={setRole}
-          name={loc.no.user.form.role}
-          entries={Object.entries(loc.no.user.role).map(([key, label]) => ({
-            key: key as UserRole,
-            label,
-          }))}
-        />
-      </div>
+          <Field
+            id='short_name'
+            name={loc.no.user.form.shortName}
+            type='text'
+            disabled={pending}
+            minLength={2}
+            maxLength={4}
+            required
+            hidden={isLoggingIn}
+            value={shortName}
+            onChange={e => setShortName(e.target.value.toUpperCase())}
+            placeholder='NOR'
+          />
 
-      <div hidden={!isAdmin} className='-mx-3 flex flex-col gap-2'>
-        <Label className='pl-3'>{loc.no.user.form.advanced}</Label>
-        <div className='rounded-md border border-dashed border-border p-3'>
-          <CalendarField
-            id='created_at'
-            selected={createdAt}
-            onSelect={setCreatedAt}
-            disabled={disabled}
-            name={loc.no.user.form.createdAt}
+          <SelectField
+            id='role'
+            hidden={!isAdmin}
+            disabled={pending}
+            required
+            value={role}
+            onValueChange={setRole}
+            name={loc.no.user.form.role}
+            entries={loc.no.user.role}
           />
         </div>
-      </div>
 
-      <div className='flex gap-2'>
-        <Field
-          id='password'
-          name={
-            isEditing ? loc.no.user.form.oldPassword : loc.no.user.form.password
-          }
-          type='password'
-          minLength={8}
-          disabled={disabled && canEdit}
-          required
-          hidden={isAdmin && !isCreating}
-          value={password}
-          onChange={e => setPassword(e.target.value)}
-          placeholder='•••••••••••'
-        />
+        <div className='order-last' hidden={!isAdmin}>
+          <div>
+            <CalendarField
+              id='created_at'
+              selected={createdAt}
+              onSelect={setCreatedAt}
+              disabled={pending}
+              name={loc.no.user.form.createdAt}
+            />
+          </div>
+        </div>
 
-        <Field
-          id='new_password'
-          name={loc.no.user.form.newPassword}
-          type='password'
-          minLength={8}
-          disabled={disabled && canEdit}
-          value={newPassword}
-          hidden={!isEditing}
-          onChange={e => setNewPassword(e.target.value)}
-          placeholder='•••••••••••'
-        />
-      </div>
+        <div className='flex gap-2'>
+          <Field
+            id='password'
+            name={
+              isEditing
+                ? loc.no.user.form.oldPassword
+                : loc.no.user.form.password
+            }
+            type='password'
+            minLength={8}
+            disabled={pending}
+            required
+            hidden={isAdmin && !isCreating}
+            value={password}
+            onChange={e => setPassword(e.target.value)}
+            placeholder='•••••••••••'
+          />
+
+          <Field
+            id='new_password'
+            name={loc.no.user.form.newPassword}
+            type='password'
+            minLength={8}
+            disabled={pending}
+            value={newPassword}
+            hidden={!isEditing}
+            onChange={e => setNewPassword(e.target.value)}
+            placeholder='•••••••••••'
+          />
+        </div>
+      </FieldGroup>
     </form>
   )
 }

@@ -1,3 +1,4 @@
+import { Input } from '@/components/ui/input'
 import {
   useRef,
   useState,
@@ -74,7 +75,7 @@ export default function FileDrop({
         {children}
       </Button>
 
-      <input
+      <Input
         ref={inputRef}
         type='file'
         accept={accept}

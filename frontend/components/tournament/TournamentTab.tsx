@@ -10,18 +10,19 @@ import type {
 } from '@common/models/tournament'
 import { defaultTournamentConfig } from '@common/utils/tournament'
 import { PlusIcon } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import { Button } from '../ui/button'
-import { Empty } from '../ui/empty'
 import { Spinner } from '../ui/spinner'
 import TournamentForm from './TournamentForm'
 import TournamentPanel from './TournamentPanel'
 
 export default function TournamentTab({
   session,
+  renderResults,
 }: {
   session: SessionWithSignups
+  renderResults?: (action?: ReactNode) => ReactNode
 }) {
   const { isLoggedIn, loggedInUser } = useAuth()
   const { socket, isConnected } = useConnection()
@@ -30,6 +31,7 @@ export default function TournamentTab({
     config: TournamentConfig
     key?: string | null
   }>()
+  const [busy, setBusy] = useState(false)
   const [preview, setPreview] = useState<TournamentDetails>()
   const details = tournaments?.find(
     tournament => tournament.config.session === session.id
@@ -71,41 +73,45 @@ export default function TournamentTab({
     }
   }, [edit, conflict, session, details?.previewKey, isConnected, socket])
 
-  if (!details && !edit)
-    return (
-      <Empty className='border border-input text-sm text-muted-foreground'>
-        {canEdit ? (
-          <Button
-            variant='outline'
-            size='sm'
-            disabled={!isConnected || session.status === 'cancelled'}
-            onClick={() =>
-              change(defaultTournamentConfig(session.id, loggedInUser.id))
-            }>
-            <PlusIcon />
-            {loc.no.tournament.create}
-          </Button>
-        ) : (
-          loc.no.common.noItems
-        )}
-      </Empty>
+  if (!details && !edit) {
+    if (!canEdit || session.status === 'cancelled') return null
+    const create = (
+      <Button
+        disabled={!isConnected}
+        onClick={() =>
+          change(defaultTournamentConfig(session.id, loggedInUser.id))
+        }>
+        <PlusIcon data-icon='inline-start' />
+        {loc.no.tournament.create}
+      </Button>
     )
+    return renderResults ? (
+      renderResults(create)
+    ) : (
+      <div className='section'>{create}</div>
+    )
+  }
   if (details && (details.status === 'started' || !details.canConfigure))
     return <TournamentPanel details={details} />
 
   const view = preview ?? details
   if (!view) return <Spinner />
   return (
-    <PreviewScheduleContext value={view.schedule}>
-      <TournamentPanel details={view}>
-        <TournamentForm
-          details={view}
-          draft={edit?.config}
-          configKey={details?.configKey}
-          conflict={conflict}
-          change={change}
-        />
-      </TournamentPanel>
-    </PreviewScheduleContext>
+    <>
+      <PreviewScheduleContext value={view.schedule}>
+        <TournamentPanel details={view} editing={!!edit || busy}>
+          <TournamentForm
+            details={view}
+            draft={edit?.config}
+            busy={busy}
+            setBusy={setBusy}
+            configKey={details?.configKey}
+            conflict={conflict}
+            change={change}
+          />
+        </TournamentPanel>
+      </PreviewScheduleContext>
+      {renderResults?.(edit ? null : undefined)}
+    </>
   )
 }

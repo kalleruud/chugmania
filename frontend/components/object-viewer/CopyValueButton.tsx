@@ -22,7 +22,7 @@ export default function CopyValueButton({
       className='size-7 shrink-0 text-muted-foreground'
       aria-label={loc.no.objectViewer.copy}
       onClick={copy}>
-      <Copy />
+      <Copy data-icon='inline-start' />
     </Button>
   )
 }

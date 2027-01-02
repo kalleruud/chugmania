@@ -1,6 +1,4 @@
-import { cn } from '@/lib/utils'
-import type { ComponentProps } from 'react'
-import { twMerge } from 'tailwind-merge'
+import { cn } from 'cn'
 import { Progress } from './ui/progress'
 
 type ProgressSegment = {
@@ -10,79 +8,49 @@ type ProgressSegment = {
   colorClassName?: string
 }
 
-const defaultColors = [
-  'bg-chart-2',
-  'bg-chart-5',
-  'bg-chart-3',
-  'bg-chart-4',
-  'bg-chart-1',
-]
-
-type SegmentedProgressProps = {
-  segments: ProgressSegment[]
-} & ComponentProps<'div'>
-
+const defaultColors = ['*:bg-going', '*:bg-maybe', '*:bg-primary']
 export default function SegmentedProgress({
-  className,
   segments,
-  ...props
-}: Readonly<SegmentedProgressProps>) {
-  const coloredSegments = segments.map((segment, index) => ({
-    ...segment,
-    colorClassName:
-      segment.colorClassName ?? defaultColors[index % defaultColors.length],
-  }))
+}: Readonly<{ segments: ProgressSegment[] }>) {
   return (
-    <div className={twMerge('flex flex-col gap-2', className)} {...props}>
-      <div className='flex overflow-hidden rounded-sm'>
-        {coloredSegments.map(segment => {
-          const total = segment.total ?? segment.value
-          if (total <= 0) return null
-          const percent = Math.min(
-            100,
-            Math.max(0, (segment.value / total) * 100)
-          )
-          const count =
-            segment.total === undefined
-              ? `${segment.value}`
-              : `${segment.value}/${total}`
+    <div className='flex gap-1'>
+      {segments.map((segment, index) => {
+        const total = segment.total ?? segment.value
+        if (total <= 0) return null
+        const percent = Math.min(
+          100,
+          Math.max(0, (segment.value / total) * 100)
+        )
+        const count =
+          segment.total === undefined
+            ? `${segment.value}`
+            : `${segment.value}/${total}`
 
-          return (
-            <div
-              key={segment.label}
-              className='relative min-w-0'
-              style={{ flex: total }}>
-              <Progress
-                value={percent}
-                aria-label={segment.label}
-                aria-valuetext={count}
-                className='h-6 rounded-none bg-background-secondary'
-                indicatorClassName={segment.colorClassName}
-              />
-              <span
-                aria-hidden
-                className='pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden px-1 text-xs font-semibold tabular-nums'>
-                {count}
-              </span>
-            </div>
-          )
-        })}
-      </div>
-      <div className='flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground'>
-        {coloredSegments.map(segment => (
-          <span key={segment.label} className='flex items-center gap-2'>
-            <span
-              aria-hidden
+        return (
+          <div
+            key={segment.label}
+            className='relative min-w-fit'
+            style={{ flex: total }}>
+            <Progress
+              value={percent}
+              aria-valuenow={percent}
+              aria-label={segment.label}
+              aria-valuetext={count}
               className={cn(
-                'size-2 shrink-0 rounded-full',
-                segment.colorClassName
+                'rounded-xs bg-muted',
+                segment.colorClassName ??
+                  defaultColors[index % defaultColors.length]
               )}
             />
-            {segment.value}
-            {segment.total !== undefined && `/${segment.total}`} {segment.label}
-          </span>
-        ))}
-      </div>
+            <span aria-hidden className='mt-1 block truncate text-xs'>
+              {segment.label}{' '}
+              <span className='font-kh-interface text-muted-foreground'>
+                {count}
+              </span>
+            </span>
+          </div>
+        )
+      })}
     </div>
   )
 }

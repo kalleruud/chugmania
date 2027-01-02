@@ -11,6 +11,7 @@ import { RotateCcw, Trash2 } from 'lucide-react'
 import { twMerge } from 'tailwind-merge'
 import RecycleDeleteButton from './RecycleDeleteButton'
 import RecycleIcon from './RecycleIcon'
+import { recycleIcons } from './recycleIcons'
 
 type RecycleRowProps = {
   className?: string
@@ -35,32 +36,31 @@ export default function RecycleRow({
         'flex h-full items-center gap-1 pr-3 transition-colors hover:bg-foreground/10 has-[button:disabled]:opacity-60',
         className
       )}>
-      <button
+      <Button
+        variant='ghost'
+        data-action='recycle-action'
         type='button'
         onClick={onOpen}
         aria-label={`${loc.no.admin.recycleBin.details}: ${item.title}`}
         className='flex h-full min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-sm pl-4 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/50'>
         <RecycleIcon table={item.table} />
         <span className='flex min-w-0 flex-1 flex-col gap-0.5'>
-          <span className='truncate text-sm font-medium'>{item.title}</span>
-          <span className='truncate font-code text-xs text-muted-foreground'>
-            {item.table}
+          <span className='truncate text-base font-semibold'>{item.title}</span>
+          <span className='truncate text-sm text-muted-foreground'>
+            {recycleIcons[item.table].label} ·{' '}
+            <RelativeDate date={item.deletedAt} className='no-underline' />
           </span>
         </span>
-      </button>
-      <RelativeDate
-        date={item.deletedAt}
-        className='mr-1 shrink-0 text-xs text-muted-foreground'
-      />
+      </Button>
       <Tooltip>
         <TooltipTrigger asChild>
           <Button
             variant='ghost'
-            size='icon-sm'
+            size='icon'
             disabled={pending}
             aria-label={loc.no.admin.recycleBin.restore}
             onClick={onRestore}>
-            <RotateCcw />
+            <RotateCcw data-icon='inline-start' />
           </Button>
         </TooltipTrigger>
         <TooltipContent>{loc.no.admin.recycleBin.restore}</TooltipContent>
@@ -70,10 +70,10 @@ export default function RecycleRow({
           <TooltipTrigger asChild>
             <Button
               variant='destructive'
-              size='icon-sm'
+              size='icon'
               disabled={pending}
               aria-label={loc.no.admin.recycleBin.delete}>
-              <Trash2 />
+              <Trash2 data-icon='inline-start' />
             </Button>
           </TooltipTrigger>
         </RecycleDeleteButton>

@@ -1,9 +1,12 @@
-import { Empty } from '@/components/ui/empty'
+import NoItems from '@/components/NoItems'
+import { ItemGroup } from '@/components/ui/item'
 import { useData } from '@/contexts/DataContext'
 import loc from '@common/locale/locales'
 import type { UserInfo } from '@common/models/user'
-import { Award } from 'lucide-react'
-import { useMemo } from 'react'
+import { ChevronDown } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import LeaderboardColumns from '../LeaderboardColumns'
+import { Button } from '../ui/button'
 import Podium from './Podium'
 import UserRow from './UserRow'
 
@@ -14,7 +17,7 @@ function RankChange({ change }: Readonly<{ change: number | null }>) {
         <span className='sr-only'>Ny spiller</span>
         <span
           aria-hidden='true'
-          className='block size-2 rounded-full bg-blue-500'
+          className='block size-2 rounded-full bg-notice'
         />
       </span>
     )
@@ -24,7 +27,7 @@ function RankChange({ change }: Readonly<{ change: number | null }>) {
     <span title={label}>
       <span className='sr-only'>{label}</span>
       <span aria-hidden='true' className='inline-flex items-center gap-1'>
-        <span className={change > 0 ? 'text-green-500' : 'text-red-500'}>
+        <span className={change > 0 ? 'text-up' : 'text-destructive'}>
           {change > 0 ? '▲' : '▼'}
         </span>
         {Math.abs(change)}
@@ -35,7 +38,9 @@ function RankChange({ change }: Readonly<{ change: number | null }>) {
 
 export default function PlayerStandings({
   users,
-}: Readonly<{ users: UserInfo[] }>) {
+  compact,
+}: Readonly<{ users: UserInfo[]; compact?: boolean }>) {
+  const [limit, setLimit] = useState(20)
   const { rankings, matches, sessions } = useData()
   const records = useMemo(() => {
     const wins = new Map<string, number>()
@@ -57,12 +62,7 @@ export default function PlayerStandings({
     return { wins, losses }
   }, [matches, sessions])
   if (!rankings) return null
-  if (!users.length)
-    return (
-      <Empty className='border border-input text-sm text-muted-foreground'>
-        {loc.no.common.noItems}
-      </Empty>
-    )
+  if (!users.length) return <NoItems />
   const byUser = new Map(rankings.map(r => [r.user, r]))
   const record = (user: string) => (
     <span title='Seire–tap'>
@@ -78,12 +78,11 @@ export default function PlayerStandings({
         user,
         rank: standing.ranking,
         detail: (
-          <span className='flex flex-col items-center'>
+          <span className='flex flex-col items-end'>
             <span className='flex items-center gap-1'>
-              <Award className='size-3.5' />
               {standing.totalRating.toFixed()}
             </span>
-            <span className='flex items-center gap-2 text-xs text-foreground/70'>
+            <span className='flex items-center gap-2 text-sm font-normal text-muted-foreground'>
               <RankChange change={standing.recentChange} />
               {record(user.id)}
             </span>
@@ -92,36 +91,50 @@ export default function PlayerStandings({
       },
     ]
   })
-  const rest = users.slice(podium.length)
+  const rest = users.slice(podium.length, limit)
   return (
     <div className='flex flex-col gap-4'>
-      <Podium entries={podium} />
+      <Podium entries={podium} compact={compact} />
       {rest.length > 0 && (
-        <div className='rounded-sm bg-background-secondary'>
-          {rest.map(user => {
-            const standing = byUser.get(user.id)
-            return (
-              <UserRow
-                key={user.id}
-                item={user}
-                highlight
-                rank={standing?.ranking}
-                className='py-2.5'
-                trailing={
-                  <div className='flex items-center gap-3 text-sm font-semibold tabular-nums'>
-                    {standing && <RankChange change={standing.recentChange} />}
-                    <div className='min-w-10 text-right'>
-                      <div>{standing?.totalRating.toFixed() ?? '—'}</div>
-                      <div className='text-xs font-normal text-muted-foreground'>
-                        {record(user.id)}
+        <ItemGroup>
+          <LeaderboardColumns rows className='standings-list'>
+            {rest.map(user => {
+              const standing = byUser.get(user.id)
+              return (
+                <div role='listitem' key={user.id}>
+                  <UserRow
+                    item={user}
+                    rank={standing?.ranking}
+                    className='min-h-13 px-4 py-2'
+                    trailing={
+                      <div className='flex items-center gap-3 text-sm font-semibold tabular-nums'>
+                        {standing && (
+                          <RankChange change={standing.recentChange} />
+                        )}
+                        <div className='metric flex min-w-10 flex-row-reverse items-center gap-3 text-right text-base'>
+                          <div>{standing?.totalRating.toFixed() ?? '—'}</div>
+                          <div className='hidden text-sm font-normal text-muted-foreground desktop:block'>
+                            {record(user.id)}
+                          </div>
+                        </div>
                       </div>
-                    </div>
-                  </div>
-                }
-              />
-            )
-          })}
-        </div>
+                    }
+                  />
+                </div>
+              )
+            })}
+          </LeaderboardColumns>
+        </ItemGroup>
+      )}
+      {users.length > limit && (
+        <Button
+          variant='outline'
+          size='sm'
+          className='w-fit'
+          onClick={() => setLimit(limit + 20)}>
+          <ChevronDown data-icon='inline-start' />
+          {loc.no.common.showMore}
+        </Button>
       )}
     </div>
   )

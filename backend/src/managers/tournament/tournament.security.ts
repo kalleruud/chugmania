@@ -79,6 +79,9 @@ export default class TournamentSecurity {
         ? {
             id: match.tournament.id,
             groupId: match.tournament.groupId,
+            bracket: match.tournament.bracket,
+            round: match.tournament.round,
+            feeders: match.tournament.feeders,
             label: match.tournament.label,
             slot1: match.tournament.slot1,
             slot2: match.tournament.slot2,
