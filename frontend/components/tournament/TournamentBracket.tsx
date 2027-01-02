@@ -13,7 +13,7 @@ import { useCallback, useState } from 'react'
 import { twMerge } from 'tailwind-merge'
 import MatchList from '../match/MatchList'
 
-const rowHeight = 80
+const rowHeight = 112
 const heading = 40
 
 function rounds(matches: Match[], side: 'upper' | 'lower') {
@@ -103,22 +103,21 @@ export default function TournamentBracket({
           return (
             <Button
               variant='ghost'
-              data-action='bracket-action'
               type='button'
               key={match.id}
               onClick={() => open(match)}
               disabled={draft || isInactiveFinalReset(match)}
               className={twMerge(
-                'absolute inset-x-4 flex h-16 -translate-y-1/2 items-stretch border bg-card text-left text-muted-foreground',
+                'absolute inset-x-4 h-22 -translate-y-1/2 items-stretch gap-0 border bg-card p-0 text-left text-muted-foreground disabled:opacity-100',
                 isInactiveFinalReset(match) && 'border-dashed',
                 current && 'border-primary bg-live-card text-foreground'
               )}
               style={{ top: y }}>
-              <span className='flex w-11 shrink-0 flex-col items-center justify-center gap-1 border-r font-kh-interface text-xs'>
+              <span className='flex w-14 shrink-0 flex-col items-center justify-center gap-2 border-r font-kh-interface text-sm'>
                 {match.tournament?.label}
                 {current && <span className='live-dot' />}
               </span>
-              <span className='grid min-w-0 flex-1 divide-y'>
+              <span className='grid min-w-0 flex-1 grid-rows-2 divide-y'>
                 {[match.user1, match.user2].map((id, i) => {
                   const user = users?.find(u => u.id === id)
                   const slot = i
@@ -129,7 +128,7 @@ export default function TournamentBracket({
                     <span
                       key={i}
                       className={twMerge(
-                        'truncate px-3 font-f1 text-sm leading-8 font-bold uppercase',
+                        'content-center truncate px-4 font-f1 text-base font-bold uppercase',
                         id &&
                           match.winner === id &&
                           'text-foreground underline decoration-primary decoration-2 underline-offset-4'
@@ -169,7 +168,7 @@ export default function TournamentBracket({
         <div
           className='relative -mx-4'
           style={{
-            minWidth: columns * 220,
+            minWidth: columns * 284,
             height: lowerHeight
               ? lowerOffset + heading + lowerHeight
               : heading + height,

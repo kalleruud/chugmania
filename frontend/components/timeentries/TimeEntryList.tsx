@@ -227,7 +227,7 @@ export function TimeEntryList({
   const star = <Asterisk className='size-4' />
   function legend(title: string, symbol: ReactNode, color?: string) {
     return (
-      <div className={symbol === '!' ? 'flex gap-2' : 'flex gap-1'}>
+      <div className='flex items-center gap-2'>
         <Marker className={color} show symbol={symbol} />
         <p className='line-clamp-1 truncate text-muted-foreground'>{title}</p>
       </div>
@@ -307,17 +307,16 @@ export function TimeEntryList({
         />
       )}
 
-      <div className='flex flex-wrap items-center gap-x-4 gap-y-2'>
-        <div className='mr-auto flex'>
-          {!view &&
-            !tieBreakers &&
-            isLoggedIn &&
-            createButton('Ny kjøring', newRun)}
-          {!view &&
-            !tieBreakers &&
-            canCreateMatch &&
-            createButton(loc.no.match.new, () => openMatch({ track, session }))}
-        </div>
+      <div className='flex flex-wrap items-center gap-x-4 gap-y-2 px-3 pb-2 empty:hidden'>
+        {!view && !tieBreakers && isLoggedIn && (
+          <div className='mr-auto flex'>
+            {createButton('Ny kjøring', newRun)}
+            {canCreateMatch &&
+              createButton(loc.no.match.new, () =>
+                openMatch({ track, session })
+              )}
+          </div>
+        )}
         {[...filteredEntries, ...untimedMatches].some(e => e.comment) &&
           legend(loc.no.match.form.comment, star)}
         {entries.some(e => e.tieBreaker) &&

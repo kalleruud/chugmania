@@ -40,7 +40,7 @@ export default function MatchList({
 
   const groups = hideTracks ? [{ track: null, matches }] : groupByTrack(matches)
   return (
-    <div className='pair'>
+    <div className='leaderboards'>
       {groups.map(group => {
         const separatorTrack = tracks?.find(track => track.id === group.track)
         return (

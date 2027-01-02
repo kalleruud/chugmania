@@ -20,7 +20,7 @@ export default function TrackLeaderboard({
 >) {
   const rows = session ? [...tracks, null] : tracks
   return (
-    <div className='pair only:desktop:grid-cols-1'>
+    <div className='leaderboards'>
       {rows.map(track => {
         const id = track?.id ?? null
         const laps = entries.filter(e => e.track === id)

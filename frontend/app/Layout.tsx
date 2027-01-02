@@ -15,7 +15,6 @@ import {
 } from '@/components/ui/popover'
 import {
   Sheet,
-  SheetClose,
   SheetContent,
   SheetTitle,
   SheetTrigger,
@@ -43,7 +42,6 @@ import {
   Sun,
   User,
   Users,
-  XIcon,
 } from 'lucide-react'
 import { useState } from 'react'
 import { Link, NavLink, Outlet } from 'react-router'
@@ -79,11 +77,9 @@ export function Header() {
         aria-label='Hovedmeny'
         orientation={mobile ? 'vertical' : 'horizontal'}
         viewport={false}
-        className={
-          mobile ? 'site-nav mt-1 mb-7' : 'site-nav hidden desktop:flex'
-        }>
+        className={mobile ? 'site-nav mt-1 mb-7' : 'site-nav hidden lg:flex'}>
         <NavigationMenuList
-          className={mobile ? 'flex-col items-stretch gap-0' : 'gap-0'}>
+          className={mobile ? 'flex-col items-stretch gap-0' : 'gap-1'}>
           {destinations.map(({ to, icon: Icon, label }) => (
             <NavigationMenuItem key={to}>
               <NavigationMenuLink asChild>
@@ -157,18 +153,20 @@ export function Header() {
     </div>
   )
   return (
-    <header className='flex h-[65px] items-center gap-6 border-b gutter'>
+    <header className='flex h-[65px] items-center gap-3 border-b gutter xl:gap-6'>
       <Link
         to='/'
-        className='font-f1 text-[clamp(1.4rem,8vw,1.875rem)] font-black text-primary uppercase'>
+        className='font-f1 text-[clamp(1.4rem,8vw,1.875rem)] font-black text-primary uppercase lg:max-xl:text-2xl'>
         Chugmania
       </Link>
       {links()}
       <Popover open={account} onOpenChange={setAccount}>
         <PopoverTrigger asChild>
-          <Button className='hidden desktop:flex' variant='ghost'>
+          <Button className='hidden lg:flex' variant='ghost'>
             <User data-icon='inline-start' />
-            {user.shortName || user.firstName}
+            <span className='max-w-20 truncate'>
+              {user.shortName || user.firstName}
+            </span>
             <ChevronDown data-icon='inline-end' />
           </Button>
         </PopoverTrigger>
@@ -179,38 +177,26 @@ export function Header() {
       <Sheet open={drawer} onOpenChange={setDrawer}>
         <SheetTrigger asChild>
           <Button
-            className='ml-auto desktop:hidden'
+            className='ml-auto lg:hidden'
             size='icon'
             variant='ghost'
             aria-label='Meny'>
             <Menu data-icon='inline-start' className='size-6' />
           </Button>
         </SheetTrigger>
-        <SheetContent
-          showCloseButton={false}
-          aria-describedby={undefined}
-          className='site-sheet'>
+        <SheetContent aria-describedby={undefined} className='site-sheet'>
           <SheetTitle>Utforsk</SheetTitle>
           {links(true)}
           <div className='px-3 py-2 text-sm font-semibold text-muted-foreground uppercase'>
             Konto
           </div>
           {actions}
-          <SheetClose asChild>
-            <Button
-              className='dialog-dismiss'
-              variant='ghost'
-              size='icon'
-              aria-label='Lukk'>
-              <XIcon />
-            </Button>
-          </SheetClose>
         </SheetContent>
       </Sheet>
       <EditPlayer user={user} open={editing} onOpenChange={setEditing} />
-      <div className='fixed right-5 bottom-safe-or-5 z-40 flex flex-col items-end desktop:static'>
+      <div className='fixed right-5 bottom-safe-or-5 z-40 flex flex-col items-end lg:static'>
         {!import.meta.env.PROD && (
-          <span className='rounded bg-card px-1 text-xs text-muted-foreground desktop:absolute desktop:top-0'>
+          <span className='rounded bg-card px-1 text-xs text-muted-foreground lg:absolute lg:top-0'>
             Development
           </span>
         )}
@@ -219,7 +205,7 @@ export function Header() {
           onClick={() => open()}
           className='add-run'>
           <Plus data-icon='inline-start' />
-          <span className='hidden desktop:inline'>Ny kjøring</span>
+          <span className='hidden lg:inline'>Ny kjøring</span>
         </Button>
       </div>
     </header>
@@ -237,7 +223,7 @@ export default function Layout({ bare }: Readonly<{ bare?: boolean }>) {
   if (!isLoggedIn) return <LoginPage />
   if (bare) return <Outlet />
   return (
-    <div className='mx-auto min-h-dvh max-w-304 bg-background pt-safe pb-safe-or-28 desktop:border-x desktop:pb-safe'>
+    <div className='mx-auto min-h-dvh max-w-304 bg-background pt-safe pb-safe-or-28 lg:border-x lg:pb-safe'>
       <AchievementToasts />
       <Header />
       <main>

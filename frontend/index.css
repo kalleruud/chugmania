@@ -53,6 +53,7 @@
   --color-live-card: #160c0b;
   --color-selected-background: #25110e;
   --color-selected-text: #ff5747;
+  --color-signature: #ff3926;
   --color-track-record: #c06bf6;
   --color-bracket-line: #4a4543;
   --color-going: #22b45e;
@@ -108,6 +109,7 @@
   --color-live-card: #fff5f3;
   --color-selected-background: #ffede9;
   --color-selected-text: #b12315;
+  --color-signature: var(--primary);
   --color-track-record: #8521bc;
   --color-bracket-line: #908885;
   --color-going: #137642;
@@ -127,7 +129,7 @@
     @apply motion-safe:scroll-smooth;
   }
 
-  *:focus-visible {
+  :where(a, button, summary):not([data-slot]):focus-visible {
     @apply rounded-sm ring-2 ring-ring outline-none;
   }
 
@@ -181,6 +183,9 @@
   }
   .pair {
     @apply grid min-w-0 grid-cols-1 items-start gap-4 desktop:grid-cols-2;
+  }
+  .leaderboards {
+    @apply min-w-0 gap-4 space-y-4 *:break-inside-avoid desktop:has-[>:nth-child(2)]:columns-2;
   }
   .metric {
     @apply font-kh-interface font-bold uppercase tabular-nums;

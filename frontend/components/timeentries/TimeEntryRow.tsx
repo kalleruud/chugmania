@@ -191,11 +191,11 @@ export default function TimeEntryRow({
         className={twMerge(isDNF && 'text-muted-foreground')}
       />
       <Marker
-        className='-mx-2 text-maybe'
+        className='shrink-0 text-maybe'
         show={lapTime.tieBreaker}
         symbol='*'
       />
-      <Marker className='-mx-2' show={!!lapTime.comment} symbol='*' />
+      <Marker show={!!lapTime.comment} symbol='*' />
       {track && (
         <span className='truncate font-kh-interface tabular-nums'>
           <span className='mr-1 text-primary'>#</span>

@@ -227,7 +227,7 @@ export default function TournamentPanel({
       {bracketFirst && bracket}
       {visibility !== 'stats_only' && groups.length > 0 && (
         <Section title='Grupper' count={groups.length}>
-          <div className='pair'>
+          <div className='leaderboards'>
             {groups.map(group => (
               <TournamentGroupPanel
                 key={group.id}

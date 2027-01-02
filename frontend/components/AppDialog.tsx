@@ -1,6 +1,5 @@
 import loc from '@common/locale/locales'
 import { cn } from 'cn'
-import { XIcon } from 'lucide-react'
 import { useEffect, useRef, useState, type ComponentProps } from 'react'
 import { Button } from './ui/button'
 import {
@@ -37,7 +36,6 @@ export function AppDialogContent({
   heading,
   description,
   children,
-  showCloseButton = true,
   ...props
 }: ComponentProps<typeof DialogContent> & {
   heading?: string
@@ -64,7 +62,6 @@ export function AppDialogContent({
         mobile && 'mx-auto w-full rounded-t-lg md:max-w-lg',
         className
       )}
-      showCloseButton={false}
       onOpenAutoFocus={() => {
         const active = document.activeElement
         previous.current = active instanceof HTMLElement ? active : null
@@ -87,18 +84,6 @@ export function AppDialogContent({
         </DialogHeader>
       )}
       {children}
-      {showCloseButton && (
-        <DialogClose asChild>
-          <Button
-            className='dialog-dismiss'
-            type='button'
-            variant='ghost'
-            size='icon'
-            aria-label='Lukk'>
-            <XIcon />
-          </Button>
-        </DialogClose>
-      )}
     </Content>
   )
 }

@@ -1,4 +1,5 @@
 import Markdown from '@/components/Markdown'
+import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { useRelativeTime } from '@/hooks/useRelativeTime'
 import { getGoogleMapsUrl } from '@/lib/maps'
@@ -44,14 +45,20 @@ export default function SessionCard({
     : null
   const distance = useRelativeTime({ date: getSessionDate(session) })
   const address = mapsUrl && (
-    <a
-      href={mapsUrl}
-      target='_blank'
-      rel='noopener noreferrer'
-      className='relative inline-flex items-center gap-2 wrap-anywhere hover:underline'>
-      {session.location}
-      <ExternalLink className='size-4 shrink-0 text-muted-foreground' />
-    </a>
+    <Button
+      asChild
+      variant='ghost'
+      size='sm'
+      className='relative -mx-2 h-auto max-w-full min-w-0 shrink justify-start whitespace-normal'>
+      <a href={mapsUrl} target='_blank' rel='noopener noreferrer'>
+        <MapPinIcon data-icon='inline-start' />
+        <span className='wrap-anywhere'>{session.location}</span>
+        <ExternalLink
+          data-icon='inline-end'
+          className='text-muted-foreground'
+        />
+      </a>
+    </Button>
   )
   const calendar = (
     <div className='metric grid size-16 shrink-0 overflow-hidden rounded-sm bg-foreground text-center text-background desktop:size-20'>
@@ -95,7 +102,7 @@ export default function SessionCard({
         {calendar}
         <div className='grid min-w-0 flex-1 gap-1'>
           {name}
-          <div className='flex flex-wrap gap-x-3'>
+          <div className='flex flex-wrap items-center gap-x-3'>
             {date ? distance : loc.no.session.datePoll.pendingDate}
             {address}
           </div>
@@ -137,12 +144,7 @@ export default function SessionCard({
               formatTimeOnly(session.date)
             : loc.no.session.datePoll.pendingDate}
         </div>
-        {address && (
-          <div className='flex items-center gap-2'>
-            <MapPinIcon className='size-4 shrink-0' />
-            {address}
-          </div>
-        )}
+        {address}
       </div>
       <div className='col-span-full flex flex-wrap items-center gap-2 desktop:col-start-2 desktop:col-end-3'>
         {children}

@@ -62,7 +62,7 @@ export default function UserCard({
 
   const name = (
     <div className='min-w-0'>
-      <div className='relative -mb-4 font-northwell text-6xl leading-none wrap-anywhere text-selected-text desktop:-mb-8 desktop:text-8xl'>
+      <div className='relative -mb-4 font-northwell text-6xl leading-none wrap-anywhere text-signature desktop:-mb-8 desktop:text-8xl'>
         {user.firstName}
       </div>
       <h1
