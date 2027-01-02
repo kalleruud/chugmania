@@ -23,7 +23,7 @@ export default function TournamentGroupPanel({
   }))
 
   return (
-    <section className='min-w-0 overflow-hidden rounded-sm border border-border bg-background'>
+    <section className='panel overflow-hidden'>
       <header className='relative flex items-center justify-between gap-2 border-b border-border bg-background-secondary px-4 py-3'>
         {href && (
           <Link
@@ -46,20 +46,18 @@ export default function TournamentGroupPanel({
         )}
       </header>
 
-      <div className='min-h-16 p-2'>
-        {players.map(p =>
+      <div className='min-h-16 divide-y'>
+        {players.map((p, index) =>
           p.user === undefined ? null : (
             <UserRow
               key={p.user.id}
-              className='px-3 py-2'
+              className='min-h-14 rounded-none px-4 py-2'
               item={p.user}
-              rank={p.rank}
-              hideRanking={!hasResults}
+              rank={hasResults ? p.rank : index + 1}
+
               highlight={hasResults && p.rank <= advancementCount}>
-              <p className='flex gap-1 font-kh-interface tabular-nums'>
-                {p.wins}
-                <span className='opacity-33'>|</span>
-                {p.losses}
+              <p className='metric flex'>
+                {p.wins}–{p.losses}
               </p>
             </UserRow>
           )

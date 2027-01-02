@@ -3,7 +3,6 @@ import { useActiveEntries } from '@/hooks/useActiveEntries'
 import { useOpenMatchBroadcast } from '@/hooks/useOpenMatchBroadcast'
 import loc from '@common/locale/locales'
 import type { Match } from '@common/models/match'
-import { Fragment } from 'react'
 import { TrackRow } from '../track/TrackRow'
 import { Empty } from '../ui/empty'
 import MatchCard from './MatchCard'
@@ -24,7 +23,8 @@ function groupByTrack(matches: Match[]): TrackGroup[] {
 export default function MatchList({
   matches,
   hideTracks = false,
-}: Readonly<{ matches: Match[]; hideTracks?: boolean }>) {
+  draft = false,
+}: Readonly<{ matches: Match[]; hideTracks?: boolean; draft?: boolean }>) {
   const { tracks } = useData()
   const openBroadcast = useOpenMatchBroadcast()
   const { getNow } = useActiveEntries()
@@ -39,15 +39,15 @@ export default function MatchList({
 
   const groups = hideTracks ? [{ track: null, matches }] : groupByTrack(matches)
   return (
-    <div className='flex flex-col gap-2'>
+    <div className='pair'>
       {groups.map(group => {
         const separatorTrack = tracks?.find(track => track.id === group.track)
         return (
-          <Fragment key={group.matches[0].id}>
+          <section className='panel' key={group.matches[0].id}>
             {separatorTrack && (
               <TrackRow item={separatorTrack} className='border-b px-2 py-3' />
             )}
-            <div className='flex flex-col rounded-sm bg-background-secondary'>
+            <div className='flex flex-col divide-y'>
               {group.matches.map(match => {
                 const isNow = !!getNow('match', match.id)
                 const MatchComponent = isNow ? MatchCard : MatchRow
@@ -56,13 +56,13 @@ export default function MatchList({
                     key={match.id}
                     item={match}
                     className={isNow ? 'rounded-none px-4 py-3' : 'px-4 py-3'}
-                    onClick={() => openBroadcast(match)}
+                    onClick={draft ? undefined : () => openBroadcast(match)}
                     hideTrack
                   />
                 )
               })}
             </div>
-          </Fragment>
+          </section>
         )
       })}
     </div>

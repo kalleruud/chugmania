@@ -4,104 +4,41 @@ import {
   MAX_TOURNAMENT_GROUP_NAME_LENGTH,
   type TournamentGroup,
 } from '@common/models/tournament'
-import { useId, useState, type SubmitEvent } from 'react'
 import { toast } from 'sonner'
+import TextInputDialog from '../TextInputDialog'
 import { Button } from '../ui/button'
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '../ui/dialog'
-import { Input } from '../ui/input'
-import { Label } from '../ui/label'
 
 export default function RenameTournamentGroupDialog({
   session,
   group,
 }: Readonly<{ session: string; group: TournamentGroup }>) {
   const { socket } = useConnection()
-  const inputId = useId()
-  const [open, setOpen] = useState(false)
-  const [name, setName] = useState(group.name)
-  const [pending, setPending] = useState(false)
-
-  async function rename(event: SubmitEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (pending) return
-    const trimmed = name.trim()
-    if (!trimmed || trimmed.length > MAX_TOURNAMENT_GROUP_NAME_LENGTH) {
-      toast.error(loc.no.tournament.invalidGroupName)
-      return
-    }
-    setPending(true)
-    try {
-      const response = await socket.emitWithAck('rename_tournament_group', {
-        session,
-        groupId: group.id,
-        name: trimmed,
-      })
-      if (!response.success) throw new Error(response.message)
-      toast.success(loc.no.tournament.groupRenamed)
-      setOpen(false)
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : String(error))
-    } finally {
-      setPending(false)
-    }
+  const text = loc.no.tournament
+  async function rename(name: string) {
+    if (name.length > MAX_TOURNAMENT_GROUP_NAME_LENGTH)
+      throw new Error(text.invalidGroupName)
+    const response = await socket.emitWithAck('rename_tournament_group', {
+      session,
+      groupId: group.id,
+      name,
+    })
+    if (!response.success) throw new Error(response.message)
+    toast.success(text.groupRenamed)
   }
-
   return (
-    <Dialog
-      open={open}
-      onOpenChange={value => {
-        if (pending) return
-        if (value) setName(group.name)
-        setOpen(value)
-      }}>
-      <DialogTrigger asChild>
-        <Button variant='outline' size='sm'>
-          {loc.no.tournament.renameGroup}
-        </Button>
-      </DialogTrigger>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{loc.no.tournament.renameGroup}</DialogTitle>
-          <DialogDescription>
-            {loc.no.tournament.renameGroupDescription}
-          </DialogDescription>
-        </DialogHeader>
-        <form onSubmit={rename} className='flex flex-col gap-4'>
-          <Label className='sr-only' htmlFor={inputId}>
-            {loc.no.tournament.groupName}
-          </Label>
-          <Input
-            id={inputId}
-            value={name}
-            required
-            placeholder={loc.no.tournament.groupName}
-            maxLength={MAX_TOURNAMENT_GROUP_NAME_LENGTH}
-            disabled={pending}
-            onChange={event => setName(event.target.value)}
-          />
-          <DialogFooter>
-            <DialogClose asChild>
-              <Button type='button' variant='ghost' disabled={pending}>
-                {loc.no.common.cancel}
-              </Button>
-            </DialogClose>
-            <Button
-              type='submit'
-              disabled={pending || name.trim() === group.name}>
-              {loc.no.common.save}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+    <TextInputDialog
+      title={text.renameGroup}
+      description={text.renameGroupDescription}
+      aria-label={text.groupName}
+      required
+      initial={group.name}
+      placeholder={text.groupName}
+      maxLength={MAX_TOURNAMENT_GROUP_NAME_LENGTH}
+      cancelVariant='ghost'
+      save={rename}>
+      <Button variant='outline' size='sm'>
+        {text.renameGroup}
+      </Button>
+    </TextInputDialog>
   )
 }

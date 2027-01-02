@@ -1,252 +1,291 @@
 import { useAuth } from '@/contexts/AuthContext'
 import { useData } from '@/contexts/DataContext'
+import { useOpenMatchBroadcast } from '@/hooks/useOpenMatchBroadcast'
 import loc from '@common/locale/locales'
-import type { Match } from '@common/models/match'
 import type { TournamentDetails } from '@common/models/tournament'
-import {
-  firstPendingMatch,
-  isInactiveFinalReset,
-  stageName,
-  tournamentEnabled,
-} from '@common/utils/tournament'
-import { ChevronDown } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { getUserFullName } from '@common/models/user'
+import { tournamentEnabled } from '@common/utils/tournament'
+import { Pencil } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
 import MatchList from '../match/MatchList'
-import SegmentedProgress from '../SegmentedProgress'
-import { Empty } from '../ui/empty'
+import MatchRow from '../match/MatchRow'
+import ActiveEntryPanel from '../now/ActiveEntryPanel'
+import { Button } from '../ui/button'
+import { Dialog, DialogContent, DialogTrigger } from '../ui/dialog'
 import Podium from '../user/Podium'
+import RatingChange from '../user/RatingChange'
 import UserRow from '../user/UserRow'
 import DeleteTournamentDialog from './DeleteTournamentDialog'
+import TournamentBracket from './TournamentBracket'
 import TournamentFinish from './TournamentFinish'
 import TournamentGroupPanel from './TournamentGroupPanel'
-import TournamentPace from './TournamentPace'
+import TournamentProgress from './TournamentProgress'
 import TournamentTieBreakerPanel from './TournamentTieBreakerPanel'
 
+function Section({
+  title,
+  count,
+  children,
+}: {
+  title: string
+  count: ReactNode
+  children: ReactNode
+}) {
+  return (
+    <section className='section grid grid-cols-1 gap-5'>
+      <div className='toolbar'>
+        <h2>{title}</h2>
+        <div className='font-kh-interface text-muted-foreground'>{count}</div>
+      </div>
+      {children}
+    </section>
+  )
+}
 export default function TournamentPanel({
   details,
   children,
+  editing = false,
 }: {
   details: TournamentDetails
   children?: ReactNode
+  editing?: boolean
 }) {
-  const isPreview = details.status === 'draft'
-  const visibility = isPreview ? details.config.previewVisibility : 'visible'
+  const { users, activeEntryQueues, sessions } = useData()
+  const { loggedInUser } = useAuth()
+  const [expanded, setExpanded] = useState(false)
+  const [all, setAll] = useState(false)
+  const open = useOpenMatchBroadcast()
+  const { config, progress, workloadSummary: workload, groups } = details
+  const draft = details.status === 'draft'
+  const visibility = draft ? config.previewVisibility : 'visible'
   const showMatches = visibility === 'visible' || visibility === 'hide_tracks'
-  const { users, activeEntryQueues } = useData()
-  const { isLoggedIn, loggedInUser } = useAuth()
-  const canEdit = isLoggedIn && loggedInUser.role !== 'user'
-  const awaitingSignups =
-    details.notReadyReason === loc.no.tournament.awaitingSignups
-  const workload = details.workloadSummary
-  const matchesByStage = new Map<Match['stage'], Match[]>()
-  const now = activeEntryQueues.get(details.config.session)?.now
-  const featuredMatch =
-    now?.kind === 'match'
-      ? details.matches.find(match => match.id === now.entry.id)
-      : undefined
-  const allMatchesPlayed =
-    details.progress.total > 0 &&
-    details.progress.decided === details.progress.total
+  const session = sessions?.find(s => s.id === config.session)
+  const now = activeEntryQueues.get(config.session)?.now
+  const live = !draft && !details.completed && now && session
   const standings = details.standings.flatMap(row => {
     const user = users?.find(u => u.id === row.user)
-    return user ? [{ user, rank: row.rank }] : []
+    return user
+      ? [
+          {
+            user,
+            rank: row.rank,
+            detail: <RatingChange user={user.id} session={config.session} />,
+          },
+        ]
+      : []
   })
-  const podium = standings.slice(0, 3)
-  const rest = standings.slice(3)
-  for (const match of details.matches) {
-    const stageMatches = matchesByStage.get(match.stage) ?? []
-    stageMatches.push(match)
-    matchesByStage.set(match.stage, stageMatches)
-  }
-
+  const winners = standings.filter(row => row.rank === 1).map(row => row.user)
+  const podium = standings.filter(row => row.rank <= 3)
+  const groupMatches = details.matches.filter(m => m.stage === 'group')
+  const playoffs = details.matches.filter(m => m.stage !== 'group')
+  const bracket = showMatches && playoffs.length > 0 && (
+    <Section
+      title='Sluttspill'
+      count={`${progress.decided - progress.groupDecided}/${progress.total - progress.groupTotal}`}>
+      <TournamentBracket
+        matches={playoffs}
+        draft={draft}
+        active={now?.entry.id}
+        hideTracks={visibility === 'hide_tracks'}
+      />
+    </Section>
+  )
+  const bracketFirst =
+    !draft &&
+    !details.completed &&
+    progress.groupTotal === progress.groupDecided
+  const canEdit = loggedInUser && loggedInUser.role !== 'user'
+  const notice =
+    details.notReadyReason || (details.cancelled && loc.no.tournament.session)
+  const showEditor = expanded || editing
   return (
-    <div className='flex min-w-0 flex-col gap-6'>
-      {canEdit && !isPreview && (
-        <header className='flex flex-col gap-2 rounded-sm border bg-background p-4'>
-          <div className='flex items-center justify-between gap-2'>
-            <h3>{loc.no.tournament.adminPanel}</h3>
-            <DeleteTournamentDialog session={details.config.session} />
+    <>
+      <section className='section grid grid-cols-1 gap-4'>
+        <div className='toolbar'>
+          <h2>Turnering</h2>
+          <div className='flex gap-2'>
+            {children && (
+              <Button
+                variant='outline'
+                size='sm'
+                disabled={editing}
+                aria-expanded={showEditor}
+                onClick={() => setExpanded(!expanded)}>
+                <Pencil />
+                {showEditor ? 'Lukk' : 'Rediger'}
+              </Button>
+            )}
+            {((!draft && canEdit) || (children && !editing)) && (
+              <DeleteTournamentDialog
+                session={config.session}
+                isDraft={draft}
+              />
+            )}
           </div>
-          <p className='text-sm text-muted-foreground'>
-            {workload.participants} {loc.no.session.participants.toLowerCase()}{' '}
-            {workload.groups > 0 &&
-              `· ${workload.groups} ${loc.no.tournament.groups.toLowerCase()}`}
+        </div>
+        {showEditor && children}
+        {notice && (
+          <p role='status' className='text-muted-foreground'>
+            {notice}
           </p>
-
-          {details.notReadyReason && !awaitingSignups && (
-            <p role='status' className='text-muted-foreground'>
-              {details.notReadyReason}
-            </p>
-          )}
-          {details.cancelled && (
-            <p role='status'>{loc.no.tournament.session}</p>
-          )}
-        </header>
-      )}
-
-      {isPreview && (!children || tournamentEnabled(details.config)) && (
-        <header className='flex flex-col gap-2 rounded-sm border bg-background p-4'>
-          <dl
-            aria-label={loc.no.tournament.preview}
-            aria-live='polite'
-            className='grid grid-cols-2 gap-4 text-sm sm:grid-cols-4'>
-            <div>
-              <dt className='text-muted-foreground'>
-                {loc.no.session.participants}
-              </dt>
-              <dd className='font-kh-interface text-lg tabular-nums'>
-                {workload.participants}
-              </dd>
+        )}
+        {live ? (
+          <ActiveEntryPanel session={session} embedded />
+        ) : (
+          (!details.canConfigure || tournamentEnabled(config)) && (
+            <div className='panel grid grid-cols-1 gap-5 p-4 desktop:p-6'>
+              <dl
+                aria-live='polite'
+                className='grid grid-cols-2 gap-4 text-sm text-muted-foreground md:grid-cols-4 [&_dd:first-of-type]:font-kh-interface [&_dd:first-of-type]:text-2xl [&_dd:first-of-type]:text-foreground'>
+                <div>
+                  <dt>Deltakere</dt>
+                  <dd>{workload.participants}</dd>
+                  <dd>{workload.groups} grupper</dd>
+                </div>
+                <div>
+                  <dt>Matcher</dt>
+                  <dd>{workload.matches}</dd>
+                  {progress.total > 0 && (
+                    <dd>
+                      {progress.groupTotal} gruppe,{' '}
+                      {progress.total - progress.groupTotal} sluttspill
+                    </dd>
+                  )}
+                </div>
+                <div>
+                  <dt>{loc.no.tournament.roundsPerPlayer}</dt>
+                  <dd>
+                    {workload.matches ? workload.minMatches : '–'}
+                    {workload.minMatches !== workload.maxMatches &&
+                      `–${workload.maxMatches}`}
+                  </dd>
+                  {!!config.advancementCount && (
+                    <dd>
+                      {config.eliminationType === 'double' ? 'Dobbel' : 'Enkel'}{' '}
+                      utslagning
+                    </dd>
+                  )}
+                </div>
+                {details.completed && winners.length > 0 ? (
+                  <div>
+                    <dt>{winners.length === 1 ? 'Vinner' : 'Vinnere'}</dt>
+                    <dd className='wrap-anywhere'>
+                      {winners.map(u => u.shortName ?? u.firstName).join(', ')}
+                    </dd>
+                    <dd>{winners.map(u => getUserFullName(u)).join(', ')}</dd>
+                  </div>
+                ) : (
+                  <TournamentFinish session={config.session} />
+                )}
+              </dl>
+              <TournamentProgress details={details} />
             </div>
-            <div>
-              <dt className='text-muted-foreground'>{loc.no.match.title}</dt>
-              <dd className='font-kh-interface text-lg tabular-nums'>
-                {workload.matches}
-              </dd>
-            </div>
-            <div>
-              <dt className='text-muted-foreground'>
-                {loc.no.tournament.roundsPerPlayer}
-              </dt>
-              <dd className='font-kh-interface text-lg tabular-nums'>
-                {workload.matches ? workload.minMatches : '–'}
-                {workload.minMatches !== workload.maxMatches &&
-                  `–${workload.maxMatches}`}
-              </dd>
-            </div>
-            <TournamentFinish session={details.config.session} />
-          </dl>
-        </header>
-      )}
-
-      {children}
-
+          )
+        )}
+      </section>
       {details.completed && standings.length > 0 && (
-        <section className='flex flex-col gap-4'>
+        <Section
+          title='Resultater'
+          count={
+            <Dialog>
+              <DialogTrigger asChild>
+                <Button variant='outline' size='sm'>
+                  Vis alle {standings.length}
+                </Button>
+              </DialogTrigger>
+              <DialogContent
+                aria-describedby={undefined}
+                className='md:max-w-[880px]'
+                heading='Resultater'>
+                <Podium entries={podium} className='desktop:grid-cols-1' />
+                <div className='gap-4 md:columns-2'>
+                  {standings
+                    .filter(row => row.rank > 3)
+                    .map(({ user, rank, detail }) => (
+                      <UserRow
+                        key={user.id}
+                        item={user}
+                        rank={rank}
+                        className='min-h-12 break-inside-avoid rounded-none border-b bg-card px-3'>
+                        {detail}
+                      </UserRow>
+                    ))}
+                </div>
+              </DialogContent>
+            </Dialog>
+          }>
           <Podium entries={podium} />
-          {rest.length > 0 && (
-            <div className='rounded-sm bg-background-secondary'>
-              {rest.map(entry => (
-                <UserRow
-                  key={entry.user.id}
-                  className='py-2.5'
-                  item={entry.user}
-                  rank={entry.rank}
-                  highlight
-                />
-              ))}
-            </div>
-          )}
-        </section>
+        </Section>
       )}
-
-      {visibility !== 'stats_only' && details.groups.length > 0 && (
-        <section className='flex flex-col gap-1'>
-          <div className='grid gap-4 sm:grid-cols-2'>
-            {details.groups.map(group => (
+      {bracketFirst && bracket}
+      {visibility !== 'stats_only' && groups.length > 0 && (
+        <Section title='Grupper' count={groups.length}>
+          <div className='pair'>
+            {groups.map(group => (
               <TournamentGroupPanel
                 key={group.id}
                 group={group}
-                advancementCount={details.config.advancementCount}
+                advancementCount={config.advancementCount}
                 href={
-                  isPreview
+                  draft
                     ? undefined
-                    : `/sessions/${details.config.session}/tournament/groups/${group.id}`
+                    : `/sessions/${config.session}/tournament/groups/${group.id}`
                 }
               />
             ))}
           </div>
-          <div className='flex items-center gap-2 rounded p-2'>
-            <div className='size-2 rounded-full bg-primary' />
-            <p className='w-full text-sm text-muted-foreground'>
-              {loc.no.tournament.groupInfo(
-                details.config.advancementCount,
-                details.groups.length
-              )}
-            </p>
+          <p className='text-sm text-muted-foreground'>
+            {loc.no.tournament.groupInfo(
+              config.advancementCount,
+              groups.length
+            )}
+          </p>
+        </Section>
+      )}
+      {showMatches && groupMatches.length > 0 && (
+        <Section
+          title='Gruppematcher'
+          count={`${progress.groupDecided}/${progress.groupTotal}`}>
+          <div className='gap-4 md:columns-2 desktop:columns-3'>
+            {groupMatches.map((match, i) => (
+              <MatchRow
+                compact
+                item={match}
+                key={match.id}
+                hideTrack
+                className={`min-h-12 break-inside-avoid gap-2 rounded-none border-b bg-card px-4 ${i >= 10 && !all ? 'max-md:hidden' : ''}`}
+                onClick={draft ? undefined : () => open(match)}
+              />
+            ))}
           </div>
-        </section>
+          {draft && (
+            <details>
+              <summary className='cursor-pointer py-2 text-sm text-muted-foreground'>
+                Vis kampdetaljer
+              </summary>
+              <MatchList
+                matches={groupMatches}
+                hideTracks={visibility === 'hide_tracks'}
+                draft
+              />
+            </details>
+          )}
+          {groupMatches.length > 10 && (
+            <Button
+              variant='outline'
+              className='md:hidden'
+              onClick={() => setAll(!all)}>
+              {all ? 'Vis færre' : `Vis alle ${groupMatches.length}`}
+            </Button>
+          )}
+        </Section>
       )}
-
-      {awaitingSignups && (
-        <Empty
-          role='status'
-          className='border border-input text-sm text-muted-foreground'>
-          {loc.no.tournament.awaitingSignups}
-        </Empty>
+      {!draft && details.tieBreakers.length > 0 && (
+        <Section title='Tie-breakers' count={details.tieBreakers.length}>
+          <TournamentTieBreakerPanel details={details} />
+        </Section>
       )}
-
-      {!isPreview && <TournamentTieBreakerPanel details={details} />}
-
-      {showMatches && details.matches.length > 0 && (
-        <details
-          open={!allMatchesPlayed}
-          className='group/matches rounded-sm border bg-background p-2'>
-          <summary className='flex cursor-pointer list-none items-center justify-between gap-2 p-4 [&::-webkit-details-marker]:hidden'>
-            <h3>{loc.no.match.title}</h3>
-            <ChevronDown
-              aria-hidden
-              className='size-4 shrink-0 transition-transform group-open/matches:rotate-180'
-            />
-          </summary>
-          <div className='flex flex-col gap-2'>
-            {!isPreview && <TournamentPace session={details.config.session} />}
-            <SegmentedProgress
-              className='px-2'
-              segments={[
-                {
-                  label: loc.no.tournament.groupMatches,
-                  value: details.progress.groupDecided,
-                  total: details.progress.groupTotal,
-                },
-                {
-                  label: loc.no.tournament.bracketMatches,
-                  value:
-                    details.progress.decided - details.progress.groupDecided,
-                  total: details.progress.total - details.progress.groupTotal,
-                },
-              ].filter(segment => segment.total > 0)}
-            />
-            {Array.from(matchesByStage, ([stage, matches]) => {
-              const activeMatches = matches.filter(
-                match => !isInactiveFinalReset(match)
-              )
-              const played = activeMatches.filter(
-                match =>
-                  match.status === 'completed' || match.tournament?.awarded
-              ).length
-              const isActive = featuredMatch && matches.includes(featuredMatch)
-              return (
-                <details
-                  key={stage ?? 'none'}
-                  open={!!firstPendingMatch(matches) || isActive}
-                  className='group/stage'>
-                  <summary className='flex cursor-pointer list-none items-center gap-2 p-2 text-sm text-muted-foreground [&::-webkit-details-marker]:hidden'>
-                    <h4 className='mr-auto flex flex-wrap items-center gap-2'>
-                      {stageName(stage) || loc.no.match.title}
-                    </h4>
-                    {isActive && (
-                      <div className='size-2 animate-pulse rounded-full bg-primary' />
-                    )}
-                    <span className='text-xs tabular-nums'>
-                      {played}/{activeMatches.length}{' '}
-                      {loc.no.match.title.toLowerCase()}
-                    </span>
-                    <ChevronDown
-                      aria-hidden
-                      className='size-4 shrink-0 transition-transform group-open/stage:rotate-180'
-                    />
-                  </summary>
-                  <MatchList
-                    matches={matches}
-                    hideTracks={visibility === 'hide_tracks'}
-                  />
-                </details>
-              )
-            })}
-          </div>
-        </details>
-      )}
-    </div>
+      {!bracketFirst && bracket}
+    </>
   )
 }

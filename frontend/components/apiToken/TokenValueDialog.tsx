@@ -3,15 +3,7 @@ import { Copy, TriangleAlert } from 'lucide-react'
 import { toast } from 'sonner'
 import { Alert, AlertDescription } from '../ui/alert'
 import { Button } from '../ui/button'
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '../ui/dialog'
+import { Dialog, DialogCancel, DialogContent, DialogFooter } from '../ui/dialog'
 import { Input } from '../ui/input'
 import { copyToClipboard } from './apiTokens'
 
@@ -30,28 +22,25 @@ export default function TokenValueDialog({
     <Dialog
       open={value !== undefined}
       onOpenChange={open => !open && onClose()}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{labels.valueTitle}</DialogTitle>
-          <DialogDescription>{labels.valueDescription}</DialogDescription>
-        </DialogHeader>
-
+      <DialogContent
+        heading={labels.valueTitle}
+        description={labels.valueDescription}>
         <Alert variant='destructive'>
           <TriangleAlert />
           <AlertDescription>{labels.valueWarning}</AlertDescription>
         </Alert>
 
-        <Input
-          readOnly
-          value={value ?? ''}
-          className='font-mono text-xs'
-          onFocus={e => e.currentTarget.select()}
-        />
-
+        <label className='grid gap-2 text-sm'>
+          {kind === 'calendar' ? 'Lenke' : 'Nøkkel'}
+          <Input
+            readOnly
+            value={value ?? ''}
+            className='font-mono text-sm'
+            onFocus={e => e.currentTarget.select()}
+          />
+        </label>
         <DialogFooter>
-          <DialogClose asChild>
-            <Button variant='outline'>{loc.no.apiTokens.close}</Button>
-          </DialogClose>
+          <DialogCancel>{loc.no.apiTokens.close}</DialogCancel>
           <Button
             onClick={async () => {
               if (!value) return

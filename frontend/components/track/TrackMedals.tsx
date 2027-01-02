@@ -25,7 +25,7 @@ export default function TrackMedals({
           key={medal}
           className='flex items-center justify-center gap-2 py-1'>
           <MedalIcon medal={medal} />
-          <span className='font-f1-italic text-sm uppercase tabular-nums'>
+          <span className='metric text-base uppercase tabular-nums'>
             {formatMedalTime(ms)}
           </span>
         </div>

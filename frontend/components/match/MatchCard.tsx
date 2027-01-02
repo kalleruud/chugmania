@@ -9,6 +9,7 @@ import { isInactiveFinalReset, stageName } from '@common/utils/tournament'
 import { twMerge } from 'tailwind-merge'
 import NowBadge from '../now/NowBadge'
 import NowButton from '../now/NowButton'
+import EntryRow from '../row/EntryRow'
 import { NameCellPart } from '../timeentries/TimeEntryRow'
 import { TrackRow } from '../track/TrackRow'
 import { Badge } from '../ui/badge'
@@ -23,7 +24,8 @@ export default function MatchCard({
   ...props
 }: Readonly<MatchProps>) {
   const { users, tracks } = useData()
-  const { canSetResult, toggleWinner, swapSeats } = useMatch(match)
+  const { canSetResult, chooseWinner, swapSeats, actionsDisabled } =
+    useMatch(match)
   const now = useActiveEntries().getNow('match', match.id)
   const user1 = users?.find(user => user.id === match.user1)
   const user2 = users?.find(user => user.id === match.user2)
@@ -34,18 +36,58 @@ export default function MatchCard({
   const isCancelled = match.status === 'cancelled' && !match.tournament?.awarded
   const isCompleted =
     match.status === 'completed' || !!match.tournament?.awarded
-  const canChooseWinner = canSetResult && match.status === 'planned'
+  const canChooseWinner =
+    canSetResult && !actionsDisabled && match.status === 'planned'
   const showTrack = track !== undefined && !hideTrack
   const name = (user: UserInfo | undefined, slot: string | undefined) =>
     user ? displayName(user) : slot || loc.no.match.unknownUser
 
+  function renderPlayer(side: 1 | 2, user: UserInfo | undefined) {
+    const slotLabel = match.tournament?.[side === 1 ? 'slot1' : 'slot2']
+    const duration = side === 1 ? match.user1DurationMs : match.user2DurationMs
+    const isWinner = !!match.winner && match.winner === user?.id
+    return (
+      <div className={twMerge('min-w-0 flex-1', side === 1 && 'text-right')}>
+        <button
+          type='button'
+          disabled={!canChooseWinner}
+          onClick={() => user && chooseWinner(user.id)}
+          className={twMerge(
+            'max-w-full border-b-2 border-transparent px-1 [text-align:inherit] transition-all',
+            canChooseWinner && 'hover:border-primary',
+            !isWinner && isCompleted && 'text-muted-foreground',
+            isWinner && 'border-primary',
+            !user && 'text-muted-foreground opacity-50',
+            !canChooseWinner && 'pointer-events-none',
+            isCancelled && 'line-through'
+          )}>
+          <NameCellPart
+            name={name(user, slotLabel)}
+            className='overflow-visible text-2xl wrap-break-word whitespace-normal desktop:text-4xl'
+          />
+        </button>
+        {duration !== null && (
+          <div className='font-kh-interface text-sm tabular-nums'>
+            {formatTime(duration)}
+          </div>
+        )}
+        {user && slotLabel && (
+          <p className='mt-2 text-sm text-muted-foreground'>{slotLabel}</p>
+        )}
+      </div>
+    )
+  }
+
+  const subject = `${name(user1, match.tournament?.slot1)} ${loc.no.match.vs} ${name(user2, match.tournament?.slot2)}`
   return (
-    <div
+    <EntryRow
+      label={subject}
       className={twMerge(
         'group relative flex cursor-pointer flex-col gap-3 rounded-sm p-3 transition-colors sm:p-4',
         isCancelled && 'text-muted-foreground opacity-33',
         className,
-        now && 'border-l-2 border-primary bg-primary/5 hover:bg-primary/8'
+        now &&
+          'border border-l-2 border-primary/20 border-l-primary bg-live-card hover:bg-primary/8'
       )}
       {...props}>
       <div className='flex items-center gap-2'>
@@ -63,52 +105,28 @@ export default function MatchCard({
         )}
         <span className='mr-auto' />
         {!isInactiveFinalReset(match) && (
-          <NowButton
-            kind='match'
-            entry={match}
-            subject={`${name(user1, match.tournament?.slot1)} ${loc.no.match.vs} ${name(user2, match.tournament?.slot2)}`}
-          />
+          <NowButton kind='match' entry={match} subject={subject} />
         )}
       </div>
-      <div className='flex items-start gap-4 py-1'>
-        <Player
-          user={user1}
-          duration={match.user1DurationMs}
-          slotLabel={match.tournament?.slot1}
-          isWinner={!!match.winner && match.winner === match.user1}
-          isCompleted={isCompleted}
-          isCancelled={isCancelled}
-          disabled={!canChooseWinner}
-          onSelect={() => user1 && toggleWinner(user1.id)}
-          className='text-right'
-        />
+      <div className='flex flex-1 items-start gap-4 py-8 desktop:py-12'>
+        {renderPlayer(1, user1)}
         <div className='flex flex-col items-center gap-1'>
           <span className='mb-1 font-kh-interface text-2xl font-black text-primary'>
             {loc.no.match.vs}
           </span>
           {canSetResult && (
             <SwapSeatsButton
-              onClick={e => {
-                e.stopPropagation()
-                swapSeats()
-              }}
+              disabled={actionsDisabled}
+              className='disabled:pointer-events-auto'
+              onClick={swapSeats}
             />
           )}
         </div>
-        <Player
-          user={user2}
-          duration={match.user2DurationMs}
-          slotLabel={match.tournament?.slot2}
-          isWinner={!!match.winner && match.winner === match.user2}
-          isCompleted={isCompleted}
-          isCancelled={isCancelled}
-          disabled={!canChooseWinner}
-          onSelect={() => user2 && toggleWinner(user2.id)}
-        />
+        {renderPlayer(2, user2)}
       </div>
       {(showTrack || match.duration !== null || match.comment) && (
         <div className='flex flex-col gap-3 border-t border-primary/20 pt-3'>
-          {showTrack && <TrackRow item={track} hideLink className='p-0' />}
+          {showTrack && <TrackRow item={track} className='p-0' />}
           {(match.duration !== null || match.comment) && (
             <dl className='grid gap-3 sm:grid-cols-2'>
               {match.duration !== null && (
@@ -136,65 +154,7 @@ export default function MatchCard({
         </div>
       )}
       {children}
-    </div>
-  )
-}
-
-function Player({
-  user,
-  slotLabel,
-  duration,
-  isWinner,
-  isCompleted,
-  isCancelled,
-  disabled,
-  onSelect,
-  className,
-}: Readonly<{
-  user: UserInfo | undefined
-  duration: number | null
-  slotLabel?: string
-  isWinner: boolean
-  isCompleted: boolean
-  isCancelled: boolean
-  disabled: boolean
-  onSelect: () => void
-  className?: string
-}>) {
-  return (
-    <div className={twMerge('min-w-0 flex-1', className)}>
-      <button
-        type='button'
-        disabled={disabled}
-        onClick={e => {
-          e.stopPropagation()
-          onSelect()
-        }}
-        className={twMerge(
-          'max-w-full border-b-2 border-transparent px-1 [text-align:inherit] transition-all',
-          !disabled && 'hover:border-primary',
-          !isWinner && isCompleted && 'text-muted-foreground',
-          isWinner && 'border-primary',
-          !user && 'text-muted-foreground opacity-50',
-          disabled && 'pointer-events-none',
-          isCancelled && 'line-through'
-        )}>
-        <NameCellPart
-          name={
-            user ? displayName(user) : slotLabel || loc.no.match.unknownUser
-          }
-          className='overflow-visible text-base wrap-break-word whitespace-normal sm:text-2xl'
-        />
-      </button>
-      {duration !== null && (
-        <div className='font-kh-interface text-sm tabular-nums'>
-          {formatTime(duration)}
-        </div>
-      )}
-      {user && slotLabel && (
-        <p className='mt-2 text-sm text-muted-foreground'>{slotLabel}</p>
-      )}
-    </div>
+    </EntryRow>
   )
 }
 

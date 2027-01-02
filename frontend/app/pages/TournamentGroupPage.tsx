@@ -1,16 +1,9 @@
+import { PageBreadcrumb } from '@/components/PageHeader'
 import MatchList from '@/components/match/MatchList'
 import RenameTournamentGroupDialog from '@/components/tournament/RenameTournamentGroupDialog'
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
-} from '@/components/ui/breadcrumb'
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
-import { Spinner } from '@/components/ui/spinner'
+import { PageSpinner } from '@/components/ui/spinner'
 import { useAuth } from '@/contexts/AuthContext'
 import { useData } from '@/contexts/DataContext'
 import { cn } from '@/lib/utils'
@@ -24,11 +17,7 @@ export default function TournamentGroupPage() {
   const { sessions, tournaments, users, isLoadingData } = useData()
   const { loggedInUser, isLoggedIn } = useAuth()
   if (isLoadingData) {
-    return (
-      <div className='flex h-dvh items-center justify-center'>
-        <Spinner className='size-6' />
-      </div>
-    )
+    return <PageSpinner />
   }
   const session = sessions.find(session => session.id === id)
   const tournament = tournaments.find(
@@ -44,34 +33,16 @@ export default function TournamentGroupPage() {
   const canRename = isLoggedIn && loggedInUser.role !== 'user'
 
   return (
-    <div className='flex min-w-0 flex-col gap-6'>
-      <Breadcrumb>
-        <BreadcrumbList>
-          <BreadcrumbItem>
-            <BreadcrumbLink to='/'>{loc.no.common.home}</BreadcrumbLink>
-          </BreadcrumbItem>
-          <BreadcrumbSeparator />
-          <BreadcrumbItem>
-            <BreadcrumbLink to='/sessions'>
-              {loc.no.session.title}
-            </BreadcrumbLink>
-          </BreadcrumbItem>
-          <BreadcrumbSeparator />
-          <BreadcrumbItem>
-            <BreadcrumbLink to={`/sessions/${session.id}`}>
-              {session.name}
-            </BreadcrumbLink>
-          </BreadcrumbItem>
-          <BreadcrumbSeparator />
-          <BreadcrumbItem>
-            <BreadcrumbPage>
-              {loc.no.tournament.group} {group.code}
-            </BreadcrumbPage>
-          </BreadcrumbItem>
-        </BreadcrumbList>
-      </Breadcrumb>
+    <div className='min-w-0'>
+      <PageBreadcrumb
+        title={loc.no.tournament.group + ' ' + group.code}
+        parents={[
+          { to: '/sessions', title: loc.no.session.title },
+          { to: '/sessions/' + session.id, title: session.name },
+        ]}
+      />
 
-      <header className='flex flex-wrap items-end justify-between gap-4'>
+      <header className='section toolbar items-end pt-0'>
         <div className='min-w-0'>
           <p className='font-f1 text-sm text-muted-foreground uppercase'>
             {loc.no.tournament.group} {group.code}
@@ -93,9 +64,15 @@ export default function TournamentGroupPage() {
         )}
       </header>
 
-      <section>
-        <div className='rounded border bg-background-secondary px-1'>
-          <table className='table-auto border-separate border-spacing-x-4 border-spacing-y-3'>
+      <section className='section'>
+        <div className='toolbar mb-6'>
+          <h2>Tabell</h2>
+          <span className='font-kh-interface text-sm text-muted-foreground uppercase'>
+            {group.standings.length} spillere
+          </span>
+        </div>
+        <div className='panel overflow-x-auto px-1'>
+          <table className='table-auto border-separate border-spacing-x-2 border-spacing-y-3 md:border-spacing-x-4'>
             <caption className='sr-only'>
               {loc.no.tournament.groupStandings}
             </caption>
@@ -168,7 +145,7 @@ export default function TournamentGroupPage() {
                       </td>
                       <td>
                         <Progress
-                          className='w-24'
+                          className='w-12 md:w-24'
                           value={standing.winPercentage}
                         />
                       </td>
@@ -176,8 +153,8 @@ export default function TournamentGroupPage() {
                     {standing.explanation && (
                       <tr>
                         <td
-                          colSpan={2}
-                          className='text-xs text-muted-foreground'>
+                          colSpan={6}
+                          className='text-center text-xs text-muted-foreground'>
                           {
                             loc.no.tournament.standingExplanation[
                               standing.explanation
@@ -204,7 +181,7 @@ export default function TournamentGroupPage() {
         </div>
       </section>
 
-      <section className='flex flex-col gap-4 rounded-sm border bg-background p-4'>
+      <section className='section flex flex-col gap-4'>
         <h2 className='text-xl wrap-break-word sm:text-2xl'>
           {loc.no.tournament.groupMatches}
         </h2>

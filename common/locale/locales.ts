@@ -1,9 +1,7 @@
 import type { AchievementType } from '@common/models/achievement'
-import type { ChugMode } from '@common/models/chugTime'
 import type { EntryStatus } from '@common/models/entry'
 import type { CsvTable } from '@common/models/importCsv'
 import { MATCH_STAGE_CODES, type MatchStage } from '@common/models/match'
-import type { GapType } from '@common/models/timeEntry'
 import type { Game } from '@common/models/track'
 import { getRandomItem } from '@common/utils/utils'
 import type {
@@ -21,7 +19,7 @@ const matchStageCodes: Record<MatchStage, string> = MATCH_STAGE_CODES
 const no = {
   chugmania: 'Chugmania',
   achievement: {
-    title: 'Prestasjoner',
+    title: 'Bragder',
     earned: 'Låst opp',
     locked: 'Låst',
     status: 'Status',
@@ -100,11 +98,9 @@ const no = {
   admin: {
     title: 'Admin',
     description: 'Det som skjer i admin panelet, blir i admin panelet.',
-    dropFiles: 'Drop it like it hot',
     import: 'Importer',
     export: 'Eksporter',
     selectFiles: 'Velg filer',
-    tableManagement: 'Tabeller',
     importExport: 'Import/eksport',
     recycleBin: {
       title: 'Papirkurv',
@@ -131,7 +127,6 @@ const no = {
       error: (err: Error) => `Kunne ikke eksportere tabellen: ${err.message}`,
     },
     importRequest: {
-      loading: 'Importer...',
       success: (file: string, created: number, updated: number) =>
         `Importerte filen '${file}', opprettet ${created} og oppdaterte ${updated}`,
       error: (err: Error) => `Kunne ikke importere tabellen: ${err.message}`,
@@ -157,8 +152,6 @@ const no = {
     title: 'API-nøkler',
     description:
       'Nøkler lar plugins og kalendere handle på dine vegne. Del dem aldri med noen.',
-    link: 'API-nøkler',
-    create: 'Ny nøkkel',
     createTitle: 'Ny API-nøkkel',
     createDescription: 'Gi nøkkelen et navn du kjenner igjen senere.',
     name: 'Navn',
@@ -169,7 +162,6 @@ const no = {
     submit: 'Opprett',
     mine: 'Mine',
     allUsers: 'Alle brukere',
-    activeCount: 'aktive',
     copy: 'Kopier',
     close: 'Lukk',
     copied: 'Nøkkelen er kopiert',
@@ -220,7 +212,6 @@ const no = {
       title: 'Logg inn',
       description: 'Logg inn for å registrere tider og meld deg på sessions.',
       request: {
-        loading: 'Logger inn...',
         success: 'Logget inn!',
         error: (e: Error) => `Innlogging feilet: ${e.message}`,
       },
@@ -230,14 +221,6 @@ const no = {
       description: 'Lag din egen Chugmania-bruker',
       notEnabled:
         'Brukerregistrering er skrudd av, spør administrator om å lage bruker for deg.',
-      request: {
-        loading: 'Registrerer...',
-        success: 'Brukeren ble opprettet, prøv å logg inn!',
-        error: (e: Error) => `Registrering feilet: ${e.message}`,
-      },
-    },
-    logout: {
-      title: 'Logg ut',
     },
     create: {
       title: 'Opprett spiller',
@@ -285,7 +268,6 @@ const no = {
       oldPassword: 'Gammelt passord',
       newPassword: 'Nytt passord',
       role: 'Rolle',
-      advanced: 'Avansert',
       createdAt: 'Opprettet dato',
     },
     role: {
@@ -297,19 +279,11 @@ const no = {
   session: {
     title: 'Sessions',
     description: 'Oversikt over kommende og tidligere sessions.',
-    session: 'Session',
     past: 'Tidligere sessions',
-    previous: 'Forrige session',
-    all: 'Alle sessions',
     edit: 'Rediger session',
-    delete: 'Slett session',
     deleted: 'Sesjonen ble slettet',
-    location: 'Sted',
-    date: 'Dato',
-    time: 'Tid',
     participants: 'Deltakere',
     attendance: 'Påmelding',
-    next: 'Neste session',
     form: {
       name: 'Navn',
       description: 'Beskrivelse',
@@ -406,7 +380,6 @@ const no = {
         error: (err: Error) => `Kunne ikke fjerne påmelding: ${err.message}`,
       },
       manage: {
-        add: 'Legg til',
         addSelected: 'Legg til valgte',
         title: 'Legg til deltakere',
         userPlaceholder: 'Velg deltaker',
@@ -433,18 +406,12 @@ const no = {
     },
   },
   tournament: {
-    title: 'Turnering',
     tieBreakers: 'Tie-breakers',
     tieBreakerTrack: 'Tie-breaker-bane',
     tieBreakerTrackRequired: 'Velg én bane for tie-breakers',
     requiredTieBreaker: 'Påkrevd',
-    optionalTieBreaker: 'Valgfri',
-    adminPanel: 'Adminpanel',
-    groups: 'Grupper',
     roundsPerPlayer: 'Runder per spiller',
     pace: 'Tid mellom matcher',
-    usualPace: (gap: string) => `Vanlig ${gap}`,
-    finish: 'Ferdig',
     estimatedStart: 'Estimert start',
     groupNames: [
       'Furries',
@@ -494,12 +461,10 @@ const no = {
     winnerCode: 'W',
     loserCode: 'L',
     groupMatches: 'Gruppematcher',
-    bracketMatches: 'Sluttspill',
     invalidQualifiers:
       'Velg 2, 4, 8, 16, 32 eller 64 spillere til sluttspillet.',
     doubleSize: 'Dobbel eliminering krever 4 eller 8 spillere i sluttspillet.',
     create: 'Opprett turnering',
-    preview: 'Forhåndsvisning',
     start: 'Start turnering',
     startConfirm: 'Bekreft start og lås turneringen',
     started: 'Turneringen er startet',
@@ -516,9 +481,6 @@ const no = {
     draftDeleteDescription:
       'Vil du slette turneringsoppsettet og forhåndsvisningen?',
 
-    pending: 'Venter',
-    frozen: 'Gruppefordeling låst',
-    provisional: 'Foreløpig resultat',
     saved: 'Turneringen er lagret',
     deleted: 'Turneringen er slettet',
     deleteTitle: 'Slett turnering',
@@ -589,8 +551,6 @@ const no = {
   },
   match: {
     vs: 'vs',
-    title: 'Matcher',
-    description: '1v1 Konkurranser',
     edit: 'Rediger match',
     new: 'Ny match',
     noMatches: 'Ingen matcher funnet.',
@@ -618,40 +578,15 @@ const no = {
       return matchStageCodes[stage]
     },
     form: {
-      user1: 'Spiller 1',
-      user2: 'Spiller 2',
-      track: 'Bane',
-      session: 'Session',
-      status: 'Status',
       winner: 'Vinner',
       loser: 'Taper',
-      stage: 'Nivå',
       comment: 'Kommentar',
     },
-    placeholder: {
-      selectUser1: 'Velg spiller 1',
-      selectUser2: 'Velg spiller 2',
-      selectTrack: 'Velg bane',
-      selectSession: 'Velg session',
-      selectWinner: 'Velg vinner',
-      none: 'Ingen',
-    },
     toast: {
-      validationError: 'Du må fylle ut alle feltene...',
-      create: {
-        loading: 'Oppretter match...',
-        success: 'Match opprettet!',
-        error: 'Klarte ikke opprette match',
-      },
       update: {
         loading: 'Oppdaterer match...',
         success: 'Match oppdatert!',
         error: (err: Error) => err.message || 'Klarte ikke oppdatere match',
-      },
-      delete: {
-        loading: 'Sletter match...',
-        success: 'Match slettet!',
-        error: 'Klarte ikke slette match',
       },
       swap: {
         loading: 'Bytter plass...',
@@ -684,7 +619,6 @@ const no = {
       session_not_selected:
         'Du må velge en session, vennligst ikke reproduser.',
       update_email: 'Du må oppdatere e-post og passord før du kan gjøre noe.',
-      missing_files: 'Du har ikke valgt noen filer',
       missing_data: 'Ingen data ble sendt',
       missing_jwt: 'Du har ingen JWT token... Gro en hjerne og prøv igjen',
       incorrect_login: 'Brukernavn eller passord er feil, prøv igjen.',
@@ -708,10 +642,7 @@ const no = {
     },
   },
   timeEntry: {
-    title: 'Rundetider',
-    receivedUpdate: 'Rundetidene ble oppdatert',
     dnf: 'DNF',
-    drivingTime: 'Kjøretid',
     medals: {
       author: 'Author',
       gold: 'Gull',
@@ -719,67 +650,20 @@ const no = {
       bronze: 'Bronse',
       none: 'Ingen medalje',
     },
-    gap: {
-      leader: 'Leader',
-      interval: 'Interval',
-    } as Record<GapType, string>,
     input: {
       validationError: 'Du må fylle ut alle feltene...',
-      create: {
-        title: 'Registrer tid',
-        description: 'Tiden din publiseres asap zulu.',
-      },
-      edit: {
-        title: 'Rediger tid',
-        description: 'Du gjør nå endringer på en eksisterende tid.',
-      },
-      submit: getRandomItem(['Yeeeehaw', 'Jeg elsker øl!', 'Registrer']),
-      update: 'Oppdater',
-      noUser: 'Du må velge en bruker, idiot!',
-      noTrack: 'Du må velge en bane, din bøtte!',
-      noChanges: 'Du har ikke gjort noen endringer...',
-      chug: 'Chuggetid',
-      fieldName: {
-        comment: 'Kommentar',
-      },
-      placeholder: {
-        track: 'Velg bane',
-        user: 'Velg spiller',
-        session: 'Velg session',
-        comment: 'Chugga dårligere enn bestemoren min...',
-      },
-      createRequest: {
-        loading: 'Registrerer rundetiden',
-        success: (laptime: string) => `Rundetiden ble registrert: ${laptime}`,
-        error: (err: Error) =>
-          `Kunne ikke registrere rundetiden: ${err.message}`,
-      },
-      editRequest: {
-        loading: 'Endrer rundetiden',
-        success: 'Rundetiden ble endret',
-        error: (err: Error) => `Endring feilet: ${err.message}`,
-      },
-      deleteRequest: {
-        loading: 'Sletter rundetiden',
-        success: 'Rundetiden ble slettet',
-        error: (err: Error) => `Sletting feilet: ${err.message}`,
-      },
     },
   },
   tracks: {
     title: 'Baner',
     description: 'Oversikt over banetider per bane.',
-    customDescription: 'Baner vi har laget selv.',
     mostPlayedDescription: 'De mest kjørte banene.',
-    otherEnvironment: 'Annet',
-    receivedUpdate: 'Banene ble oppdatert',
     by: 'av',
     links: {
       viewer: 'Vis i 3D',
       download: 'Last ned',
     },
     minimap: {
-      title: 'Banekart',
       alt: (name: string) => `Banekart for ${name}`,
       length: 'Lengde',
       bestTime: 'Beste tid',
@@ -825,36 +709,21 @@ const no = {
       red: 'Red',
       black: 'Black',
     } as Record<TrackLevel, string>,
-    type: {
-      drift: 'Drift',
-      valley: 'Valley',
-      lagoon: 'Lagoon',
-      stadium: 'Stadium',
-    } as Record<string, string>,
   },
   chugs: {
     title: 'Chuggetider',
     description: 'Top degenerates',
-    mode: {
-      average: 'Snitt',
-      best: 'Beste',
-    } as Record<ChugMode, string>,
     best: {
       global: 'Raskeste chug',
       personal: 'Personlig beste chug',
     },
   },
-  podium: {
-    place: (place: number) => `${place}. plass`,
-  },
   users: {
     title: 'Spillere',
     description:
       'Samlet rating og endring i plassering de siste tre øktene med resultater.',
-    receivedUpdate: 'Spillerne ble oppdatert',
   },
   common: {
-    cancelEntity: 'Avlys',
     status: {
       in_progress: 'Pågår',
       draft: 'Utkast',
@@ -863,7 +732,6 @@ const no = {
       cancelled: 'Avlyst',
     } as Record<EntryStatus, string>,
     confirm: 'Sikker?',
-    now: 'Nå',
     relativeTime: {
       now: 'nå',
       tomorrow: 'i morgen',
@@ -885,27 +753,12 @@ const no = {
         `${count} ${count === 1 ? 'måned' : 'måneder'}`,
       years: (count: number) => `${count} år`,
     },
-    new: 'Ny',
     edit: 'Rediger',
     delete: 'Slett',
-    remove: 'Fjern',
     save: 'Lagre',
-    showAll: 'Vis alle',
-    show: 'Vis',
-    hide: 'Skjul',
     home: 'Hjem',
     continue: 'Kjør',
-    back: 'Tilbake',
-    cancel: getRandomItem([
-      'Abort mission',
-      'Avbryt',
-      'Cap',
-      'Føkk dette',
-      'Nah',
-      'Jeg ombestemte meg',
-      'Regretti spaghetti',
-      'Vil ikke',
-    ]),
+    cancel: 'Avbryt',
     noItems: getRandomItem([
       'Det finnes ikke en dritt her 🥵',
       'Her var det tomt...',

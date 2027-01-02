@@ -1,69 +1,48 @@
 import ConfirmationButton from '@/components/ConfirmationButton'
+import { PageBreadcrumb } from '@/components/PageHeader'
 import SessionCard from '@/components/session/SessionCard'
 import SessionDatePoll from '@/components/session/SessionDatePoll'
 import SessionForm from '@/components/session/SessionForm'
-import SessionSignupPanel from '@/components/session/SessionSignupPanel'
+import SessionSignupButton from '@/components/session/SessionSignupButton'
+import SessionSignupPanel, {
+  SignupProgress,
+} from '@/components/session/SessionSignupPanel'
+import { ViewMenu } from '@/components/timeentries/ViewMenu'
 import TournamentTab from '@/components/tournament/TournamentTab'
 import TrackLeaderboard from '@/components/track/TrackLeaderboard'
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
-} from '@/components/ui/breadcrumb'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
-  DialogClose,
+  DialogCancel,
   DialogContent,
   DialogFooter,
-  DialogHeader,
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog'
 import { Empty } from '@/components/ui/empty'
-import { Spinner } from '@/components/ui/spinner'
+import { PageSpinner } from '@/components/ui/spinner'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useAuth } from '@/contexts/AuthContext'
 import { useConnection } from '@/contexts/ConnectionContext'
 import { useData } from '@/contexts/DataContext'
 import { useTimeEntryInput } from '@/contexts/TimeEntryInputContext'
 import { useDetailRecord } from '@/hooks/useDetailRecord'
+import { useRsvp } from '@/hooks/useRsvp'
+import { useView } from '@/hooks/useView'
 import loc from '@common/locale/locales'
-import { isDatePollOpen, type SessionWithSignups } from '@common/models/session'
 import { isUpcoming } from '@common/utils/date'
-import {
-  isInactiveFinalReset,
-  tournamentEnabled,
-} from '@common/utils/tournament'
-import { PencilIcon, PlusIcon, Trash2 } from 'lucide-react'
+import { tournamentEnabled } from '@common/utils/tournament'
+import { PencilIcon, PlusIcon, Trash2, Users } from 'lucide-react'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import { SubscribeButton } from './SessionsContent'
 
-function getDefaultTab(
-  session: SessionWithSignups,
-  hasTournament: boolean,
-  userId: string | undefined
-) {
-  const isSignedUp = session.signups.some(
-    s => s.user.id === userId && s.response !== 'no'
-  )
-  if (
-    isDatePollOpen(session) ||
-    (isUpcoming(session) && (!isSignedUp || !hasTournament))
-  )
-    return loc.no.session.participants
-  return hasTournament ? loc.no.tournament.title : loc.no.session.session
-}
-
 export default function SessionPage() {
-  const [searchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const [view, setView] = useView()
   const { socket, isConnected } = useConnection()
-  const { open, openMatch } = useTimeEntryInput()
+  const { open } = useTimeEntryInput()
   const { sessions, tracks, timeEntries, matches, tournaments, isLoadingData } =
     useData()
   const { loggedInUser, isLoggedIn, isLoading } = useAuth()
@@ -72,6 +51,7 @@ export default function SessionPage() {
     'sessions',
     loc.no.session.deleted
   )
+  const rsvp = useRsvp(session)
   const [editDialogOpen, setEditDialogOpen] = useState(false)
 
   const isAdmin = isLoggedIn && loggedInUser.role === 'admin'
@@ -96,70 +76,96 @@ export default function SessionPage() {
   }
 
   if (isLoadingData || !session) {
-    return (
-      <div className='flex h-dvh w-full items-center-safe justify-center-safe'>
-        <Spinner className='size-6' />
-      </div>
-    )
+    return <PageSpinner />
   }
 
   const isCancelled = session.status === 'cancelled'
-  const isPollOpen = isDatePollOpen(session)
+  const { isPollOpen } = rsvp
   const tournament = tournaments.find(t => t.config.session === session.id)
-  const sessionEntries = [
-    ...timeEntries.filter(entry => entry.session === session.id),
-    ...matches.filter(
-      match =>
-        match.session === session.id &&
-        !match.tournament &&
-        !isInactiveFinalReset(match)
-    ),
-  ]
+  const laps = timeEntries.filter(e => e.session === session.id)
+  const games = matches.filter(m => m.session === session.id && !m.tournament)
+  const hasResults = laps.length + games.length > 0
   const hasTournament =
     !!tournament &&
     (!tournament.canConfigure || tournamentEnabled(tournament.config))
-  const sessionTracks = tracks.filter(track =>
-    sessionEntries.some(entry => entry.track === track.id)
+  const upcoming = isUpcoming(session)
+  const participants = <SessionSignupPanel session={session} rsvp={rsvp} />
+  const roster = (
+    <Dialog>
+      <DialogTrigger asChild>
+        <Button variant='outline'>
+          <Users />
+          {upcoming ? 'Vis alle' : 'Deltakere'}
+        </Button>
+      </DialogTrigger>
+      <DialogContent
+        aria-describedby={undefined}
+        className='md:max-w-[880px] [&_.toolbar]:sticky [&_.toolbar]:top-0 [&_.toolbar]:z-1 [&_.toolbar]:bg-background [&_.toolbar]:pr-12'>
+        <DialogTitle className='sr-only'>Deltakere</DialogTitle>
+        {participants}
+      </DialogContent>
+    </Dialog>
   )
-  const hasMissingTrack = sessionEntries.some(entry => entry.track === null)
-
+  const results = (
+    <section className='section'>
+      <div className='toolbar mb-4'>
+        {!hasTournament && <h2>Resultater</h2>}
+        <div className='flex flex-wrap gap-2'>
+          <ViewMenu view={view} onChange={setView} />
+          {!isCancelled && (
+            <Button
+              disabled={!isConnected}
+              onClick={() => open({ session: session.id })}>
+              <PlusIcon />
+              Ny kjøring
+            </Button>
+          )}
+        </div>
+      </div>
+      <TrackLeaderboard
+        tracks={tracks}
+        entries={laps}
+        matches={games}
+        view={view}
+        session={session.id}
+      />
+      {!hasResults && (
+        <Empty className='border border-dashed text-muted-foreground'>
+          {loc.no.common.noItems}
+        </Empty>
+      )}
+    </section>
+  )
+  const tournamentTab = (
+    <TournamentTab key={loggedInUser?.id} session={session} />
+  )
   return (
-    <div className='flex flex-col gap-6'>
-      <Breadcrumb>
-        <BreadcrumbList>
-          <BreadcrumbItem>
-            <BreadcrumbLink to='/'>{loc.no.common.home}</BreadcrumbLink>
-          </BreadcrumbItem>
-          <BreadcrumbSeparator />
-          <BreadcrumbItem>
-            <BreadcrumbLink to='/sessions'>
-              {loc.no.session.title}
-            </BreadcrumbLink>
-          </BreadcrumbItem>
-          <BreadcrumbSeparator />
-          <BreadcrumbItem>
-            <BreadcrumbPage>{session.name}</BreadcrumbPage>
-          </BreadcrumbItem>
-        </BreadcrumbList>
-      </Breadcrumb>
+    <div className='relative'>
+      <PageBreadcrumb
+        title={session.name}
+        parents={[{ to: '/sessions', title: loc.no.session.title }]}
+        hideTitleOnPhone
+        className={canEdit ? 'max-md:pr-30' : undefined}
+      />
 
-      <SessionCard className='px-2' item={session} hideLink />
-
-      <div className='flex flex-wrap items-center gap-1'>
-        <SubscribeButton className='flex-1 basis-full sm:basis-0' />
+      <SessionCard item={session} hideLink>
+        {upcoming && <SessionSignupButton {...rsvp} />}
+        <SubscribeButton />
+        {!upcoming && roster}
         {canEdit && (
-          <>
+          <div className='flex gap-2 max-md:absolute max-md:top-5 max-md:right-4'>
             <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
               <DialogTrigger asChild>
-                <Button variant='outline'>
-                  <PencilIcon className='size-4' />
-                  {loc.no.session.edit}
+                <Button
+                  variant='outline'
+                  size='icon'
+                  aria-label={loc.no.session.edit}>
+                  <PencilIcon />
                 </Button>
               </DialogTrigger>
-              <DialogContent>
-                <DialogHeader>
-                  <DialogTitle>{loc.no.session.edit}</DialogTitle>
-                </DialogHeader>
+              <DialogContent
+                aria-describedby={undefined}
+                heading={loc.no.session.edit}>
                 <SessionForm
                   id='editForm'
                   variant='edit'
@@ -169,11 +175,7 @@ export default function SessionPage() {
                   }}
                 />
                 <DialogFooter>
-                  <DialogClose asChild>
-                    <Button variant='outline' disabled={isLoading}>
-                      {loc.no.common.cancel}
-                    </Button>
-                  </DialogClose>
+                  <DialogCancel disabled={isLoading} />
                   <ConfirmationButton form='editForm' disabled={isLoading}>
                     {loc.no.common.continue}
                   </ConfirmationButton>
@@ -183,95 +185,64 @@ export default function SessionPage() {
 
             <ConfirmationButton
               variant='destructive'
+              size='icon'
+              aria-label={loc.no.common.delete}
               onClick={() => handleDeleteSession(session.id)}
               disabled={isLoading}>
               <Trash2 />
-              {loc.no.common.delete}
             </ConfirmationButton>
-          </>
+          </div>
         )}
-      </div>
-
-      <Tabs
-        key={session.id}
-        defaultValue={
-          searchParams.get('tab') === 'tournament'
-            ? loc.no.tournament.title
-            : getDefaultTab(session, hasTournament, loggedInUser?.id)
-        }>
-        <TabsList className='-mt-2 mb-2 w-full bg-background-secondary'>
-          <TabsTrigger value={loc.no.session.session}>
-            {loc.no.session.session}
-          </TabsTrigger>
-          <TabsTrigger value={loc.no.session.participants}>
-            {loc.no.session.participants}
-          </TabsTrigger>
-          <TabsTrigger value={loc.no.tournament.title}>
-            {loc.no.tournament.title}
-          </TabsTrigger>
-        </TabsList>
-        <TabsContent
-          className='flex flex-col gap-4'
-          value={loc.no.session.participants}>
-          {isPollOpen && <SessionDatePoll session={session} />}
-          <SessionSignupPanel
-            className='rounded-sm border bg-background p-2'
-            disabled={isCancelled || isPollOpen}
-            session={session}
-          />
-        </TabsContent>
-        <TabsContent
-          className='flex flex-col gap-4'
-          value={loc.no.session.session}>
-          {sessionTracks.length === 0 && !hasMissingTrack && (
-            <Empty className='border border-input'>
-              <div className='flex flex-wrap justify-center gap-2'>
-                <Button
-                  type='button'
-                  size='sm'
-                  variant='outline'
-                  disabled={!isLoggedIn || !isConnected || isCancelled}
-                  onClick={() => open({ session: session.id })}>
-                  <PlusIcon />
-                  {loc.no.timeEntry.input.create.title}
-                </Button>
-                <Button
-                  type='button'
-                  size='sm'
-                  variant='outline'
-                  disabled={!canEdit || !isConnected || isCancelled}
-                  onClick={() => openMatch({ session: session.id })}>
-                  <PlusIcon />
-                  {loc.no.match.new}
-                </Button>
+      </SessionCard>
+      {isPollOpen && <SessionDatePoll session={session} />}
+      {upcoming && (
+        <div className='section'>
+          {hasTournament && !isPollOpen ? (
+            <>
+              <div className='toolbar mb-4'>
+                <h2>Påmelding</h2>
+                {roster}
               </div>
-            </Empty>
+              <SignupProgress session={session} />
+            </>
+          ) : (
+            participants
           )}
-          {sessionTracks.map(track => (
-            <TrackLeaderboard
-              key={track.id}
-              track={track}
-              session={session.id}
-              filter='all'
-              excludeTournamentMatches
-            />
-          ))}
-          {hasMissingTrack && (
-            <TrackLeaderboard
-              track={null}
-              session={session.id}
-              filter='all'
-              excludeTournamentMatches
-            />
+        </div>
+      )}
+      {hasTournament ? (
+        <Tabs
+          key={session.id}
+          value={
+            searchParams.get('tab') === 'session' ? 'session' : 'tournament'
+          }
+          onValueChange={tab => {
+            const next = new URLSearchParams(searchParams)
+            if (tab === 'session') next.set('tab', tab)
+            else next.delete('tab')
+            setSearchParams(next, { replace: true })
+          }}
+          className='gap-0'>
+          <TabsList className='gutter'>
+            <TabsTrigger value='tournament'>Turnering</TabsTrigger>
+            <TabsTrigger value='session'>Rundetider og matcher</TabsTrigger>
+          </TabsList>
+          <TabsContent
+            value='tournament'
+            forceMount={tournament.status === 'started' ? undefined : true}
+            className='data-[state=inactive]:hidden'>
+            {tournamentTab}
+          </TabsContent>
+          <TabsContent value='session'>{results}</TabsContent>
+        </Tabs>
+      ) : (
+        <>
+          {(!upcoming || hasResults) && results}
+          {canEdit && !isCancelled && (
+            <div className='section'>{tournamentTab}</div>
           )}
-        </TabsContent>
-        <TabsContent
-          value={loc.no.tournament.title}
-          forceMount={tournament?.status === 'started' ? undefined : true}
-          className='data-[state=inactive]:hidden'>
-          <TournamentTab key={loggedInUser?.id} session={session} />
-        </TabsContent>
-      </Tabs>
+        </>
+      )}
     </div>
   )
 }

@@ -1,10 +1,10 @@
+import NoItems from '@/components/NoItems'
 import loc from '@common/locale/locales'
 import { ChevronDown, ChevronUp } from 'lucide-react'
 import { useState, type ComponentType } from 'react'
 import { twMerge } from 'tailwind-merge'
 import { PageSubheader } from '../PageHeader'
 import { Button } from '../ui/button'
-import { Empty } from '../ui/empty'
 import { groupItems, limitGroups, type Group, type Grouping } from './grouping'
 
 type GroupedListProps<T, P> = {
@@ -14,6 +14,7 @@ type GroupedListProps<T, P> = {
   getKey: (item: T) => string
   grouping?: Grouping<T>
   totalLimit?: number
+  paired?: boolean
   itemsClassName?: string
 }
 
@@ -64,15 +65,12 @@ export default function GroupedList<T, P extends object>({
   grouping,
   totalLimit,
   itemsClassName,
+  paired,
 }: Readonly<GroupedListProps<T, P>>) {
   const [totalCount, setTotalCount] = useState(totalLimit)
 
   if (items.length === 0) {
-    return (
-      <Empty className='border border-input text-sm text-muted-foreground'>
-        {loc.no.common.noItems}
-      </Empty>
-    )
+    return <NoItems />
   }
 
   const { visibleGroups, canShowMore } = limitGroups(
@@ -85,9 +83,10 @@ export default function GroupedList<T, P extends object>({
     totalCount > totalLimit
 
   return (
-    <div className='flex flex-col gap-2'>
+    <div
+      className={paired ? 'pair [&>div]:col-span-full' : 'flex flex-col gap-2'}>
       {visibleGroups.map(({ group, shown }) => (
-        <section key={group.key} className='flex flex-col gap-2'>
+        <section key={group.key} className='flex min-w-0 flex-col gap-2'>
           {grouping && (
             <PageSubheader
               className='sticky top-0 z-10 bg-background'

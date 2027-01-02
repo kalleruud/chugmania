@@ -1,0 +1,217 @@
+import { useData } from '@/contexts/DataContext'
+import { useOpenMatchBroadcast } from '@/hooks/useOpenMatchBroadcast'
+import { shortName } from '@/lib/lookup-utils'
+import type { Match } from '@common/models/match'
+import { isInactiveFinalReset, stageName } from '@common/utils/tournament'
+import { useCallback, useState } from 'react'
+import { twMerge } from 'tailwind-merge'
+import MatchList from '../match/MatchList'
+
+const rowHeight = 80
+const heading = 40
+
+function rounds(matches: Match[], side: 'upper' | 'lower') {
+  const grouped = new Map<number, Match[]>()
+  for (const match of matches) {
+    if (match.tournament?.bracket !== side) continue
+    const round = match.tournament.round
+    const group = grouped.get(round) ?? []
+    group.push(match)
+    grouped.set(round, group)
+  }
+  return [...grouped.values()]
+}
+
+export default function TournamentBracket({
+  matches,
+  active,
+  draft,
+  hideTracks,
+}: {
+  matches: Match[]
+  active?: string
+  draft: boolean
+  hideTracks: boolean
+}) {
+  const { users } = useData()
+  const open = useOpenMatchBroadcast()
+  const [overflow, setOverflow] = useState(false)
+  const observeWidth = useCallback((el: HTMLDivElement | null) => {
+    if (!el) return
+    const observer = new ResizeObserver(() =>
+      setOverflow(el.scrollWidth > el.clientWidth)
+    )
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
+  const upper = rounds(matches, 'upper')
+  const lower = rounds(matches, 'lower')
+  const finals = matches.filter(m => m.tournament?.bracket === 'final')
+  const columns = Math.max(upper.length, lower.length) + (finals.length ? 1 : 0)
+  if (!columns) return null
+  const height =
+    Math.max(finals.length ? 3 : 0, ...upper.map(group => group.length)) *
+    rowHeight
+  const lowerHeight =
+    Math.max(0, ...lower.map(group => group.length)) * rowHeight
+  const lowerOffset = height + heading + 40
+  const positions = new Map<string, { x: number; y: number }>()
+  function column(
+    group: Match[],
+    x: number,
+    offset: number,
+    space: number,
+    repeat = false
+  ) {
+    const activeMatches = group.filter(m => !isInactiveFinalReset(m))
+    const phase =
+      group[0].stage === 'grand_final'
+        ? 'Grand finale'
+        : stageName(group[0].stage)
+    return (
+      <div
+        className='absolute px-4'
+        key={group[0].id}
+        style={{
+          left: `${(x / columns) * 100}%`,
+          width: `${100 / columns}%`,
+          top: offset,
+        }}>
+        <div className='flex justify-between font-kh-interface text-sm text-muted-foreground uppercase'>
+          <span>
+            {phase}
+            {repeat ? ' 2' : ''}
+          </span>
+          <span>
+            {activeMatches.filter(m => m.winner).length}/{activeMatches.length}
+          </span>
+        </div>
+        {group.map((match, index) => {
+          const center = heading + space / 2
+          const y =
+            group === finals
+              ? center + index * rowHeight
+              : heading + (space * (index + 0.5)) / group.length
+          positions.set(match.id, { x, y: y + offset })
+          const current = match.id === active
+          return (
+            <button
+              type='button'
+              key={match.id}
+              onClick={() => open(match)}
+              disabled={draft || isInactiveFinalReset(match)}
+              className={twMerge(
+                'absolute inset-x-4 flex h-16 -translate-y-1/2 items-stretch rounded-sm border bg-card text-left text-muted-foreground enabled:hover:bg-muted',
+                isInactiveFinalReset(match) && 'border-dashed',
+                current && 'border-primary bg-live-card text-foreground'
+              )}
+              style={{ top: y }}>
+              <span className='flex w-11 shrink-0 flex-col items-center justify-center gap-1 border-r font-kh-interface text-xs'>
+                {match.tournament?.label}
+                {current && <span className='live-dot' />}
+              </span>
+              <span className='grid min-w-0 flex-1 divide-y'>
+                {[match.user1, match.user2].map((id, i) => {
+                  const user = users?.find(u => u.id === id)
+                  const slot = i
+                    ? match.tournament?.slot2
+                    : match.tournament?.slot1
+                  const name = shortName(user, slot || '–')
+                  return (
+                    <span
+                      key={i}
+                      className={twMerge(
+                        'truncate px-3 font-f1 text-sm leading-8 font-bold uppercase',
+                        id &&
+                          match.winner === id &&
+                          'text-foreground underline decoration-primary decoration-2 underline-offset-4'
+                      )}>
+                      {name}
+                    </span>
+                  )
+                })}
+              </span>
+            </button>
+          )
+        })}
+      </div>
+    )
+  }
+  const cards = [
+    ...upper.map((g, i) => column(g, i, 0, height)),
+    ...lower.map((g, i) =>
+      column(
+        g,
+        i,
+        lowerOffset,
+        lowerHeight,
+        i > 0 && lower[i - 1][0].stage === g[0].stage
+      )
+    ),
+  ]
+  if (finals.length) cards.push(column(finals, columns - 1, 0, height))
+  return (
+    <>
+      <div
+        key={columns}
+        ref={observeWidth}
+        className='overflow-x-auto'
+        tabIndex={0}
+        aria-label='Sluttspill'>
+        <div
+          className='relative -mx-4'
+          style={{
+            minWidth: columns * 220,
+            height: lowerHeight
+              ? lowerOffset + heading + lowerHeight
+              : heading + height,
+          }}>
+          {matches.map(match => {
+            const end = positions.get(match.id)
+            if (!end) return null
+            return match.tournament?.feeders.map(id => {
+              const start = positions.get(id)
+              if (
+                !start ||
+                start.x >= end.x ||
+                (end.y > lowerOffset && start.y < lowerOffset)
+              )
+                return null
+              const distance = end.y - start.y
+              return (
+                <span
+                  key={id + match.id}
+                  style={{
+                    left: `${((start.x + 0.5) / columns) * 100}%`,
+                    width: `${((end.x - start.x) / columns) * 100}%`,
+                    top: Math.min(start.y, end.y),
+                    height: Math.abs(distance),
+                  }}
+                  className={twMerge(
+                    'absolute flex text-bracket-line',
+                    distance < 0 && '-scale-y-100'
+                  )}
+                  aria-hidden>
+                  <span className='flex-1 border-t border-r border-current' />
+                  <span className='flex-1 border-b border-current' />
+                </span>
+              )
+            })
+          })}
+          {cards}
+        </div>
+      </div>
+      {overflow && (
+        <p className='text-sm text-muted-foreground desktop:hidden'>
+          Sveip sidelengs for å se hele sluttspillet.
+        </p>
+      )}
+      <details>
+        <summary className='cursor-pointer py-2 text-sm text-muted-foreground'>
+          Vis sluttspillmatcher med baner og tider
+        </summary>
+        <MatchList matches={matches} draft={draft} hideTracks={hideTracks} />
+      </details>
+    </>
+  )
+}

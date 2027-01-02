@@ -22,6 +22,9 @@ export type MatchStage = keyof typeof MATCH_STAGE_CODES | `round_${number}`
 export type Match = typeof matches.$inferSelect & {
   tournament?: {
     id: string
+    bracket: 'group' | 'upper' | 'lower' | 'final'
+    round: number
+    feeders: string[]
     groupId: string | null
     label: string
     slot1: string

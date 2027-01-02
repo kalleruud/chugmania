@@ -1,87 +1,41 @@
-import { Badge } from '@/components/ui/badge'
-import {
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemDescription,
-  ItemTitle,
-} from '@/components/ui/item'
-import { useAuth } from '@/contexts/AuthContext'
 import { useRelativeTime } from '@/hooks/useRelativeTime'
 import loc from '@common/locale/locales'
 import type { SessionWithSignups } from '@common/models/session'
-import { getSessionDate, isOngoing, isUpcoming } from '@common/utils/date'
-import { ChevronRight } from 'lucide-react'
+import { getSessionDate, isOngoing } from '@common/utils/date'
+import { ArrowRight } from 'lucide-react'
 import { Link } from 'react-router'
 import { twMerge } from 'tailwind-merge'
 import type { BaseRowProps } from '../row/RowProps'
 
-export type SesssionComponentProps = BaseRowProps<SessionWithSignups> & {
-  description?: string
-}
+export type SessionComponentProps = BaseRowProps<SessionWithSignups>
 
 export function SessionRow({
   item: session,
-  description,
   className,
-  hideLink,
-  highlight,
-}: Readonly<SesssionComponentProps>) {
-  const { loggedInUser, isLoggedIn } = useAuth()
+}: Readonly<SessionComponentProps>) {
   const distance = useRelativeTime({ date: getSessionDate(session) })
-
-  const isCancelled = session.status === 'cancelled'
-
-  const isSignedUp =
-    isLoggedIn && session.signups.some(su => su.user.id === loggedInUser.id)
-
-  const content = (
-    <>
-      <ItemContent
-        className={twMerge(
-          isCancelled && 'text-muted-foreground line-through'
-        )}>
-        <ItemTitle>
-          {isOngoing(session) && !isCancelled && (
-            <div className='size-2 animate-pulse rounded-full bg-primary' />
-          )}
-          {session.name}
-        </ItemTitle>
-        <ItemDescription className='text-start'>
-          <span>
-            {description ??
-              (session.date ? distance : loc.no.session.datePoll.pendingDate)}
-          </span>
-        </ItemDescription>
-      </ItemContent>
-
-      <ItemActions>
-        <Badge variant='outline'>
-          {loc.no.session.statusOptions[session.status]}
-        </Badge>
-        {isLoggedIn && !isSignedUp && !isCancelled && isUpcoming(session) && (
-          <Badge>{loc.no.common.new}</Badge>
-        )}
-        {!hideLink && <ChevronRight className='size-4' />}
-      </ItemActions>
-    </>
-  )
-
-  if (hideLink) {
-    return (
-      <Item
-        className={twMerge(highlight && 'bg-foreground/3', className)}
-        asChild>
-        <div>{content}</div>
-      </Item>
-    )
-  }
-
   return (
-    <Item
-      className={twMerge(highlight && 'bg-foreground/3', className)}
-      asChild>
-      <Link to={`/sessions/${session.id}`}>{content}</Link>
-    </Item>
+    <Link
+      to={'/sessions/' + session.id}
+      className={twMerge(
+        'flex min-h-15 min-w-0 items-center gap-3 rounded-sm border px-4 hover:bg-muted',
+        className
+      )}>
+      <span className='grid min-w-0 flex-1 text-left'>
+        <span className='text-sm text-muted-foreground'>
+          {session.date ? distance : loc.no.session.datePoll.pendingDate}
+        </span>
+        <span
+          className={twMerge(
+            'truncate',
+            session.status === 'cancelled' &&
+              'text-muted-foreground line-through'
+          )}>
+          {session.name}
+        </span>
+      </span>
+      {isOngoing(session) && <span className='live-dot' />}
+      <ArrowRight className='size-4 text-muted-foreground' />
+    </Link>
   )
 }

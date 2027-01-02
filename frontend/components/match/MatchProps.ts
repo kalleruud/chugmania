@@ -1,6 +1,6 @@
 import type { Match } from '@common/models/match'
-import type { BaseRowProps } from '../row/RowProps'
+import type { EntryRowProps } from '../row/EntryRow'
 
-export type MatchProps = BaseRowProps<Match> & {
+export type MatchProps = EntryRowProps<Match> & {
   hideTrack?: boolean
 }

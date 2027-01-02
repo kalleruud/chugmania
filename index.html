@@ -1,12 +1,28 @@
 <!doctype html>
-<html lang="en">
+<html lang="nb">
   <head>
     <meta charset="UTF-8" />
     <title>Chugmania</title>
     <link rel="icon" type="image/png" href="/icon/cm-favicon.png" />
     <link rel="apple-touch-icon" href="/icon/cm-inverted-1024.png" />
     <link rel="manifest" crossorigin="use-credentials" href="/manifest.json" />
-    <meta name="theme-color" content="#000000" />
+    <meta name="theme-color" content="#faf9f8" />
+    <script>
+      const saved = localStorage.getItem('theme')
+      const dark =
+        saved === 'dark' ||
+        (saved !== 'light' &&
+          matchMedia('(prefers-color-scheme: dark)').matches)
+      document.documentElement.classList.add(dark ? 'dark' : 'light')
+    </script>
+    <style>
+      html {
+        background: #faf9f8;
+      }
+      html.dark {
+        background: #0c0b0b;
+      }
+    </style>
     <meta
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -16,11 +32,6 @@
       name="apple-mobile-web-app-status-bar-style"
       content="black-translucent" />
   </head>
-  <style>
-    body {
-      background-color: black;
-    }
-  </style>
   <body>
     <div id="root"></div>
     <script type="module" src="/frontend/App.tsx"></script>

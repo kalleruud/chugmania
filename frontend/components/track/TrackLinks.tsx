@@ -13,7 +13,7 @@ function LinkButton({
   children,
 }: Readonly<{ href: string; children: ReactNode }>) {
   return (
-    <Button variant='outline' size='sm' asChild>
+    <Button variant='outline' size='icon' asChild>
       <a href={href} target='_blank' rel='noopener noreferrer'>
         {children}
       </a>
@@ -30,15 +30,15 @@ export default function TrackLinks({ track }: Readonly<{ track: Track }>) {
     <>
       <LinkButton href={links.page}>
         <ArrowTopRightOnSquareIcon />
-        {site}
+        <span className='sr-only'>{site}</span>
       </LinkButton>
       <LinkButton href={links.viewer}>
         <CubeIcon />
-        {loc.no.tracks.links.viewer}
+        <span className='sr-only'>{loc.no.tracks.links.viewer}</span>
       </LinkButton>
       <LinkButton href={links.download}>
         <ArrowDownTrayIcon />
-        {loc.no.tracks.links.download}
+        <span className='sr-only'>{loc.no.tracks.links.download}</span>
       </LinkButton>
     </>
   )

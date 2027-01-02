@@ -6,7 +6,9 @@ import { Badge } from '../ui/badge'
 export default function NowBadge({ now }: Readonly<{ now: QueuedEntry }>) {
   const pinned = now.source === 'override'
   return (
-    <Badge title={pinned ? loc.no.activeEntry.pinned : undefined}>
+    <Badge
+      className='motion-safe:animate-pulse'
+      title={pinned ? loc.no.activeEntry.pinned : undefined}>
       {pinned && <ListStart aria-hidden />}
       {loc.no.activeEntry.now}
       {pinned && <span className='sr-only'>{loc.no.activeEntry.pinned}</span>}

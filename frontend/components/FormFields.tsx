@@ -1,7 +1,11 @@
 import loc from '@common/locale/locales'
-import { formatDateWithYear, formatTimeOnly } from '@common/utils/date'
-import { ChevronDownIcon } from '@heroicons/react/24/solid'
-import { XIcon } from 'lucide-react'
+import {
+  DEFAULT_LOCALE,
+  DEFAULT_ZONE,
+  formatTimeOnly,
+} from '@common/utils/date'
+import { CalendarIcon, XIcon } from 'lucide-react'
+import { DateTime } from 'luxon'
 import { useState, type ComponentProps, type KeyboardEvent } from 'react'
 import { twMerge } from 'tailwind-merge'
 import { Button } from './ui/button'
@@ -67,29 +71,43 @@ export function SelectField<T extends string>({
   {
     id?: string
     hidden?: boolean
-    entries: { key: T; label: string }[]
+    entries: Record<T, string>
     value?: T
     onValueChange?: (value: T) => void
   } & Omit<ComponentProps<typeof Select>, 'value' | 'onValueChange'>
 >) {
   if (hidden) return undefined
+  const keys = Object.keys(entries) as T[]
+  const select = (
+    <Select
+      value={value}
+      onValueChange={next => {
+        const key = keys.find(k => k === next)
+        if (key) onValueChange?.(key)
+      }}
+      {...props}>
+      <SelectTrigger
+        id={id}
+        size={name ? 'default' : 'sm'}
+        className={name ? 'w-full' : 'mb-2'}>
+        <SelectValue placeholder={name} />
+      </SelectTrigger>
+      <SelectContent>
+        {keys.map(key => (
+          <SelectItem key={key} value={key}>
+            {entries[key]}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  )
+  if (!name) return select
   return (
     <div className='flex w-full flex-col gap-2'>
       <Label htmlFor={id} className='gap-1'>
         {name} {props.required && <span className='text-primary'>*</span>}
       </Label>
-      <Select value={value} onValueChange={onValueChange} {...props}>
-        <SelectTrigger className='w-full'>
-          <SelectValue placeholder={name} />
-        </SelectTrigger>
-        <SelectContent id={id}>
-          {entries.map(({ key, label }) => (
-            <SelectItem key={key} value={key}>
-              {label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+      {select}
     </div>
   )
 }
@@ -180,6 +198,12 @@ export function CalendarField({
     onSelect?.(newDate)
   }
 
+  const dateLabel =
+    selected || !placeholder
+      ? DateTime.fromJSDate(selected ?? now, { zone: DEFAULT_ZONE })
+          .setLocale(DEFAULT_LOCALE)
+          .toFormat('ccc d. MMM yyyy')
+      : placeholder
   function handleDateSelect(day: Date) {
     applyDate(day)
     setOpen(false)
@@ -196,16 +220,16 @@ export function CalendarField({
           <PopoverTrigger asChild>
             <Button
               variant='outline'
-              id='date-picker'
+              id={id}
               className={twMerge(
-                'flex-1 justify-between font-normal',
+                'min-w-0 flex-1 justify-between font-normal',
                 isEmpty && 'text-muted-foreground'
               )}
               disabled={disabled}>
-              {selected
-                ? formatDateWithYear(selected)
-                : (placeholder ?? formatDateWithYear(now))}
-              <ChevronDownIcon />
+              <span className='truncate first-letter:uppercase'>
+                {dateLabel}
+              </span>
+              <CalendarIcon className='text-muted-foreground' />
             </Button>
           </PopoverTrigger>
           <PopoverContent className='w-auto overflow-hidden p-0' align='start'>
@@ -221,7 +245,7 @@ export function CalendarField({
           </PopoverContent>
         </Popover>
 
-        <div className='flex w-32 flex-col gap-1'>
+        <div className='flex w-22 shrink-0 flex-col gap-1'>
           <Input
             type='text'
             placeholder={formatTimeOnly(now)}

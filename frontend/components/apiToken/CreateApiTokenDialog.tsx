@@ -12,15 +12,7 @@ import { toast } from 'sonner'
 import { Field } from '../FormFields'
 import { Button } from '../ui/button'
 import { Calendar } from '../ui/calendar'
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '../ui/dialog'
+import { Dialog, DialogCancel, DialogContent, DialogFooter } from '../ui/dialog'
 import { Label } from '../ui/label'
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover'
 import { ToggleGroup, ToggleGroupItem } from '../ui/toggle-group'
@@ -53,6 +45,7 @@ export default function CreateApiTokenDialog({
 
   const handleSubmit = async (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault()
+    if (isSubmitting) return
     setIsSubmitting(true)
     const expiresAt = selectedDate
       ? DateTime.fromJSDate(selectedDate, { zone: DEFAULT_ZONE })
@@ -79,14 +72,9 @@ export default function CreateApiTokenDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{loc.no.apiTokens.createTitle}</DialogTitle>
-          <DialogDescription>
-            {loc.no.apiTokens.createDescription}
-          </DialogDescription>
-        </DialogHeader>
-
+      <DialogContent
+        heading={loc.no.apiTokens.createTitle}
+        description={loc.no.apiTokens.createDescription}>
         <form
           id='createApiTokenForm'
           className='flex flex-col gap-4 py-2'
@@ -104,7 +92,7 @@ export default function CreateApiTokenDialog({
 
           <div className='flex flex-col gap-2'>
             <Label>{loc.no.apiTokens.expiry}</Label>
-            <div className='flex flex-wrap gap-2'>
+            <div className='flex flex-col items-start gap-2'>
               <ToggleGroup
                 type='single'
                 value={mode}
@@ -125,7 +113,7 @@ export default function CreateApiTokenDialog({
                   <PopoverTrigger asChild>
                     <Button
                       variant='outline'
-                      className='flex-1 justify-between font-normal'>
+                      className='w-full justify-between font-normal'>
                       {formatDateWithYear(date)}
                       <ChevronDownIcon />
                     </Button>
@@ -161,11 +149,7 @@ export default function CreateApiTokenDialog({
         </form>
 
         <DialogFooter>
-          <DialogClose asChild>
-            <Button variant='outline' disabled={isSubmitting}>
-              {loc.no.common.cancel}
-            </Button>
-          </DialogClose>
+          <DialogCancel disabled={isSubmitting} />
           <Button
             type='submit'
             form='createApiTokenForm'

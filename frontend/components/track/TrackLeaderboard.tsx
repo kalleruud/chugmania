@@ -1,76 +1,43 @@
-import { useData } from '@/contexts/DataContext'
-import type { Match } from '@common/models/match'
-import type { TimeEntry } from '@common/models/timeEntry'
 import type { Track } from '@common/models/track'
-import { hasWinnerDuration } from '@common/utils/bests'
-import { isInactiveFinalReset } from '@common/utils/tournament'
-import type { ComponentProps } from 'react'
-import { twMerge } from 'tailwind-merge'
 import {
   TimeEntryList,
   type TimeEntryListProps,
 } from '../timeentries/TimeEntryList'
-import { Spinner } from '../ui/spinner'
 import { TrackRow } from './TrackRow'
 
-type TrackLeaderboardProps = {
-  track: Track | null
-  excludeTournamentMatches?: boolean
-} & Omit<TimeEntryListProps, 'track' | 'entries' | 'matches'>
-
 export default function TrackLeaderboard({
-  className,
-  track,
-  user,
+  tracks,
+  entries,
+  matches,
+  view,
   session,
-  excludeTournamentMatches,
-  ...rest
-}: Readonly<TrackLeaderboardProps & ComponentProps<'div'>>) {
-  const { timeEntries, matches, isLoadingData } = useData()
-
-  if (isLoadingData)
-    return (
-      <div className='flex h-32 w-full flex-col items-center-safe justify-center-safe gap-2 rounded-sm border bg-background p-2'>
-        <Spinner className='size-6' />
-      </div>
-    )
-
-  const allEntries: TimeEntry[] = [...timeEntries]
-  const entries = [
-    ...new Map(allEntries.map(entry => [entry.id, entry])).values(),
-  ]
-    .filter(te => !session || session === te.session)
-    .filter(te => !user || user === te.user)
-    .filter(te => (track?.id ?? null) === te.track)
-
-  const allMatches: Match[] = [...matches]
-  const filteredMatches = [
-    ...new Map(allMatches.map(match => [match.id, match])).values(),
-  ]
-    .filter(m => !excludeTournamentMatches || !m.tournament)
-    .filter(m => !isInactiveFinalReset(m))
-    .filter(m => !!session || hasWinnerDuration(m))
-    .filter(m => !session || session === m.session)
-    .filter(m => !user || user === m.winner)
-    .filter(m => (track?.id ?? null) === m.track)
-
-  if (entries.length === 0 && filteredMatches.length === 0) return undefined
-
+}: Readonly<
+  { tracks: Track[] } & Pick<
+    TimeEntryListProps,
+    'entries' | 'matches' | 'view' | 'session'
+  >
+>) {
+  const rows = session ? [...tracks, null] : tracks
   return (
-    <div
-      className={twMerge(
-        'flex flex-col gap-2 rounded-sm border bg-background p-2',
-        className
-      )}>
-      <TrackRow item={track} />
-      <TimeEntryList
-        track={track?.id}
-        user={user}
-        session={session}
-        entries={entries}
-        matches={filteredMatches}
-        {...rest}
-      />
+    <div className='pair only:desktop:grid-cols-1'>
+      {rows.map(track => {
+        const id = track?.id ?? null
+        const laps = entries.filter(e => e.track === id)
+        const games = matches?.filter(m => m.track === id)
+        if (!laps.length && !games?.length) return null
+        return (
+          <div key={id ?? 'missing'} className='panel flex flex-col'>
+            <TrackRow item={track} />
+            <TimeEntryList
+              track={track?.id}
+              view={view}
+              session={session}
+              entries={laps}
+              matches={games}
+            />
+          </div>
+        )
+      })}
     </div>
   )
 }

@@ -12,4 +12,12 @@ function Spinner({ className, ...props }: React.ComponentProps<'svg'>) {
   )
 }
 
-export { Spinner }
+function PageSpinner({ compact }: { compact?: boolean }) {
+  return (
+    <div className={cn('flex w-full items-center-safe justify-center-safe', compact ? 'h-dvh-safe' : 'h-dvh')}>
+      <Spinner className={compact ? undefined : 'size-6'} />
+    </div>
+  )
+}
+
+export { PageSpinner, Spinner }

@@ -11,30 +11,17 @@ import TokenValueDialog from '@/components/apiToken/TokenValueDialog'
 import GroupedList from '@/components/grouped-list/GroupedList'
 import type { Grouping } from '@/components/grouped-list/grouping'
 import { PageHeader } from '@/components/PageHeader'
-import SegmentedProgress from '@/components/SegmentedProgress'
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
-} from '@/components/ui/breadcrumb'
 import { Button } from '@/components/ui/button'
-import { Spinner } from '@/components/ui/spinner'
+import { PageSpinner } from '@/components/ui/spinner'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useAuth } from '@/contexts/AuthContext'
 import { useData } from '@/contexts/DataContext'
 import loc from '@common/locale/locales'
-import {
-  isApiTokenExpired,
-  MAX_API_TOKENS,
-  type ApiToken,
-} from '@common/models/apiToken'
+import { isApiTokenExpired, type ApiToken } from '@common/models/apiToken'
 import { getUserFullName, type UserInfo } from '@common/models/user'
-import { KeyIcon, PlusIcon } from '@heroicons/react/24/solid'
+import { PlusIcon } from '@heroicons/react/24/solid'
 import { useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { Navigate, useSearchParams } from 'react-router'
 
 type Scope = 'mine' | 'all'
 
@@ -53,27 +40,27 @@ function byStatusAndAge(a: ApiToken, b: ApiToken) {
   return expired || b.createdAt - a.createdAt
 }
 
-export default function TokensPage() {
+export default function TokensPage({
+  embedded = false,
+}: Readonly<{ embedded?: boolean }>) {
   const { isLoading, loggedInUser } = useAuth()
   const { apiTokens, users } = useData()
   const [searchParams] = useSearchParams()
   const [scope, setScope] = useState<Scope>(
-    searchParams.get('scope') === 'all' ? 'all' : 'mine'
+    embedded && searchParams.get('scope') === 'all' ? 'all' : 'mine'
   )
   const [isCreateOpen, setIsCreateOpen] = useState(false)
   const [revealedValue, setRevealedValue] = useState<string>()
 
   if (isLoading || (loggedInUser && apiTokens === undefined)) {
-    return (
-      <div className='flex h-dvh-safe w-full items-center justify-center'>
-        <Spinner />
-      </div>
-    )
+    return <PageSpinner compact />
   }
 
   if (!loggedInUser) throw new Error(loc.no.user.notLoggedIn)
 
   const isAdmin = loggedInUser.role === 'admin'
+  if (!embedded && isAdmin && searchParams.get('scope') === 'all')
+    return <Navigate replace to='/admin?scope=all' />
   const ownActive = getOwnActiveTokens(apiTokens, loggedInUser)
   const visibleTokens = (apiTokens ?? [])
     .filter(
@@ -90,53 +77,45 @@ export default function TokensPage() {
   })
 
   return (
-    <div className='flex flex-col gap-2'>
-      <Breadcrumb>
-        <BreadcrumbList>
-          <BreadcrumbItem>
-            <BreadcrumbLink to='/'>{loc.no.common.home}</BreadcrumbLink>
-          </BreadcrumbItem>
-          <BreadcrumbSeparator />
-          <BreadcrumbItem>
-            <BreadcrumbPage>{loc.no.apiTokens.title}</BreadcrumbPage>
-          </BreadcrumbItem>
-        </BreadcrumbList>
-      </Breadcrumb>
-
-      <div className='flex flex-col gap-2 rounded-sm border bg-background p-2'>
+    <div>
+      {!embedded && (
         <PageHeader
           title={loc.no.apiTokens.title}
-          description={loc.no.apiTokens.description}
-          Icon={KeyIcon}
-        />
-
-        {!isAdmin && (
-          <SegmentedProgress
-            segments={[
-              {
-                label: loc.no.apiTokens.activeCount,
-                value: ownActive.length,
-                total: MAX_API_TOKENS,
-                colorClassName:
-                  ownActive.length >= MAX_API_TOKENS
-                    ? 'bg-destructive'
-                    : 'bg-primary',
-              },
-            ]}
-          />
-        )}
-
-        {isAdmin && (
-          <Tabs
-            value={scope}
-            onValueChange={value => {
-              if (value === 'mine' || value === 'all') setScope(value)
-            }}>
-            <TabsList>
-              <TabsTrigger value='mine'>{loc.no.apiTokens.mine}</TabsTrigger>
-              <TabsTrigger value='all'>{loc.no.apiTokens.allUsers}</TabsTrigger>
-            </TabsList>
-          </Tabs>
+          description={loc.no.apiTokens.description}>
+          <Button onClick={() => setIsCreateOpen(true)}>
+            <PlusIcon />
+            Opprett
+          </Button>
+        </PageHeader>
+      )}
+      <div className='section grid gap-5'>
+        <div className='toolbar'>
+          <h2>Nøkler</h2>
+          <span className='font-kh-interface text-sm text-muted-foreground uppercase'>
+            {isAdmin && scope === 'all'
+              ? visibleTokens.length
+              : `${ownActive.length} aktive`}
+          </span>
+        </div>
+        {isAdmin && embedded && (
+          <div className='toolbar'>
+            <Tabs
+              value={scope}
+              onValueChange={value => {
+                if (value === 'mine' || value === 'all') setScope(value)
+              }}>
+              <TabsList>
+                <TabsTrigger value='mine'>{loc.no.apiTokens.mine}</TabsTrigger>
+                <TabsTrigger value='all'>
+                  {loc.no.apiTokens.allUsers}
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
+            <Button onClick={() => setIsCreateOpen(true)}>
+              <PlusIcon />
+              Opprett
+            </Button>
+          </div>
         )}
 
         <GroupedList
@@ -144,18 +123,9 @@ export default function TokensPage() {
           Row={ApiTokenRow}
           rowProps={rowProps}
           getKey={token => token.id}
-          itemsClassName='gap-0 rounded-sm bg-background-secondary'
+          itemsClassName='panel gap-0 divide-y'
           grouping={scope === 'all' && users ? userGrouping(users) : undefined}
         />
-
-        <Button
-          variant='ghost'
-          size='sm'
-          className='w-fit text-muted-foreground'
-          onClick={() => setIsCreateOpen(true)}>
-          <PlusIcon />
-          {loc.no.apiTokens.create}
-        </Button>
       </div>
 
       <CreateApiTokenDialog

@@ -1,5 +1,5 @@
 import { useData } from '@/contexts/DataContext'
-import { useRowBreakpoints } from '@/hooks/useRowBreakpoints'
+import { shortName } from '@/lib/lookup-utils'
 import loc from '@common/locale/locales'
 import type { EntryStatus } from '@common/models/entry'
 import {
@@ -11,17 +11,17 @@ import {
 import { getTrackName } from '@common/models/track'
 import { getChugBest, getLapBest } from '@common/utils/bests'
 import { formatTime } from '@common/utils/time'
-import * as HeroIcons from '@heroicons/react/24/solid'
 import { MinusIcon } from '@heroicons/react/24/solid'
 import { ClipboardClock, FilePenLine, Timer } from 'lucide-react'
-import { type ComponentProps, type ComponentType } from 'react'
+import { type ComponentType, type ReactNode } from 'react'
 import { twMerge } from 'tailwind-merge'
 import NowButton from '../now/NowButton'
 import { BestChugIcon } from '../row/BestChugIcon'
 import { bestRowClassName } from '../row/bestRow'
-import type { BaseRowProps } from '../row/RowProps'
 
-type TimeEntryRowProps = BaseRowProps<TimeEntry> & {
+import EntryRow, { type EntryRowProps } from '../row/EntryRow'
+
+type TimeEntryRowProps = EntryRowProps<TimeEntry> & {
   required?: boolean
   position?: number | null
   gap?: LeaderboardEntryGap
@@ -30,69 +30,53 @@ type TimeEntryRowProps = BaseRowProps<TimeEntry> & {
   drivingTime?: boolean
 }
 
+const statusIcons: Partial<Record<EntryStatus, typeof Timer>> = {
+  draft: FilePenLine,
+  in_progress: Timer,
+  planned: ClipboardClock,
+}
 export function PositionBadgePart({
   position,
   status,
   EmptyIcon,
+  upcoming,
 }: Readonly<{
   position: TimeEntryRowProps['position']
   status: EntryStatus
+  upcoming?: boolean
   EmptyIcon?: ComponentType<{ className?: string }>
 }>) {
-  const isPending =
-    status === 'draft' || status === 'in_progress' || status === 'planned'
+  const Icon = statusIcons[status] ?? (!position && (EmptyIcon ?? MinusIcon))
   return (
     <div
       className={twMerge(
-        'flex w-6 flex-none items-center justify-center rounded-sm font-kh-interface uppercase'
+        'flex w-6 flex-none items-center justify-center rounded-sm font-kh-interface uppercase',
+        upcoming ? '@max-[292px]/row:hidden' : '@max-[180px]/row:hidden'
       )}
-      aria-label={position ? `#${position}` : loc.no.common.status[status]}>
-      {position && !isPending && (
-        <span className='text-primary'>{position}</span>
-      )}
-      {status === 'draft' && (
-        <FilePenLine
-          aria-label='Utkast'
-          className='size-5 text-muted-foreground'
+      aria-label={
+        !Icon && position ? `#${position}` : loc.no.common.status[status]
+      }>
+      {Icon ? (
+        <Icon
+          className={twMerge(
+            'text-muted-foreground',
+            Icon !== MinusIcon && 'size-5'
+          )}
+          aria-label={loc.no.common.status[status]}
         />
+      ) : (
+        <span className='text-muted-foreground'>{position}</span>
       )}
-      {status === 'in_progress' && (
-        <Timer
-          aria-label={loc.no.common.status.in_progress}
-          className='size-5 text-muted-foreground'
-        />
-      )}
-      {status === 'planned' && (
-        <ClipboardClock
-          aria-label='Planlagt'
-          className='size-5 text-muted-foreground'
-        />
-      )}
-      {!position && !isPending && <EmptyPositionIcon Icon={EmptyIcon} />}
     </div>
   )
-}
-
-function EmptyPositionIcon({
-  Icon,
-}: Readonly<{ Icon?: ComponentType<{ className?: string }> }>) {
-  if (!Icon) return <MinusIcon className='text-muted-foreground' />
-  return <Icon className='size-5 text-muted-foreground' />
 }
 
 export function NameCellPart({
   name,
   className,
-  ...props
-}: Readonly<
-  {
-    name: string
-  } & ComponentProps<'div'>
->) {
+}: Readonly<{ name: string; className?: string }>) {
   return (
-    <div
-      className={twMerge('font-f1-bold truncate uppercase', className)}
-      {...props}>
+    <div className={twMerge('font-f1-bold truncate uppercase', className)}>
       {name}
     </div>
   )
@@ -101,34 +85,20 @@ export function NameCellPart({
 export function Marker({
   show,
   symbol,
-  Icon,
   className,
-  ...props
-}: Readonly<
-  {
-    show: boolean | undefined | null
-  } & (
-    | {
-        symbol: string
-        Icon?: undefined
-      }
-    | {
-        symbol?: undefined
-        Icon: (typeof HeroIcons)[keyof typeof HeroIcons]
-      }
-  ) &
-    ComponentProps<'span'>
->) {
+}: Readonly<{
+  show: boolean | undefined | null
+  symbol: ReactNode
+  className?: string
+}>) {
   if (!show) return null
   return (
     <span
       className={twMerge(
         'font-f1-bold truncate text-primary uppercase',
         className
-      )}
-      {...props}>
-      {Icon !== undefined && <Icon className='size-4' />}
-      {symbol !== undefined && symbol}
+      )}>
+      {symbol}
     </span>
   )
 }
@@ -137,22 +107,15 @@ export function TimePart({
   duration,
   status,
 }: Readonly<{ duration?: number | null; status: TimeEntry['status'] }>) {
-  const isMissing = duration === null || duration === undefined
-  if (isMissing && status !== 'completed')
-    return <MinusIcon className='size-4 text-muted-foreground' />
-  const isDNF = isMissing
-  const label = isMissing
-    ? loc.no.timeEntry.dnf
-    : formatTime(duration).replace(/^0/, '')
-  return (
-    <div
-      className={twMerge(
-        'font-f1-italic items-center uppercase tabular-nums',
-        isDNF ? 'text-muted-foreground' : ''
-      )}>
-      {label}
-    </div>
-  )
+  if (duration != null)
+    return (
+      <div className='metric'>{formatTime(duration).replace(/^0/, '')}</div>
+    )
+  if (status === 'completed')
+    return (
+      <div className='metric text-muted-foreground'>{loc.no.timeEntry.dnf}</div>
+    )
+  return <MinusIcon className='size-4 text-muted-foreground' />
 }
 
 export function GapPart({
@@ -172,7 +135,7 @@ export function GapPart({
   return (
     <div
       className={
-        'font-f1-italic flex items-center justify-end truncate text-sm text-muted-foreground uppercase tabular-nums'
+        'flex items-center justify-end truncate font-kh-interface text-sm text-muted-foreground uppercase tabular-nums @max-[292px]/row:hidden'
       }>
       {label}
     </div>
@@ -189,7 +152,6 @@ export default function TimeEntryRow({
   drivingTime,
   ...rest
 }: Readonly<TimeEntryRowProps>) {
-  const { containerRef, show } = useRowBreakpoints()
   const { users, tracks, bests } = useData()
   const lapBest =
     bests &&
@@ -207,28 +169,22 @@ export default function TimeEntryRow({
   const track = showTrack
     ? tracks?.find(t => t.id === lapTime.track)
     : undefined
-  const name =
-    userInfo?.shortName ??
-    userInfo?.lastName ??
-    userInfo?.firstName ??
-    loc.no.match.unknownUser
+  const name = shortName(userInfo)
 
   const isDNF = lapTime.status === 'completed' && lapTime.duration === null
 
   return (
-    <div
-      ref={containerRef}
+    <EntryRow
+      label={name}
       className={twMerge(
-        'flex cursor-pointer items-center gap-4 rounded-md hover:bg-foreground/5',
+        '@container/row flex cursor-pointer items-center gap-4 rounded-md hover:bg-foreground/5',
         (isDNF || lapTime.status === 'cancelled') && 'opacity-50',
         className,
         !drivingTime && bestRowClassName(lapBest)
       )}
       title={lapTime.comment ?? undefined}
       {...rest}>
-      {show.pos && (
-        <PositionBadgePart position={gap?.position} status={lapTime.status} />
-      )}
+      <PositionBadgePart position={gap?.position} status={lapTime.status} />
 
       <NameCellPart
         name={name}
@@ -252,16 +208,12 @@ export default function TimeEntryRow({
       <Marker show={required} symbol='!' />
       <BestChugIcon kind={chugBest} />
 
-      {show.gap && gap && <GapPart gap={gap} gapType={gapType} />}
-      {show.time && (
-        <TimePart
-          duration={
-            drivingTime ? getDrivingDuration(lapTime) : lapTime.duration
-          }
-          status={lapTime.status}
-        />
-      )}
+      {gap && <GapPart gap={gap} gapType={gapType} />}
+      <TimePart
+        duration={drivingTime ? getDrivingDuration(lapTime) : lapTime.duration}
+        status={lapTime.status}
+      />
       <NowButton kind='timeEntry' entry={lapTime} subject={name} />
-    </div>
+    </EntryRow>
   )
 }

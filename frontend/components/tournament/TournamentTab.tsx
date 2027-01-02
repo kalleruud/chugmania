@@ -30,6 +30,7 @@ export default function TournamentTab({
     config: TournamentConfig
     key?: string | null
   }>()
+  const [busy, setBusy] = useState(false)
   const [preview, setPreview] = useState<TournamentDetails>()
   const details = tournaments?.find(
     tournament => tournament.config.session === session.id
@@ -97,10 +98,12 @@ export default function TournamentTab({
   if (!view) return <Spinner />
   return (
     <PreviewScheduleContext value={view.schedule}>
-      <TournamentPanel details={view}>
+      <TournamentPanel details={view} editing={!!edit || busy}>
         <TournamentForm
           details={view}
           draft={edit?.config}
+          busy={busy}
+          setBusy={setBusy}
           configKey={details?.configKey}
           conflict={conflict}
           change={change}

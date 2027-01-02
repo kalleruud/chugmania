@@ -1,48 +1,38 @@
 import ConfirmationButton from '@/components/ConfirmationButton'
+import NoItems from '@/components/NoItems'
 import SegmentedProgress from '@/components/SegmentedProgress'
-import { Button } from '@/components/ui/button'
-import { Empty } from '@/components/ui/empty'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
-import { Spinner } from '@/components/ui/spinner'
 import { useAuth } from '@/contexts/AuthContext'
 import { useConnection } from '@/contexts/ConnectionContext'
 import { useData } from '@/contexts/DataContext'
+import type { useRsvp } from '@/hooks/useRsvp'
 import { editSession } from '@/lib/session-utils'
 import loc from '@common/locale/locales'
-import { isDatePollOpen, type SessionWithSignups } from '@common/models/session'
+import type { SessionWithSignups } from '@common/models/session'
 import type { UserInfo } from '@common/models/user'
 import { isPast, isUpcoming } from '@common/utils/date'
 import { RotateCcwIcon, Trash2 } from 'lucide-react'
-import { useMemo, type ComponentProps } from 'react'
+import { useMemo } from 'react'
 import { toast } from 'sonner'
-import { twMerge } from 'tailwind-merge'
 import type { SessionResponse } from '../../../backend/database/schema'
+import { Button } from '../ui/button'
 import ManageSessionParticipantsDialog from './ManageSessionParticipantsDialog'
+import ResponseSelect from './ResponseSelect'
 import { getUserSortName, RESPONSE_OPTIONS } from './session-signup-utils'
 import { DateOptionsDialog } from './SessionDatePoll'
 import SessionUserGroup from './SessionUserGroup'
 
 export default function SessionSignupPanel({
   session,
-  disabled,
-  className,
-  ...rest
-}: Readonly<
-  { session: SessionWithSignups; disabled?: boolean } & ComponentProps<'div'>
->) {
+  rsvp,
+}: Readonly<{
+  session: SessionWithSignups
+  rsvp: ReturnType<typeof useRsvp>
+}>) {
   const { socket } = useConnection()
-  const { loggedInUser, isLoggedIn } = useAuth()
-  const { users, isLoadingData } = useData()
+  const { loggedInUser } = useAuth()
+  const { users } = useData()
 
-  const canManageSignups = isLoggedIn && loggedInUser.role !== 'user'
-
-  const isPollOpen = isDatePollOpen(session)
+  const { handleRsvp, disabled, canManageSignups, isPollOpen } = rsvp
   const canPlanPoll =
     canManageSignups &&
     isUpcoming(session) &&
@@ -78,35 +68,8 @@ export default function SessionSignupPanel({
     [users, signedUpUserIds]
   )
 
-  const selfRsvp = isLoggedIn && signedUpUserIds.has(loggedInUser.id)
-
-  if (isLoadingData)
-    return (
-      <div className='flex h-32 w-full items-center-safe justify-center-safe rounded-sm border border-border'>
-        <Spinner className='size-6' />
-      </div>
-    )
-
-  async function updateSignup(response: SessionResponse, user: UserInfo) {
-    const res = await socket.emitWithAck('rsvp_session', {
-      session: session.id,
-      user: user.id,
-      response,
-    })
-
-    if (!res.success) throw new Error(res.message)
-  }
-
-  function handleRsvp(response: SessionResponse, user?: UserInfo) {
-    if (!isLoggedIn) return
-    toast.promise(updateSignup(response, user ?? loggedInUser), {
-      loading: loc.no.session.rsvp.response.loading,
-      success: loc.no.session.rsvp.response.success(response),
-      error: loc.no.session.rsvp.response.error,
-    })
-  }
-
   async function removeSignup(id: string) {
+    socket.timeout(10_000)
     const res = await socket.emitWithAck('delete_session_signup', {
       id,
     })
@@ -134,34 +97,21 @@ export default function SessionSignupPanel({
   ) {
     if (isPollOpen) return undefined
     const canEdit =
-      canManageSignups || (isUpcoming(session) && loggedInUser?.id === user.id)
+      canManageSignups || (!isPast(session) && loggedInUser?.id === user.id)
+    if (!canEdit) return undefined
     return (
       <div className='flex items-center gap-1'>
-        {canEdit && (
-          <Select
-            value={response}
-            onValueChange={value => {
-              const choice = RESPONSE_OPTIONS.find(o => o.response === value)
-              if (choice) handleRsvp(choice.response, user)
-            }}
-            disabled={disabled}>
-            <SelectTrigger aria-label={`${user.firstName}: RSVP`}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent align='end'>
-              {RESPONSE_OPTIONS.map(({ response, Icon }) => (
-                <SelectItem key={response} value={response}>
-                  <Icon className='size-4' />
-                  {loc.no.session.rsvp.responses[response]}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        )}
+        <ResponseSelect
+          value={response}
+          disabled={disabled}
+          label={`${user.firstName}: RSVP`}
+          onChange={v => handleRsvp(v, user)}
+        />
         {canManageSignups && (
           <ConfirmationButton
             variant='ghost'
             size='sm'
+            disabled={disabled}
             aria-label={loc.no.session.rsvp.remove.label(user.firstName)}
             onClick={() => handleRemove(id)}>
             <Trash2 className='size-4' />
@@ -171,22 +121,22 @@ export default function SessionSignupPanel({
     )
   }
 
-  async function addParticipants(response: SessionResponse, users: UserInfo[]) {
-    await Promise.all(users.map(user => updateSignup(response, user)))
-  }
-
   return (
-    <div className={twMerge('flex flex-col gap-4', className)} {...rest}>
-      <div className='flex items-center justify-between gap-2 px-2 pt-2'>
-        <h3>
+    <div className='flex flex-col gap-4'>
+      <div className='toolbar'>
+        <h2>
           {isUpcoming(session)
             ? loc.no.session.attendance
             : loc.no.session.participants}
-        </h3>
+        </h2>
         {canPlanPoll && (
-          <div className='flex items-center gap-2'>
+          <div className='ml-auto flex flex-wrap items-center gap-2'>
             {!!session.dateOptions?.length && (
-              <ConfirmationButton size='sm' variant='outline' onClick={reopen}>
+              <ConfirmationButton
+                size='sm'
+                variant='outline'
+                disabled={disabled}
+                onClick={reopen}>
                 <RotateCcwIcon />
                 {loc.no.session.datePoll.reopen}
               </ConfirmationButton>
@@ -194,49 +144,36 @@ export default function SessionSignupPanel({
             <DateOptionsDialog session={session} />
           </div>
         )}
-      </div>
-
-      <div
-        className='flex items-center justify-center gap-2'
-        hidden={
-          isPollOpen || (!canManageSignups && (isPast(session) || selfRsvp))
-        }>
-        {canManageSignups && (
+        {!isPollOpen && canManageSignups && (
           <ManageSessionParticipantsDialog
             availableUsers={availableUsers}
             disabled={disabled}
-            onAddParticipants={addParticipants}
+            session={session.id}
           />
         )}
-        <div
-          className='flex items-center gap-2'
-          hidden={isPast(session) || selfRsvp}>
-          {RESPONSE_OPTIONS.map(({ response, Icon, variant }) => (
-            <Button
-              key={response}
-              size='sm'
-              onClick={() => handleRsvp(response)}
-              variant={variant}
-              disabled={disabled}>
-              <Icon className='size-4' />
-              {loc.no.session.rsvp.responses[response]}
-            </Button>
-          ))}
-        </div>
       </div>
-
-      <SegmentedProgress
-        segments={RESPONSE_OPTIONS.map(({ response }) => ({
-          label: loc.no.session.rsvp.responses[response],
-          value: sortedSignups.filter(s => s.response === response).length,
-        }))}
-      />
-
-      {sortedSignups.length === 0 && (
-        <Empty className='border border-input text-sm text-muted-foreground'>
-          {loc.no.common.noItems}
-        </Empty>
+      {!isPollOpen &&
+        !isPast(session) &&
+        loggedInUser &&
+        !signedUpUserIds.has(loggedInUser.id) && (
+          <div className='flex flex-wrap gap-2'>
+            {RESPONSE_OPTIONS.map(({ response, Icon, variant }) => (
+              <Button
+                key={response}
+                size='sm'
+                variant={variant}
+                disabled={disabled}
+                onClick={() => handleRsvp(response)}>
+                <Icon />
+                {loc.no.session.rsvp.responses[response]}
+              </Button>
+            ))}
+          </div>
+        )}
+      {!isPollOpen && isUpcoming(session) && (
+        <SignupProgress session={session} />
       )}
+      {sortedSignups.length === 0 && <NoItems />}
 
       {RESPONSE_OPTIONS.map(({ response }) => {
         const responseSignups = sortedSignups.filter(
@@ -245,6 +182,7 @@ export default function SessionSignupPanel({
         if (responseSignups.length === 0) return undefined
         return (
           <SessionUserGroup
+            session={isUpcoming(session) ? undefined : session.id}
             key={response}
             title={loc.no.session.rsvp.responses[response]}
             items={responseSignups.map(({ id, user }) => ({
@@ -272,4 +210,17 @@ function getPollResponse(
   if (checked === 0) return 'no'
   if (checked === options.length) return 'yes'
   return 'maybe'
+}
+
+export function SignupProgress({
+  session,
+}: Readonly<{ session: SessionWithSignups }>) {
+  return (
+    <SegmentedProgress
+      segments={RESPONSE_OPTIONS.map(({ response }) => ({
+        label: loc.no.session.rsvp.responses[response],
+        value: session.signups.filter(s => s.response === response).length,
+      }))}
+    />
+  )
 }

@@ -19,11 +19,6 @@ export default class RatingManager {
     const trackCalculator = new TrackRatingCalculator()
     matchCalculator.reset()
     trackCalculator.reset()
-    const recent: { matches: Match[]; entries: TimeEntry[] }[] = []
-    function apply(period: (typeof recent)[number]) {
-      matchCalculator.processMatches(period.matches)
-      trackCalculator.processTimeEntries(period.entries)
-    }
     const matchesBySession = RatingManager.groupBySession(
       MatchSource.getAllCompleted().filter(m => m.user1 && m.user2 && m.winner)
     )
@@ -32,23 +27,33 @@ export default class RatingManager {
         e => e.user && e.track && e.duration
       )
     )
+    const changes = new Map<string, Record<string, number>>()
+    const recent: Map<string, number>[] = []
+    let ranked: ReturnType<typeof RatingManager.standings> = []
     for (const { id } of SessionSource.getRatingSessionIds()) {
       const matches = matchesBySession.get(id) ?? []
       const entries = entriesBySession.get(id) ?? []
       if (!matches.length && !entries.length) continue
-      recent.push({ matches, entries })
-      if (recent.length > 3) {
-        const earlier = recent.shift()
-        if (earlier) apply(earlier)
+      recent.push(new Map(ranked.map((row, index) => [row.user, index + 1])))
+      if (recent.length > 3) recent.shift()
+      const before = new Map(ranked.map(row => [row.user, row.totalRating]))
+      matchCalculator.processMatches(matches)
+      trackCalculator.processTimeEntries(entries)
+      ranked = RatingManager.standings(matchCalculator, trackCalculator)
+      const participants = new Set([
+        ...matches.flatMap(m => [m.user1, m.user2]),
+        ...entries.map(e => e.user),
+      ])
+      for (const { user, totalRating } of ranked) {
+        if (!participants.has(user)) continue
+        const history = changes.get(user) ?? {}
+        history[id] =
+          Math.round(totalRating) -
+          Math.round(before.get(user) ?? RATING_CONSTANTS.NO_DATA_RATING)
+        changes.set(user, history)
       }
     }
-    const previous = new Map(
-      RatingManager.standings(matchCalculator, trackCalculator).map(
-        (row, index) => [row.user, index + 1]
-      )
-    )
-    recent.forEach(apply)
-    const ranked = RatingManager.standings(matchCalculator, trackCalculator)
+    const previous = recent[0]
     RatingManager.ratings = new Map(
       ranked.map((row, index) => {
         const ranking = index + 1
@@ -58,6 +63,7 @@ export default class RatingManager {
           {
             ...row,
             ranking,
+            sessionChanges: changes.get(row.user) ?? {},
             recentChange: before === undefined ? null : before - ranking,
           },
         ]

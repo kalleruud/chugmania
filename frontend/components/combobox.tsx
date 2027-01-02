@@ -3,19 +3,18 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover'
-import { cn } from '@/lib/utils'
+import { matchesLookup } from '@/lib/lookup-utils'
 import type { PopoverContentProps } from '@radix-ui/react-popover'
-import { ChevronsUpDown, Search } from 'lucide-react'
-
+import { ChevronsUpDown } from 'lucide-react'
 import {
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ComponentProps,
-  type ReactNode,
-} from 'react'
-import { twMerge } from 'tailwind-merge'
+  Command,
+  CommandEmpty,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from './ui/command'
+
+import { useMemo, useState, type ReactNode } from 'react'
 import type { BaseRowProps } from './row/RowProps'
 import { Button } from './ui/button'
 
@@ -25,42 +24,18 @@ export type ComboboxProps<T extends ComboboxLookupItem> = {
   items: T[]
   selected: T | null | undefined
   limit?: number
-  required?: boolean
+  disabled?: boolean
+  className?: string
   setSelected: (value: T | null | undefined) => void
   align?: PopoverContentProps['align']
-  CustomRow?: (props: BaseRowProps<T>) => ReactNode
-} & ComponentProps<'input'>
+  CustomRow: (props: BaseRowProps<T>) => ReactNode
+}
 
 export type ComboboxLookupItem = {
   id: string
   label?: string
-  sublabel?: string
+  sublabel?: string | null
   tags?: string[]
-}
-
-function Row<T extends ComboboxLookupItem>({
-  className,
-  item,
-  highlight,
-}: Readonly<BaseRowProps<T> & ComponentProps<'div'>>) {
-  return (
-    <div
-      className={twMerge(
-        'flex w-full items-center justify-between gap-2',
-        className
-      )}>
-      <p className='block max-w-3/4 flex-none truncate text-left'>
-        {item.label}
-      </p>
-      <p
-        className={cn(
-          'block truncate text-right text-muted-foreground',
-          highlight && 'text-primary-foreground'
-        )}>
-        {item.sublabel}
-      </p>
-    </div>
-  )
 }
 
 export default function Combobox<T extends ComboboxLookupItem>({
@@ -70,74 +45,27 @@ export default function Combobox<T extends ComboboxLookupItem>({
   selected,
   disabled,
   limit,
-  required,
   setSelected,
   className,
   align,
   CustomRow,
-  ...inputProps
 }: Readonly<ComboboxProps<T>>) {
   const [open, setOpen] = useState(false)
   const [search, setSearch] = useState('')
 
-  const triggerRef = useRef<HTMLButtonElement>(null)
-  const containerRef = useRef<HTMLDivElement>(null)
+  const results = useMemo(
+    () =>
+      items.filter(item => matchesLookup(item.tags, search)).slice(0, limit),
+    [items, search, limit]
+  )
 
-  const results = useMemo(() => {
-    const term = search.trim().toLowerCase()
-    if (term.length > 0) {
-      return items
-        .filter(i => i.tags?.join(',').toLowerCase().includes(term))
-        .slice(0, limit)
-    }
-    return items.slice(0, limit)
-  }, [items, search])
-
-  function onSelect(item: ComboboxLookupItem) {
-    if (item.id === selected?.id) setSelected(undefined)
-    else setSelected(items.find(i => i.id === item.id))
+  function onSelect(item: T) {
+    setSelected(item.id === selected?.id ? undefined : item)
     setSearch('')
-    closeAndFocusTrigger()
-  }
-
-  function closeAndFocusTrigger() {
-    if (!open) return
     setOpen(false)
-    // Defer focus until popover unmounts
-    setTimeout(() => triggerRef.current?.focus(), 0)
   }
-
-  // Close on outside click / Escape
-  useEffect(() => {
-    function onDocMouseDown(e: MouseEvent) {
-      if (!open) return
-      if (!containerRef.current) return
-      if (containerRef.current.contains(e.target as Node)) return
-      setOpen(false)
-    }
-    function onDocKeyDown(e: KeyboardEvent) {
-      if (e.key === 'Escape') setOpen(false)
-      if (e.key === 'Enter' && open) {
-        const first = results.at(0)
-        if (first) onSelect(first)
-      }
-    }
-    document.addEventListener('mousedown', onDocMouseDown)
-    document.addEventListener('keydown', onDocKeyDown)
-    return () => {
-      document.removeEventListener('mousedown', onDocMouseDown)
-      document.removeEventListener('keydown', onDocKeyDown)
-    }
-  }, [open, results])
-
   return (
-    <div ref={containerRef} className={className}>
-      <input
-        type='hidden'
-        required={required}
-        value={selected?.id ?? ''}
-        {...inputProps}
-      />
+    <div className={className}>
       <Popover open={open} onOpenChange={setOpen} modal={true}>
         <PopoverTrigger asChild>
           <Button
@@ -145,12 +73,14 @@ export default function Combobox<T extends ComboboxLookupItem>({
             variant='outline'
             disabled={disabled}
             aria-expanded={open}
-            ref={triggerRef}>
+            type='button'>
             {!selected && (
-              <span className='text-muted-foreground'>{placeholder}</span>
+              <span className='whitespace-normal text-muted-foreground'>
+                {placeholder}
+              </span>
             )}
 
-            {CustomRow && selected && (
+            {selected && (
               <CustomRow
                 item={selected}
                 hideLink
@@ -158,58 +88,40 @@ export default function Combobox<T extends ComboboxLookupItem>({
               />
             )}
 
-            {!CustomRow && selected && <Row item={selected} />}
-
             {!disabled && (
               <ChevronsUpDown className='size-4 flex-none text-muted-foreground' />
             )}
           </Button>
         </PopoverTrigger>
         <PopoverContent
-          className='w-sm bg-popover/90 p-0 backdrop-blur-xl'
+          className='w-sm max-w-[calc(100vw-1rem)] bg-popover/90 p-0 backdrop-blur-xl'
           align={align}>
-          <div className='flex items-center gap-2 border-b border-border px-2'>
-            <Search className='size-4 text-muted-foreground' />
-            <input
-              type='text'
-              aria-label='Søk'
-              inputMode='search'
-              className='placeholder:text-label-muted flex w-full py-2 focus:ring-0'
+          <Command shouldFilter={false} label={placeholder}>
+            <CommandInput
               placeholder='Søk...'
-              maxLength={64}
               value={search}
-              onChange={e => setSearch(e.target.value)}
+              onValueChange={setSearch}
+              maxLength={64}
+              inputMode='search'
             />
-          </div>
-          {results.length === 0 ? (
-            <div className='text-label-muted py-6 text-center'>
-              {emptyLabel ?? 'No results'}
-            </div>
-          ) : (
-            <ul className='max-h-64 w-full overflow-x-hidden overflow-y-auto p-1'>
+            <CommandList className='max-h-[min(256px,calc(var(--radix-popover-content-available-height)-3rem))] p-1'>
+              <CommandEmpty>{emptyLabel ?? 'Ingen treff'}</CommandEmpty>
               {results.map(item => (
-                <li key={item.id} className='list-none'>
-                  <Button
-                    type='button'
-                    variant='ghost'
-                    size='sm'
-                    className='flex h-fit w-full justify-between p-0'
-                    onClick={() => onSelect(item)}>
-                    {CustomRow ? (
-                      <CustomRow
-                        item={item}
-                        className='w-full px-2 py-3'
-                        hideLink
-                        highlight={item.id === selected?.id}
-                      />
-                    ) : (
-                      <Row item={item} highlight={item.id === selected?.id} />
-                    )}
-                  </Button>
-                </li>
+                <CommandItem
+                  key={item.id}
+                  value={item.id}
+                  onSelect={() => onSelect(item)}
+                  className='p-0'>
+                  <CustomRow
+                    item={item}
+                    className='w-full px-2 py-3'
+                    hideLink
+                    highlight={item.id === selected?.id}
+                  />
+                </CommandItem>
               ))}
-            </ul>
-          )}
+            </CommandList>
+          </Command>
         </PopoverContent>
       </Popover>
     </div>

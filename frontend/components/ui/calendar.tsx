@@ -1,3 +1,4 @@
+import { nb } from 'date-fns/locale/nb'
 import {
   ChevronDownIcon,
   ChevronLeftIcon,
@@ -71,6 +72,7 @@ function Calendar({
 
   return (
     <DayPicker
+      locale={nb}
       showOutsideDays={showOutsideDays}
       className={cn(
         'bg-background group/calendar p-3 [--cell-size:--spacing(8)] [[data-slot=card-content]_&]:bg-transparent [[data-slot=popover-content]_&]:bg-transparent',
@@ -81,7 +83,7 @@ function Calendar({
       captionLayout={captionLayout}
       formatters={{
         formatMonthDropdown: date =>
-          date.toLocaleString('default', { month: 'short' }),
+          date.toLocaleString('nb-NO', { month: 'short' }),
         ...formatters,
       }}
       classNames={{
@@ -122,7 +124,7 @@ function Calendar({
           defaultClassNames.dropdown
         ),
         caption_label: cn(
-          'select-none font-medium',
+          'select-none font-medium capitalize',
           captionLayout === 'label'
             ? 'text-sm'
             : 'rounded-md pl-2 pr-1 flex items-center gap-1 text-sm h-8 [&>svg]:text-muted-foreground [&>svg]:size-3.5',

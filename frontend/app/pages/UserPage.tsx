@@ -1,64 +1,56 @@
+import { PageBreadcrumb } from '@/components/PageHeader'
 import UserAchievements from '@/components/achievement/UserAchievements'
+import { ViewMenu } from '@/components/timeentries/ViewMenu'
 import TrackLeaderboard from '@/components/track/TrackLeaderboard'
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
-} from '@/components/ui/breadcrumb'
-import { Spinner } from '@/components/ui/spinner'
+import { PageSpinner } from '@/components/ui/spinner'
 import UserCard from '@/components/user/UserCard'
 import { useData } from '@/contexts/DataContext'
 import { useDetailRecord } from '@/hooks/useDetailRecord'
+import { useView } from '@/hooks/useView'
 import loc from '@common/locale/locales'
 import { getUserFullName } from '@common/models/user'
+import { hasWinnerDuration } from '@common/utils/bests'
+import { isInactiveFinalReset } from '@common/utils/tournament'
 
 export default function UserPage() {
-  const { users, tracks, isLoadingData } = useData()
+  const [view, setView] = useView('all')
+  const { users, tracks, timeEntries, matches, isLoadingData } = useData()
   const user = useDetailRecord(users, 'users', loc.no.user.deleted)
 
   if (isLoadingData || !user) {
-    return (
-      <div className='flex h-dvh w-full items-center-safe justify-center-safe'>
-        <Spinner className='size-6' />
-      </div>
-    )
+    return <PageSpinner />
   }
 
   const fullName = getUserFullName(user)
 
   return (
-    <div className='flex flex-col gap-12'>
-      <Breadcrumb>
-        <BreadcrumbList>
-          <BreadcrumbItem>
-            <BreadcrumbLink to='/'>{loc.no.common.home}</BreadcrumbLink>
-          </BreadcrumbItem>
-          <BreadcrumbSeparator />
-          <BreadcrumbItem>
-            <BreadcrumbLink to='/users'>{loc.no.users.title}</BreadcrumbLink>
-          </BreadcrumbItem>
-          <BreadcrumbSeparator />
-          <BreadcrumbItem>
-            <BreadcrumbPage>{fullName}</BreadcrumbPage>
-          </BreadcrumbItem>
-        </BreadcrumbList>
-      </Breadcrumb>
+    <div>
+      <PageBreadcrumb
+        title={fullName}
+        parents={[{ to: '/users', title: loc.no.users.title }]}
+      />
 
-      <UserCard user={user} />
+      <UserCard className='pt-0' user={user} />
 
-      <UserAchievements user={user.id} className='-mt-6' />
+      <UserAchievements user={user.id} />
 
-      {tracks.map(track => (
+      <section className='section'>
+        <div className='toolbar mb-4'>
+          <h2>Beste tider</h2>
+          <ViewMenu view={view} onChange={setView} />
+        </div>
         <TrackLeaderboard
-          key={track.id}
-          track={track}
-          user={user.id}
-          filter='all'
+          tracks={tracks}
+          view={view}
+          entries={timeEntries.filter(e => e.user === user.id)}
+          matches={matches.filter(
+            m =>
+              m.winner === user.id &&
+              hasWinnerDuration(m) &&
+              !isInactiveFinalReset(m)
+          )}
         />
-      ))}
+      </section>
     </div>
   )
 }

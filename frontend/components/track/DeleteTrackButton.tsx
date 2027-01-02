@@ -33,11 +33,11 @@ export default function DeleteTrackButton({
   return (
     <ConfirmationButton
       variant='destructive'
-      size='sm'
+      size='icon'
       disabled={pending || !isConnected}
       onClick={deleteTrack}>
       <Trash2 />
-      {loc.no.common.delete}
+      <span className='sr-only'>{loc.no.common.delete}</span>
     </ConfirmationButton>
   )
 }

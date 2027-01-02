@@ -15,6 +15,7 @@ import loc from '@common/locale/locales'
 import { RotateCcw, Trash2 } from 'lucide-react'
 import RecycleDeleteButton from './RecycleDeleteButton'
 import RecycleIcon from './RecycleIcon'
+import { recycleIcons } from './recycleIcons'
 
 type RecycleDetailsDialogProps = {
   details: RecycleDetails | undefined
@@ -54,15 +55,17 @@ export default function RecycleDetailsDialog({
   return (
     <Dialog open={!!details} onOpenChange={open => !open && onClose()}>
       {details && (
-        <DialogContent className='flex max-h-[85dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl'>
+        <DialogContent className='flex max-h-[85dvh] flex-col gap-0 overflow-hidden p-0 md:max-w-xl md:p-0'>
           <DialogHeader className='flex-row items-center gap-3 border-b p-4 pr-12 text-left sm:p-6 sm:pr-12'>
             <RecycleIcon table={details.item.table} className='size-10' />
             <div className='flex min-w-0 flex-col gap-1'>
-              <DialogTitle className='font-sans text-base leading-snug font-semibold [overflow-wrap:anywhere] normal-case'>
+              <DialogTitle className='wrap-anywhere'>
                 {details.item.title}
               </DialogTitle>
               <DialogDescription className='flex flex-wrap items-center gap-x-2 text-xs'>
-                <span className='font-code'>{details.item.table}</span>
+                <span className='font-code'>
+                  {recycleIcons[details.item.table].label}
+                </span>
                 <span aria-hidden>·</span>
                 <span>
                   {loc.no.admin.recycleBin.deleted}{' '}

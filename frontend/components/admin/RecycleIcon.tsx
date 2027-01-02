@@ -6,7 +6,7 @@ export default function RecycleIcon({
   table,
   className,
 }: Readonly<{ table: RecycleTable; className?: string }>) {
-  const Icon = recycleIcons[table]
+  const { Icon } = recycleIcons[table]
   return (
     <span
       className={twMerge(

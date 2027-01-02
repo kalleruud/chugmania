@@ -655,6 +655,13 @@ function matchDetails(
     tournament: {
       id: state.id,
       groupId: fixture.groupId,
+      bracket: fixture.bracket,
+      round: fixture.round,
+      feeders: [fixture.slot1, fixture.slot2].flatMap(slot => {
+        if (!('matchId' in slot)) return []
+        const feeder = state.fixtures.find(f => f.id === slot.matchId)
+        return feeder ? [feeder.match.id] : []
+      }),
       label: fixtureLabel(state, fixture),
       slot1: slotLabel(state, fixture.slot1),
       slot2: slotLabel(state, fixture.slot2),

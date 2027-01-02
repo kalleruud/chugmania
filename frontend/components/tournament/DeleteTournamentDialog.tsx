@@ -1,17 +1,15 @@
 import { useConnection } from '@/contexts/ConnectionContext'
 import { useData } from '@/contexts/DataContext'
 import loc from '@common/locale/locales'
+import { Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '../ui/button'
 import {
   Dialog,
-  DialogClose,
+  DialogCancel,
   DialogContent,
-  DialogDescription,
   DialogFooter,
-  DialogHeader,
-  DialogTitle,
   DialogTrigger,
 } from '../ui/dialog'
 
@@ -32,6 +30,7 @@ export default function DeleteTournamentDialog({
   async function deleteTournament(deleteRelatedResults: boolean) {
     setPending(true)
     try {
+      socket.timeout(10_000)
       const response = await socket.emitWithAck('delete_tournament', {
         session,
         deleteRelatedResults,
@@ -57,19 +56,18 @@ export default function DeleteTournamentDialog({
         <Button
           type='button'
           variant='destructive'
+          size='sm'
           disabled={disabled || !isConnected}>
-          {loc.no.common.delete}
+          <Trash2 /> {loc.no.common.delete}
         </Button>
       </DialogTrigger>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{loc.no.tournament.deleteTitle}</DialogTitle>
-          <DialogDescription>
-            {isDraft
-              ? loc.no.tournament.draftDeleteDescription
-              : loc.no.tournament.deleteDescription}
-          </DialogDescription>
-        </DialogHeader>
+      <DialogContent
+        heading={loc.no.tournament.deleteTitle}
+        description={
+          isDraft
+            ? loc.no.tournament.draftDeleteDescription
+            : loc.no.tournament.deleteDescription
+        }>
         <DialogFooter className='sm:flex-col'>
           {!isDraft && (
             <Button
@@ -84,14 +82,11 @@ export default function DeleteTournamentDialog({
             type='button'
             disabled={pending || !isConnected}
             variant='destructive'
+            size='sm'
             onClick={() => deleteTournament(true)}>
             {isDraft ? loc.no.common.delete : loc.no.tournament.deleteResults}
           </Button>
-          <DialogClose asChild>
-            <Button type='button' disabled={pending} variant='ghost'>
-              {loc.no.common.cancel}
-            </Button>
-          </DialogClose>
+          <DialogCancel disabled={pending} variant='ghost' />
         </DialogFooter>
       </DialogContent>
     </Dialog>

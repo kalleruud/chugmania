@@ -3,16 +3,7 @@ import loc from '@common/locale/locales'
 import { MAX_API_TOKENS, type ApiToken } from '@common/models/apiToken'
 import { useState } from 'react'
 import ConfirmationButton from '../ConfirmationButton'
-import { Button } from '../ui/button'
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '../ui/dialog'
+import { Dialog, DialogCancel, DialogContent, DialogFooter } from '../ui/dialog'
 import { Item, ItemActions, ItemContent, ItemTitle } from '../ui/item'
 import { LastUsed } from './ApiTokenRow'
 import { revokeApiToken } from './apiTokens'
@@ -42,16 +33,9 @@ export default function TokenLimitDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>
-            {loc.no.apiTokens.limitTitle(MAX_API_TOKENS)}
-          </DialogTitle>
-          <DialogDescription>
-            {loc.no.apiTokens.limitDescription(requiredRevocations)}
-          </DialogDescription>
-        </DialogHeader>
-
+      <DialogContent
+        heading={loc.no.apiTokens.limitTitle(MAX_API_TOKENS)}
+        description={loc.no.apiTokens.limitDescription(requiredRevocations)}>
         <div className='flex max-h-96 flex-col gap-1 overflow-y-auto'>
           {tokens.toSorted(byLeastRecentlyUsed).map(token => (
             <Item key={token.id} size='sm' variant='outline'>
@@ -76,9 +60,7 @@ export default function TokenLimitDialog({
         </div>
 
         <DialogFooter>
-          <DialogClose asChild>
-            <Button variant='outline'>{loc.no.common.cancel}</Button>
-          </DialogClose>
+          <DialogCancel />
         </DialogFooter>
       </DialogContent>
     </Dialog>

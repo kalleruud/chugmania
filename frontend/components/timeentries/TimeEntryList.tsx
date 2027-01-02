@@ -1,34 +1,31 @@
+import { ViewMenu } from '@/components/timeentries/ViewMenu'
 import { useAuth } from '@/contexts/AuthContext'
 import { useData } from '@/contexts/DataContext'
 import { useTimeEntryInput } from '@/contexts/TimeEntryInputContext'
 import { useActiveEntries } from '@/hooks/useActiveEntries'
 import { useOpenMatchBroadcast } from '@/hooks/useOpenMatchBroadcast'
+import { useView, type Filter, type View } from '@/hooks/useView'
 import loc from '@common/locale/locales'
 import type { Match } from '@common/models/match'
 import {
   getDrivingDuration,
-  type GapType,
   type LeaderboardEntryGap,
   type TimeEntry,
 } from '@common/models/timeEntry'
 import { getWinnerDuration, hasWinnerDuration } from '@common/utils/bests'
 import { PlusIcon } from '@heroicons/react/24/solid'
 import { Asterisk } from 'lucide-react'
-import { useState, type ComponentProps } from 'react'
+import { useState, type ComponentProps, type ReactNode } from 'react'
+import { twMerge } from 'tailwind-merge'
 import GroupedList from '../grouped-list/GroupedList'
 import type { Grouping } from '../grouped-list/grouping'
 import MatchCard from '../match/MatchCard'
 import MatchRow from '../match/MatchRow'
 import { Button } from '../ui/button'
 import { Empty } from '../ui/empty'
-import { Label } from '../ui/label'
-import { Switch } from '../ui/switch'
-import { ToggleGroup, ToggleGroupItem } from '../ui/toggle-group'
 import { byMedal, hasMedalTimes } from './timeEntry.groupings'
 import TimeEntryCard from './TimeEntryCard'
 import TimeEntryRow, { Marker } from './TimeEntryRow'
-
-type FilterType = 'all' | 'best' | 'latest'
 
 type DurationOf = (entry: TimeEntry) => number | null
 
@@ -48,110 +45,52 @@ function sortEntries<T extends TimeEntry>(
     if ((a.status === 'cancelled') !== (b.status === 'cancelled'))
       return a.status === 'cancelled' ? 1 : -1
 
-    // Entries with valid duration first, sorted by lowest duration
-    if (aDuration && bDuration) {
-      return aDuration - bDuration
-    }
-    // Entry with duration comes before null/0
-    if (aDuration && !bDuration) {
-      return -1
-    }
-    if (!aDuration && bDuration) {
-      return 1
-    }
-    // Both null/0: sort by createdAt (oldest first)
+    if (aDuration || bDuration)
+      return (aDuration || Infinity) - (bDuration || Infinity)
     return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
   })
 }
 
-function isBetterEntry<T extends TimeEntry>(
-  current: T,
-  existing: T,
-  durationOf: DurationOf
-): boolean {
-  const currentDuration = durationOf(current)
-  const existingDuration = durationOf(existing)
-  if (!currentDuration) return false
-  if (!existingDuration) return true
-  return currentDuration < existingDuration
-}
-
-function getBestByUser<T extends TimeEntry>(
-  entries: T[],
-  durationOf: DurationOf
-): T[] {
-  const bestByUser = new Map<string, T>()
-  for (const entry of entries) {
-    const existing = bestByUser.get(entry.user ?? entry.id)
-    if (!existing || isBetterEntry(entry, existing, durationOf)) {
-      bestByUser.set(entry.user ?? entry.id, entry)
-    }
-  }
-  return Array.from(bestByUser.values())
-}
-
-function getLatestByUser<T extends TimeEntry>(entries: T[]): T[] {
-  const latestByUser = new Map<string, T>()
-  for (const entry of entries) {
-    const existing = latestByUser.get(entry.user ?? entry.id)
-    if (!existing || entry.createdAt > existing.createdAt) {
-      latestByUser.set(entry.user ?? entry.id, entry)
-    }
-  }
-  return Array.from(latestByUser.values())
-}
-
 function filterEntries<T extends TimeEntry>(
   entries: T[],
-  filterType: FilterType,
+  filter: Filter,
   durationOf: DurationOf
 ): T[] {
-  let filtered = entries
-
-  if (filterType === 'best') {
-    filtered = [
-      ...getBestByUser(
-        entries.filter(entry => entry.status === 'completed'),
-        durationOf
-      ),
-      ...entries.filter(entry => entry.status !== 'completed'),
-    ]
-  } else if (filterType === 'latest') {
-    filtered = [
-      ...getLatestByUser(entries.filter(entry => entry.status === 'completed')),
-      ...entries.filter(entry => entry.status !== 'completed'),
-    ]
+  if (filter === 'all') return sortEntries(entries, durationOf)
+  const byUser = new Map<string, T>()
+  const pending: T[] = []
+  for (const entry of entries) {
+    if (entry.status !== 'completed') {
+      pending.push(entry)
+      continue
+    }
+    const key = entry.user ?? entry.id
+    const previous = byUser.get(key)
+    if (
+      !previous ||
+      (filter === 'latest'
+        ? entry.createdAt > previous.createdAt
+        : (durationOf(entry) || Infinity) < (durationOf(previous) || Infinity))
+    )
+      byUser.set(key, entry)
   }
-
-  return sortEntries(filtered, durationOf)
+  return sortEntries([...byUser.values(), ...pending], durationOf)
 }
 
 function getGap(
-  i: number,
-  entry: TimeEntry,
-  compareEntry: TimeEntry | undefined,
-  leader: TimeEntry | undefined,
+  entries: TimeEntry[],
+  index: number,
   durationOf: DurationOf
 ): LeaderboardEntryGap | undefined {
+  const entry = entries[index]
   const duration = durationOf(entry)
   if (entry.status !== 'completed' || !duration) return undefined
-
-  // For leader gap type, calculate gap to the leader (first entry)
-  if (leader) {
-    const leaderDuration = durationOf(leader)
-    return {
-      position: i,
-      leader: leaderDuration ? duration - leaderDuration : undefined,
-      previous: undefined,
-    }
-  }
-
-  // For interval gap type, calculate gap to previous entry
+  const leader = durationOf(entries[0])
+  const previous = index > 0 ? durationOf(entries[index - 1]) : null
   return {
-    position: i,
-    previous: compareEntry
-      ? duration - (durationOf(compareEntry) ?? 0)
-      : undefined,
+    position: index + 1,
+    leader: leader ? duration - leader : undefined,
+    previous: previous ? duration - previous : undefined,
   }
 }
 
@@ -191,63 +130,51 @@ function TimeEntryListItem({
 }: ComponentProps<typeof TimeEntryRow> & { item: ListEntry }) {
   const { getNow } = useActiveEntries()
   const { match } = item
-  if (match) {
-    if (getNow('match', match.id))
-      return (
-        <MatchCard
-          item={match}
-          onClick={props.onClick}
-          hideTrack
-          className='rounded-none px-4 py-3'
-        />
-      )
-    return (
-      <MatchRow
-        item={match}
-        gap={props.gap}
-        gapType={props.gapType}
-        drivingTime={props.drivingTime}
-        onClick={props.onClick}
-        className={props.className}
-        hideTrack
-      />
+  if (getNow(match ? 'match' : 'timeEntry', item.id)) {
+    const live = {
+      onClick: props.onClick,
+      hideTrack: true,
+      className: 'rounded-none px-4 py-3',
+    }
+    return match ? (
+      <MatchCard item={match} {...live} />
+    ) : (
+      <TimeEntryCard item={item} drivingTime={props.drivingTime} {...live} />
     )
   }
-  const isNow = !!getNow('timeEntry', item.id)
-  if (!isNow) return <TimeEntryRow item={item} {...props} />
-  return (
-    <TimeEntryCard
-      item={item}
-      onClick={props.onClick}
-      drivingTime={props.drivingTime}
-      hideTrack
-      className='rounded-none px-4 py-3'
-    />
+  return match ? (
+    <MatchRow item={match} hideTrack {...props} />
+  ) : (
+    <TimeEntryRow item={item} required={item.required} {...props} />
   )
 }
 
 export type TimeEntryListProps = {
   track?: string
-  user?: string
   session?: string
   entries: (TimeEntry & { required?: boolean })[]
   matches?: Match[]
-  filter?: FilterType
+  view?: View
+  tieBreakers?: boolean
 }
 
 export function TimeEntryList({
   track,
-  user,
   session,
   entries,
   matches,
-  filter = 'best',
+  view,
+  tieBreakers = false,
 }: Readonly<TimeEntryListProps>) {
   const { isLoggedIn, loggedInUser } = useAuth()
   const { tracks } = useData()
-  const [gapType, setGapType] = useState<GapType>('interval')
-  const [filterType, setFilterType] = useState<FilterType>(filter)
-  const [drivingTime, setDrivingTime] = useState(false)
+  const [showAll, setShowAll] = useState(false)
+  const [localView, setView] = useView(tieBreakers ? 'all' : 'best')
+  const {
+    gap: gapType,
+    filter: filterType,
+    driving: drivingTime,
+  } = view ?? localView
   const { open, openMatch } = useTimeEntryInput()
   const openBroadcast = useOpenMatchBroadcast()
 
@@ -258,11 +185,9 @@ export function TimeEntryList({
     ...entries,
     ...(matches ?? []).filter(hasWinnerDuration).map(matchToEntry),
   ]
-  const untimedMatches: ListEntry[] = session
-    ? (matches ?? [])
-        .filter(match => !hasWinnerDuration(match))
-        .map(matchToEntry)
-    : []
+  const untimedMatches: ListEntry[] = (matches ?? [])
+    .filter(match => (session || !match.session) && !hasWinnerDuration(match))
+    .map(matchToEntry)
   const filteredEntries = filterEntries(
     drivingTime
       ? allEntries.filter(e => e.chugDurationMs !== null)
@@ -271,8 +196,10 @@ export function TimeEntryList({
     durationOf
   )
   const trackInfo = tracks?.find(t => t.id === track)
+  const listStyle = view ? 'gap-0 divide-y border-t' : 'panel gap-0 divide-y'
+  const limit = view ? 6 : 10
   const grouping =
-    trackInfo && hasMedalTimes(trackInfo)
+    !view && trackInfo && hasMedalTimes(trackInfo)
       ? byMedal(trackInfo, durationOf)
       : undefined
 
@@ -281,17 +208,36 @@ export function TimeEntryList({
     else open(entry)
   }
 
+  function createButton(
+    label: string,
+    onClick: () => void,
+    variant: 'ghost' | 'outline' = 'ghost'
+  ) {
+    return (
+      <Button
+        variant={variant}
+        size='sm'
+        className='w-fit text-muted-foreground'
+        onClick={onClick}>
+        <PlusIcon />
+        {label}
+      </Button>
+    )
+  }
+  const star = <Asterisk className='size-4' />
+  function legend(title: string, symbol: ReactNode, color?: string) {
+    return (
+      <div className={symbol === '!' ? 'flex gap-2' : 'flex gap-1'}>
+        <Marker className={color} show symbol={symbol} />
+        <p className='line-clamp-1 truncate text-muted-foreground'>{title}</p>
+      </div>
+    )
+  }
+  const newRun = () => open({ track, session })
   if (allEntries.length === 0 && untimedMatches.length === 0) {
     return (
       <Empty className='border border-input text-sm text-muted-foreground'>
-        <Button
-          variant='outline'
-          size='sm'
-          className='w-fit text-muted-foreground'
-          onClick={() => open({ track, user, session })}>
-          <PlusIcon />
-          {loc.no.timeEntry.input.create.title}
-        </Button>
+        {createButton('Ny kjøring', newRun, 'outline')}
       </Empty>
     )
   }
@@ -300,80 +246,49 @@ export function TimeEntryList({
     <div className='flex flex-col gap-2'>
       {allEntries.length > 0 && (
         <>
-          <div className='flex w-full flex-wrap items-center justify-between gap-2'>
-            <ToggleGroup
-              type='single'
-              value={filterType}
-              onValueChange={value => {
-                if (value !== '') setFilterType(value as FilterType)
-              }}
-              variant='outline'
-              size='sm'>
-              <ToggleGroupItem value='all' aria-label='Show all entries'>
-                All
-              </ToggleGroupItem>
-              <ToggleGroupItem
-                value='best'
-                aria-label='Show best entry per user'>
-                Best
-              </ToggleGroupItem>
-              <ToggleGroupItem
-                value='latest'
-                aria-label='Show latest entry per user'>
-                Latest
-              </ToggleGroupItem>
-            </ToggleGroup>
-
-            <Label className='ml-auto'>
-              {loc.no.timeEntry.drivingTime}
-              <Switch checked={drivingTime} onCheckedChange={setDrivingTime} />
-            </Label>
-
-            <ToggleGroup
-              type='single'
-              value={gapType}
-              onValueChange={value => {
-                if (value !== '') setGapType(value as GapType)
-              }}
-              variant='outline'
-              size='sm'>
-              <ToggleGroupItem value='leader' aria-label='Gap to leader'>
-                {loc.no.timeEntry.gap.leader}
-              </ToggleGroupItem>
-              <ToggleGroupItem value='interval' aria-label='Gap to previous'>
-                {loc.no.timeEntry.gap.interval}
-              </ToggleGroupItem>
-            </ToggleGroup>
-          </div>
-
+          {!view && !tieBreakers && (
+            <div className='toolbar mb-3'>
+              <h2>Rundetider</h2>
+              <ViewMenu view={localView} onChange={setView} />
+            </div>
+          )}
           <GroupedList
             items={filteredEntries}
             Row={TimeEntryListItem}
             getKey={entry => entry.id}
             grouping={grouping}
-            totalLimit={10}
-            itemsClassName='gap-0 rounded-sm bg-background-secondary'
+            paired={!!grouping}
+            totalLimit={tieBreakers ? undefined : limit}
+            itemsClassName={
+              tieBreakers
+                ? twMerge(
+                    'desktop:block desktop:columns-2 gap-0 divide-y border-t [&>*]:break-inside-avoid',
+                    !showAll && 'max-md:[&>:nth-child(n+6)]:hidden'
+                  )
+                : listStyle
+            }
             rowProps={entry => {
               const i = filteredEntries.indexOf(entry)
               return {
                 item: entry,
-                required: entry.required === true,
-                gap: getGap(
-                  i + 1,
-                  entry,
-                  gapType === 'interval'
-                    ? filteredEntries.at(i - 1)
-                    : undefined,
-                  gapType === 'leader' ? filteredEntries.at(0) : undefined,
-                  durationOf
-                ),
+                gap: getGap(filteredEntries, i, durationOf),
                 drivingTime,
                 onClick: () => openEntry(entry),
-                className: 'px-4 py-3',
+                className: 'px-3 py-3 min-h-12 gap-2 desktop:gap-3',
                 gapType,
               }
             }}
           />
+          {tieBreakers && filteredEntries.length > 5 && (
+            <Button
+              type='button'
+              variant='outline'
+              aria-expanded={showAll}
+              className='md:hidden'
+              onClick={() => setShowAll(!showAll)}>
+              {showAll ? 'Vis færre' : `Vis alle ${filteredEntries.length}`}
+            </Button>
+          )}
         </>
       )}
 
@@ -383,62 +298,32 @@ export function TimeEntryList({
           Row={TimeEntryListItem}
           getKey={entry => entry.id}
           grouping={byUntimed}
-          itemsClassName='gap-0 rounded-sm bg-background-secondary'
+          itemsClassName={listStyle}
           rowProps={entry => ({
             item: entry,
             onClick: () => openEntry(entry),
-            className: 'px-4 py-3',
+            className: 'px-3 py-3 min-h-12 gap-2 desktop:gap-3',
           })}
         />
       )}
 
       <div className='flex flex-wrap items-center gap-x-4 gap-y-2'>
         <div className='mr-auto flex'>
-          {isLoggedIn && (
-            <Button
-              variant='ghost'
-              size='sm'
-              className='w-fit text-muted-foreground'
-              onClick={() => open({ track, user, session })}>
-              <PlusIcon />
-              {loc.no.timeEntry.input.create.title}
-            </Button>
-          )}
-          {canCreateMatch && (
-            <Button
-              variant='ghost'
-              size='sm'
-              className='w-fit text-muted-foreground'
-              onClick={() => openMatch({ track, user1: user, session })}>
-              <PlusIcon />
-              {loc.no.match.new}
-            </Button>
-          )}
+          {!view &&
+            !tieBreakers &&
+            isLoggedIn &&
+            createButton('Ny kjøring', newRun)}
+          {!view &&
+            !tieBreakers &&
+            canCreateMatch &&
+            createButton(loc.no.match.new, () => openMatch({ track, session }))}
         </div>
-        {[...filteredEntries, ...untimedMatches].some(e => e.comment) && (
-          <div className='flex gap-1'>
-            <Marker show Icon={Asterisk} />
-            <p className='line-clamp-1 truncate text-muted-foreground'>
-              {loc.no.match.form.comment}
-            </p>
-          </div>
-        )}
-        {entries.find(e => e.tieBreaker) && (
-          <div className='flex gap-1'>
-            <Marker className='text-yellow-500' show Icon={Asterisk} />
-            <p className='line-clamp-1 truncate text-muted-foreground'>
-              {loc.no.tournament.tieBreakers}
-            </p>
-          </div>
-        )}
-        {entries.find(e => e.required) && (
-          <div className='flex gap-2'>
-            <Marker show symbol='!' />
-            <p className='line-clamp-1 truncate text-muted-foreground'>
-              {loc.no.tournament.requiredTieBreaker}
-            </p>
-          </div>
-        )}
+        {[...filteredEntries, ...untimedMatches].some(e => e.comment) &&
+          legend(loc.no.match.form.comment, star)}
+        {entries.some(e => e.tieBreaker) &&
+          legend(loc.no.tournament.tieBreakers, star, 'text-yellow-500')}
+        {entries.some(e => e.required) &&
+          legend(loc.no.tournament.requiredTieBreaker, '!')}
       </div>
     </div>
   )

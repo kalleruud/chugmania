@@ -7,12 +7,10 @@ import { toast } from 'sonner'
 import { twMerge } from 'tailwind-merge'
 import type { UserRole } from '../../../backend/database/schema'
 import { CalendarField, Field, SelectField } from '../FormFields'
-import { Label } from '../ui/label'
 
 type UserFormProps = {
   user?: UserInfo
   variant: 'login' | 'create' | 'edit'
-  disabled?: boolean
   onSubmitResponse?: (success: boolean) => void
 } & ({ variant: 'edit'; user: UserInfo } | { variant: 'login' | 'create' }) &
   ComponentProps<'form'>
@@ -21,12 +19,11 @@ export default function UserForm({
   user,
   variant,
   className,
-  disabled,
   onSubmitResponse,
   onSubmit,
   ...rest
 }: Readonly<UserFormProps>) {
-  const { socket } = useConnection()
+  const { socket, isConnected } = useConnection()
   const { login, loggedInUser, isLoggedIn } = useAuth()
 
   const [email, setEmail] = useState(user?.email ?? '')
@@ -41,87 +38,75 @@ export default function UserForm({
   )
 
   const isAdmin = isLoggedIn && loggedInUser.role === 'admin'
-  const isSelf = isLoggedIn && loggedInUser.id === user?.id
+
   const isEditing = variant === 'edit'
   const isCreating = variant === 'create'
   const isLoggingIn = variant === 'login'
 
-  const canEdit = isEditing && (isSelf || isAdmin)
-
+  const [pending, setPending] = useState(false)
   function handleSubmit(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault()
-    switch (variant) {
-      case 'login':
-        login?.({ email, password }).then(() => onSubmitResponse?.(isLoggedIn))
-        return
-      case 'edit':
-        return toast.promise(
-          socket
-            .emitWithAck('edit_user', {
-              id: user.id,
-              email,
-              firstName,
-              lastName,
-              shortName,
-              password,
-              newPassword,
-              role,
-              createdAt,
-            })
-            .then(r => {
-              onSubmitResponse?.(r.success)
-              if (!r.success) throw new Error(r.message)
-              return r
-            }),
-          loc.no.user.edit.request
-        )
-
-      case 'create':
-        return toast.promise(
-          socket
-            .emitWithAck('register', {
-              email,
-              firstName,
-              lastName,
-              shortName,
-              password,
-              role,
-              createdAt,
-            })
-            .then(r => {
-              onSubmitResponse?.(r.success)
-              if (!r.success) throw new Error(r.message)
-              return r
-            }),
-          loc.no.user.create.request
-        )
+    if (pending) return
+    if (!isConnected) return toast.error(loc.no.broadcast.offline)
+    if (variant === 'login') {
+      login?.({ email, password }).then(() => onSubmitResponse?.(isLoggedIn))
+      return
     }
+    setPending(true)
+    const fields = {
+      email,
+      firstName,
+      lastName,
+      shortName,
+      password,
+      role,
+      createdAt,
+    }
+    socket.timeout(10_000)
+    const request =
+      variant === 'edit'
+        ? socket.emitWithAck('edit_user', {
+            id: user.id,
+            ...fields,
+            newPassword,
+          })
+        : socket.emitWithAck('register', fields)
+    return toast.promise(
+      request
+        .finally(() => setPending(false))
+        .then(r => {
+          onSubmitResponse?.(r.success)
+          if (!r.success) throw new Error(r.message)
+          return r
+        }),
+      loc.no.user[variant].request
+    )
   }
 
   return (
     <form
-      className={twMerge('grid gap-4', className)}
+      className={twMerge('grid gap-5', className)}
       onSubmit={onSubmit ?? handleSubmit}
       {...rest}>
       <Field
         id='email'
         name={loc.no.user.form.email}
         type='email'
-        disabled={disabled && canEdit}
+        disabled={pending}
         required
         value={email}
         onChange={e => setEmail(e.target.value.toLowerCase())}
-        placeholder='cumguzzler69@chugmania.no'
+        placeholder='deg@eksempel.no'
       />
 
       <div
-        className='grid grid-cols-2 gap-x-2 gap-y-4'
+        className='grid grid-cols-2 gap-x-3 gap-y-5'
         hidden={!isEditing && !isCreating}>
         <Field
           id='first_name'
           name={loc.no.user.form.firstName}
           type='text'
-          disabled={disabled && canEdit}
+          disabled={pending}
           required
           hidden={isLoggingIn}
           value={firstName}
@@ -133,7 +118,7 @@ export default function UserForm({
           id='last_name'
           name={loc.no.user.form.lastName}
           type='text'
-          disabled={disabled && canEdit}
+          disabled={pending}
           required
           hidden={isLoggingIn}
           value={lastName}
@@ -145,7 +130,7 @@ export default function UserForm({
           id='short_name'
           name={loc.no.user.form.shortName}
           type='text'
-          disabled={disabled && canEdit}
+          disabled={pending}
           minLength={2}
           maxLength={4}
           required
@@ -158,26 +143,22 @@ export default function UserForm({
         <SelectField
           id='role'
           hidden={!isAdmin}
-          disabled={disabled}
+          disabled={pending}
           required
           value={role}
           onValueChange={setRole}
           name={loc.no.user.form.role}
-          entries={Object.entries(loc.no.user.role).map(([key, label]) => ({
-            key: key as UserRole,
-            label,
-          }))}
+          entries={loc.no.user.role}
         />
       </div>
 
-      <div hidden={!isAdmin} className='-mx-3 flex flex-col gap-2'>
-        <Label className='pl-3'>{loc.no.user.form.advanced}</Label>
-        <div className='rounded-md border border-dashed border-border p-3'>
+      <div className='order-last' hidden={!isAdmin}>
+        <div>
           <CalendarField
             id='created_at'
             selected={createdAt}
             onSelect={setCreatedAt}
-            disabled={disabled}
+            disabled={pending}
             name={loc.no.user.form.createdAt}
           />
         </div>
@@ -191,7 +172,7 @@ export default function UserForm({
           }
           type='password'
           minLength={8}
-          disabled={disabled && canEdit}
+          disabled={pending}
           required
           hidden={isAdmin && !isCreating}
           value={password}
@@ -204,7 +185,7 @@ export default function UserForm({
           name={loc.no.user.form.newPassword}
           type='password'
           minLength={8}
-          disabled={disabled && canEdit}
+          disabled={pending}
           value={newPassword}
           hidden={!isEditing}
           onChange={e => setNewPassword(e.target.value)}

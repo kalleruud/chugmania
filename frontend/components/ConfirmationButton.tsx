@@ -1,5 +1,5 @@
 import loc from '@common/locale/locales'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Button } from './ui/button'
 
 type ConfirmationButtonProps = Parameters<typeof Button>[0] & {
@@ -16,34 +16,17 @@ export default function ConfirmationButton({
 }: Readonly<ConfirmationButtonProps>) {
   const [isConfirming, setIsConfirming] = useState(false)
   const [width, setWidth] = useState<number>()
-  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-
-  // Cleanup timeout on unmount
-  useEffect(() => {
-    return () => {
-      if (timeoutRef.current) clearTimeout(timeoutRef.current)
-    }
-  }, [])
-
-  // Reset confirmation state after duration
   useEffect(() => {
     if (!isConfirming) return
-
-    timeoutRef.current = setTimeout(() => {
-      setIsConfirming(false)
-    }, confirmDuration)
-
-    return () => {
-      if (timeoutRef.current) {
-        clearTimeout(timeoutRef.current)
-      }
-    }
+    const timer = setTimeout(() => setIsConfirming(false), confirmDuration)
+    return () => clearTimeout(timer)
   }, [isConfirming, confirmDuration])
 
   if (isConfirming)
     return (
       <Button
         {...props}
+        aria-label={confirmText}
         onClick={e => {
           if (form)
             (

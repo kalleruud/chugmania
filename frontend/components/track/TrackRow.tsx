@@ -1,13 +1,6 @@
-import {
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemMedia,
-  ItemTitle,
-} from '@/components/ui/item'
 import { useTrackImage } from '@/hooks/useTrackImage'
 import { getTrackName, type Track } from '@common/models/track'
-import { ChevronRight } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { Link } from 'react-router'
 import { twMerge } from 'tailwind-merge'
 import type { BaseRowProps } from '../row/RowProps'
@@ -26,78 +19,73 @@ export function TrackRow({
   const content = (
     <>
       {track && (
-        <ItemMedia className='size-12 overflow-hidden rounded-md bg-muted'>
+        <div
+          className={twMerge(
+            'relative grid h-14 w-24 shrink-0 place-items-center overflow-hidden rounded-xs bg-[#302c00]',
+            hideLink && '@max-[240px]/track:hidden',
+            !hideLink && 'desktop:h-24 desktop:w-44'
+          )}>
           {imageUrl && (
             <img
               src={imageUrl}
               alt=''
-              loading='lazy'
               onError={onError}
-              className='size-full object-cover'
+              loading='lazy'
+              className='absolute size-full object-cover'
             />
           )}
-        </ItemMedia>
+          <EnvironmentLogo
+            track={track}
+            className={twMerge(
+              'size-10',
+              imageUrl && 'absolute right-1 bottom-1 size-7 desktop:size-10'
+            )}
+          />
+        </div>
       )}
-      <ItemContent className='min-w-0 flex-row items-center justify-between gap-3'>
-        <ItemTitle className='w-auto min-w-0 flex-1 flex-col items-start gap-0 font-kh-interface text-2xl tracking-tight tabular-nums'>
-          <div className='flex w-full min-w-0 items-center gap-2'>
-            <span
-              className={twMerge(
-                'shrink-0 text-primary',
-                !track && 'text-muted-foreground'
-              )}>
-              #
-            </span>
-            {track ? (
-              <p className='min-w-0 truncate'>{getTrackName(track)}</p>
-            ) : (
-              <span className='text-muted-foreground/50'>000</span>
-            )}
-          </div>
-          {track?.nickname && (
-            <p className='w-full truncate text-sm font-bold text-muted-foreground uppercase'>
-              {'# ' + track.name}
-            </p>
+      <div className='min-w-0 flex-1'>
+        <div
+          className={twMerge(
+            'metric truncate',
+            hideLink
+              ? '@max-[240px]/track:wrap-anywhere @max-[240px]/track:whitespace-normal'
+              : 'desktop:text-2xl'
           )}
-        </ItemTitle>
-        {track && (
-          <div className='flex max-w-1/2 min-w-0 shrink-0 flex-wrap items-center justify-end gap-1.5'>
-            {track.metadata ? (
-              <TrackMinimapIcon track={track} />
-            ) : (
-              track.level && (
-                <TrackBadge variant='outline' trackLevel={track.level} />
-              )
-            )}
-            <EnvironmentLogo track={track} />
+          title={track ? getTrackName(track) : undefined}>
+          <span className='text-primary'># </span>
+          {track ? getTrackName(track) : '–'}
+        </div>
+        {track?.nickname && (
+          <div className='truncate font-kh-interface text-sm text-muted-foreground'>
+            # {track.name}
           </div>
         )}
-      </ItemContent>
-      {!hideLink && track && (
-        <ItemActions>
-          <ChevronRight className='size-4' />
-        </ItemActions>
+      </div>
+      {track && (
+        <span className={hideLink ? '@max-[240px]/track:hidden' : undefined}>
+          {!track.metadata?.route && track.level ? (
+            <TrackBadge trackLevel={track.level} />
+          ) : (
+            <TrackMinimapIcon track={track} className='size-11' />
+          )}
+        </span>
       )}
     </>
   )
-
-  const rowClassName = twMerge(
-    'gap-3 text-left',
-    highlight && 'bg-foreground/3',
+  const style = twMerge(
+    'flex min-w-0 items-center gap-3 p-2 text-left',
+    hideLink ? '@container/track' : 'hover:bg-muted desktop:gap-4 desktop:p-3',
+    highlight && 'bg-joined-surface',
     className
   )
-
-  if (hideLink || !track) {
-    return (
-      <Item key={track?.id} className={rowClassName} asChild>
-        <div>{content}</div>
-      </Item>
-    )
-  }
-
+  if (hideLink || !track) return <div className={style}>{content}</div>
   return (
-    <Item key={track.id} className={rowClassName} asChild>
-      <Link to={`/tracks/${track.id}`}>{content}</Link>
-    </Item>
+    <Link
+      onClick={e => e.stopPropagation()}
+      to={'/tracks/' + track.id}
+      className={style}>
+      {content}
+      <ArrowRight className='hidden size-4 shrink-0 text-muted-foreground desktop:block' />
+    </Link>
   )
 }

@@ -1,4 +1,18 @@
-import Combobox from '@/components/combobox'
+import ConfirmationButton from '@/components/ConfirmationButton'
+import TrackMinimapIcon from '@/components/track/TrackMinimapIcon'
+import { Button } from '@/components/ui/button'
+import { DialogFooter, DialogTitle } from '@/components/ui/dialog'
+import { NativeSelect } from '@/components/ui/native-select'
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover'
+import { Textarea } from '@/components/ui/textarea'
+import { useAuth } from '@/contexts/AuthContext'
+import { useConnection } from '@/contexts/ConnectionContext'
+import { useData } from '@/contexts/DataContext'
+import { useTrackImage } from '@/hooks/useTrackImage'
 import {
   getId,
   sessionToLookupItem,
@@ -6,414 +20,807 @@ import {
   userToLookupItem,
 } from '@/lib/lookup-utils'
 import loc from '@common/locale/locales'
-import { entryStatuses } from '@common/models/entry'
-import type { SessionWithSignups } from '@common/models/session'
+import type { EntryStatus } from '@common/models/entry'
+import type { Match, MatchStage } from '@common/models/match'
+import type { ErrorResponse, SuccessResponse } from '@common/models/socket.io'
 import type { TimeEntry } from '@common/models/timeEntry'
-import type { Track } from '@common/models/track'
-import type { UserInfo } from '@common/models/user'
+import { getTrackName, type Track } from '@common/models/track'
+import { getUserFullName } from '@common/models/user'
 import { isOngoing } from '@common/utils/date'
 import {
   durationToInputList,
   formatTime,
   inputListToMs,
 } from '@common/utils/time'
-import { PlusIcon, XMarkIcon } from '@heroicons/react/24/solid'
+import { stageName } from '@common/utils/tournament'
 import {
-  useRef,
-  useState,
-  type ComponentProps,
-  type Dispatch,
-  type KeyboardEvent,
-  type SetStateAction,
-  type SubmitEvent,
-} from 'react'
+  Beer,
+  Calendar,
+  Check,
+  ChevronDown,
+  CircleX,
+  Clock,
+  MessageSquare,
+  Trash2,
+  UserPlus,
+  X,
+} from 'lucide-react'
+import { useState, type ReactNode, type SubmitEvent } from 'react'
 import { useLocation } from 'react-router'
 import { toast } from 'sonner'
-import { twMerge } from 'tailwind-merge'
-import { useAuth } from '../../contexts/AuthContext'
-import { useConnection } from '../../contexts/ConnectionContext'
-import { useData } from '../../contexts/DataContext'
-import { TextField } from '../FormFields'
-import { SessionRow } from '../session/SessionRow'
-import { TrackRow } from '../track/TrackRow'
-import { Button } from '../ui/button'
-import { Label } from '../ui/label'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '../ui/select'
-import { Spinner } from '../ui/spinner'
-import UserRow from '../user/UserRow'
+import { DurationInput } from './DurationInput'
+import RunSelector from './RunSelector'
 
-// Stable keys for each digit position to avoid using array index as key
-const DIGIT_KEYS = ['m10', 'm1', 's10', 's1', 'ms100', 'ms10', 'ms1'] as const
-const DIGIT = /^\d$/
-
-export function DurationInput({
-  label,
-  digits,
-  setDigits,
+function TrackThumbnail({ track }: { track: Track }) {
+  const { imageUrl, onError } = useTrackImage(track)
+  return imageUrl ? (
+    <img
+      className='h-8 w-14 shrink-0 rounded-sm object-cover'
+      src={imageUrl}
+      onError={onError}
+      alt=''
+      loading='lazy'
+    />
+  ) : (
+    <TrackMinimapIcon track={track} className='h-8 w-14' />
+  )
+}
+function seat(
+  user?: string | null,
+  time?: number | null,
+  chug?: number | null
+) {
+  return {
+    user: user ?? null,
+    digits: durationToInputList(time),
+    chug: chug == null ? null : durationToInputList(chug),
+  }
+}
+type Seat = ReturnType<typeof seat>
+function Player({
+  value,
+  update,
+  locked,
+  dnf,
   disabled,
-  small,
+  placeholder,
+  resetting,
+  children,
 }: Readonly<{
-  label: string
-  digits: string[]
-  setDigits: Dispatch<SetStateAction<string[]>>
-  disabled?: boolean
-  small?: boolean
+  value: Seat
+  update: (value: Seat) => void
+  locked: boolean
+  dnf?: boolean
+  disabled: boolean
+  resetting: boolean
+  placeholder?: string
+  children?: ReactNode
 }>) {
-  const inputs = useRef<HTMLInputElement[]>([])
-
-  function setDigitAt(i: number, val: string) {
-    setDigits(prev => {
-      const next = prev.slice()
-      next[i] = val
-      return next
-    })
-  }
-
-  function setFocus(i: number) {
-    inputs.current[i]?.focus()
-  }
-
-  function handleKeyDown(index: number, e: KeyboardEvent<HTMLInputElement>) {
-    if (e.key === 'Tab') return
-
-    e.preventDefault()
-    switch (e.key) {
-      case 'ArrowLeft':
-        setFocus(index - 1)
-        break
-      case ' ':
-      case 'ArrowRight':
-        setFocus(index + 1)
-        break
-      case 'Backspace':
-      case 'Delete':
-        setDigitAt(index, '')
-        setFocus(index - 1)
-        break
-      default:
-        if (DIGIT.test(e.key)) {
-          setDigitAt(index, e.key)
-          setFocus(index + 1)
-        }
-    }
-  }
-
-  const separator = twMerge('font-f1', small ? 'text-lg' : 'text-2xl')
-
+  const { users } = useData()
+  const player = users?.find(u => u.id === value.user)
+  const code =
+    player?.shortName ?? player?.firstName ?? (placeholder || 'Velg spiller')
   return (
-    <div className='flex items-center justify-center gap-1'>
-      {digits.map((d, i) => (
-        <span key={DIGIT_KEYS[i]} className='flex items-center gap-1'>
-          <input
-            ref={el => {
-              if (el) inputs.current[i] = el
-            }}
-            disabled={disabled}
-            aria-label={`${label} ${i + 1}`}
-            value={d}
-            onChange={e => setDigitAt(i, e.target.value)}
-            placeholder='0'
-            onKeyDown={e => handleKeyDown(i, e)}
-            onFocus={e => e.currentTarget.select()}
-            onClick={e => e.currentTarget.select()}
-            className={twMerge(
-              'font-f1-bold rounded-md border border-input bg-background text-center text-2xl tabular-nums caret-transparent transition selection:bg-transparent invalid:border-red-500/30 invalid:bg-red-500/30 focus:border-primary focus:ring-ring dark:bg-input/30',
-              small ? 'h-10 w-7 text-lg sm:w-8' : 'h-16 w-8 sm:w-10'
+    <div className='grid min-w-0 flex-1 grid-cols-1 gap-3'>
+      <div className='flex min-w-0 items-center justify-between gap-2'>
+        <RunSelector
+          label='Søk etter navn eller kode'
+          items={(users ?? []).map(userToLookupItem)}
+          value={value.user}
+          onChange={u => update({ ...value, user: u?.id ?? null })}
+          disabled={locked}
+          optional>
+          <strong className='truncate font-f1 text-xl'>{code}</strong>
+          {player?.shortName && (
+            <span className='truncate'>{getUserFullName(player)}</span>
+          )}
+        </RunSelector>
+        {!value.chug && !disabled && !resetting && (
+          <Button
+            type='button'
+            size='sm'
+            variant='ghost'
+            className='text-muted-foreground'
+            onClick={() =>
+              update({ ...value, chug: durationToInputList(null) })
+            }>
+            <Beer />
+            Chuggetid
+          </Button>
+        )}
+        {children}
+      </div>
+      <DurationInput
+        label={code}
+        disabled={disabled || dnf || resetting}
+        digits={value.digits}
+        setDigits={digits => update({ ...value, digits })}
+      />
+      {!resetting && value.chug && (
+        <>
+          <div className='flex items-center gap-2'>
+            <Beer className='size-4' />
+            Chuggetid
+            {!disabled && (
+              <Button
+                className='ml-auto'
+                type='button'
+                variant='ghost'
+                size='icon-sm'
+                aria-label='Fjern chuggetid'
+                onClick={() =>
+                  update({
+                    ...value,
+                    chug: null,
+                  })
+                }>
+                <X />
+              </Button>
             )}
-            inputMode='numeric'
-            pattern={i === 0 || i === 2 ? '[0-5]' : '[0-9]'}
-            maxLength={1}
+          </div>
+          <DurationInput
+            small
+            label={code + ' chuggetid'}
+            disabled={disabled}
+            digits={value.chug}
+            setDigits={chug => update({ ...value, chug })}
           />
-          {i === 1 && <span className={separator}>:</span>}
-          {i === 3 && <span className={separator}>.</span>}
-        </span>
-      ))}
+        </>
+      )}
     </div>
   )
 }
 
-type LapTimeInputProps = {
-  inputTimeEntry: Partial<TimeEntry>
-  onSubmitResponse?: (success: boolean) => void
-  disabled?: boolean
-} & ComponentProps<'form'>
+type Props = {
+  lap?: Partial<TimeEntry>
+  match?: Partial<Match>
+  disabled: boolean
+  pending: boolean
+  setPending: (value: boolean) => void
+  close: () => void
+}
 
 export default function TimeEntryInput({
-  inputTimeEntry,
-  onSubmitResponse,
-  onSubmit,
+  lap,
+  match,
   disabled,
-  className,
-  ...rest
-}: Readonly<LapTimeInputProps>) {
-  const { socket } = useConnection()
+  pending,
+  setPending,
+  close,
+}: Readonly<Props>) {
   const { loggedInUser } = useAuth()
-  const { users, tracks, sessions, isLoadingData } = useData()
-  const location = useLocation()
-  const paramId = getId(location.pathname)
-
-  const currentOngoingSession = sessions?.find(s => isOngoing(s))
-
-  const isCreating = !inputTimeEntry.id
-
-  const initialUser: UserInfo | null = isCreating
-    ? (users?.find(u => u.id === (inputTimeEntry.user ?? paramId)) ??
-      loggedInUser ??
-      null)
-    : (users?.find(u => u.id === inputTimeEntry.user) ??
-      (loggedInUser?.role === 'user' ? loggedInUser : null))
-  const isSelectableTrack = (t: Track) =>
-    !t.deletedAt || (!isCreating && t.id === inputTimeEntry.track)
-  const initialTrack: Track | null = isCreating
-    ? (tracks?.find(
-        t => t.id === (inputTimeEntry.track ?? paramId) && isSelectableTrack(t)
-      ) ?? null)
-    : (tracks?.find(t => t.id === inputTimeEntry.track) ?? null)
-  const initialSession: SessionWithSignups | null = isCreating
-    ? (sessions?.find(u => u.id === inputTimeEntry.session) ??
-      currentOngoingSession ??
-      sessions?.find(u => u.id === paramId) ??
-      null)
-    : (sessions?.find(u => u.id === inputTimeEntry.session) ?? null)
-
-  const [digits, setDigits] = useState<string[]>(
-    durationToInputList(inputTimeEntry.duration)
+  const { socket, isConnected } = useConnection()
+  const { tracks, sessions, users } = useData()
+  const entry = match ?? lap ?? {}
+  const param = getId(useLocation().pathname)
+  const editing = !!entry.id
+  const moderator = loggedInUser?.role !== 'user'
+  const tournament = match?.tournament
+  const canManageStatus =
+    moderator ||
+    (!lap?.tieBreaker &&
+      (lap?.status === 'draft' || lap?.status === 'in_progress'))
+  const [duel, setDuel] = useState(!!match)
+  const [first, setFirst] = useState(() =>
+    seat(
+      match
+        ? match.user1
+        : (lap?.user ??
+            (!editing && moderator
+              ? users?.find(u => u.id === param)?.id
+              : undefined) ??
+            (editing && moderator ? null : loggedInUser?.id)),
+      match?.user1DurationMs ?? lap?.duration,
+      match?.user1ChugDurationMs ?? lap?.chugDurationMs
+    )
   )
-  const [showChug, setShowChug] = useState(
-    inputTimeEntry.chugDurationMs !== null &&
-      inputTimeEntry.chugDurationMs !== undefined
+  const [second, setSecond] = useState(() =>
+    seat(match?.user2, match?.user2DurationMs, match?.user2ChugDurationMs)
   )
-  const [chugDigits, setChugDigits] = useState<string[]>(
-    durationToInputList(inputTimeEntry.chugDurationMs)
+  const available =
+    tracks?.filter(t => !t.deletedAt || t.id === entry.track) ?? []
+  const [trackId, setTrack] = useState(
+    entry.track ??
+      ((!editing && available.find(t => t.id === param)?.id) || null)
   )
-
-  const [selectedUser, setSelectedUser] = useState(initialUser)
-  const [selectedTrack, setSelectedTrack] = useState(initialTrack)
-  const [selectedSession, setSelectedSession] = useState(initialSession)
-  const [comment, setComment] = useState(inputTimeEntry.comment ?? '')
-  const [status, setStatus] = useState<TimeEntry['status']>(
-    inputTimeEntry.status ?? 'completed'
+  const eligible = (sessions ?? []).filter(s => s.status !== 'cancelled')
+  const [sessionId, setSession] = useState(() => {
+    if (editing) return entry.session ?? null
+    const requested = eligible.find(s => s.id === (entry.session ?? param))
+    if (requested) return requested.id
+    if (entry.session || sessions?.some(s => s.id === param)) return null
+    return eligible.find(isOngoing)?.id ?? null
+  })
+  const track = tracks?.find(t => t.id === trackId)
+  const session = sessions?.find(s => s.id === sessionId)
+  const { imageUrl, onError } = useTrackImage(track)
+  const [comment, setComment] = useState(entry.comment || null)
+  const [stage, setStage] = useState(match?.stage ?? null)
+  const [pickedWinner, setWinner] = useState<string | null | undefined>(
+    match?.status === 'completed' ? match.winner : (match?.winner ?? undefined)
   )
-  const isDraft =
-    inputTimeEntry.status === 'draft' || inputTimeEntry.status === 'in_progress'
-  const isModerator = !!loggedInUser && loggedInUser.role !== 'user'
-
-  function handleSetStatus(value: string) {
-    const next = entryStatuses.find(s => s === value)
-    if (next) setStatus(next)
-  }
-
-  const durationInput = inputListToMs(digits)
-  const request = {
-    duration: durationInput === 0 ? null : durationInput,
-    chugDurationMs: showChug ? inputListToMs(chugDigits) : null,
+  const [status, setStatus] = useState<EntryStatus>(entry.status ?? 'planned')
+  const [dnf, setDnf] = useState(
+    !!lap && lap.status === 'completed' && !lap.duration
+  )
+  const [award, setAward] = useState<string | null>(null)
+  const [cancel, setCancel] = useState(false)
+  const [options, setOptions] = useState(false)
+  const locked = disabled || !!lap?.tieBreaker
+  const cancelled = status === 'cancelled' && !tournament?.awarded
+  const resetting = !!entry.webhookCapture && status === 'planned'
+  const time1 = inputListToMs(first.digits) || null
+  const time2 = inputListToMs(second.digits) || null
+  const faster = time1 && time2 && time1 !== time2
+  const fastest = faster && time1 < time2 ? first : second
+  const inferWinner =
+    pickedWinner === undefined &&
+    duel &&
+    status === 'completed' &&
+    !entry.webhookCapture &&
+    faster
+  const winner = inferWinner ? fastest.user : (pickedWinner ?? null)
+  const participants = [first.user, duel ? second.user : null]
+    .map(id => users?.find(u => u.id === id))
+    .filter(user => user !== undefined)
+  const winnerOptions = participants.map(u => (
+    <option key={u.id} value={u.id}>
+      {u.shortName ? u.shortName + ' · ' : ''}
+      {getUserFullName(u)}
+    </option>
+  ))
+  const leader = participants.find(u => u.id === fastest.user)
+  const result =
+    duel && status === 'completed' && faster && leader && leader.id === winner
+  const common = {
+    session: sessionId,
+    track: trackId,
     status,
-    user: selectedUser?.id ?? null,
-    track: selectedTrack?.id ?? null,
-    session: selectedSession?.id ?? null,
-    comment: comment.trim() === '' ? null : comment.trim(),
+    comment: comment?.trim() || null,
   }
-
-  if (isLoadingData) {
-    return (
-      <div className='flex h-32 w-full items-center-safe justify-center-safe'>
-        <Spinner className='size-6' />
-      </div>
+  const values = {
+    ...common,
+    user1: first.user,
+    user2: second.user,
+    user1DurationMs: time1,
+    user2DurationMs: time2,
+    user1ChugDurationMs: first.chug && (inputListToMs(first.chug) || null),
+    user2ChugDurationMs: second.chug && (inputListToMs(second.chug) || null),
+    stage,
+    winner,
+  }
+  const [initial] = useState(values)
+  const changes: Partial<typeof values> = Object.fromEntries(
+    Object.entries(values).filter(
+      ([key, v]) => v !== initial[key as keyof typeof values]
     )
-  }
-
-  function handleUpdate(e: SubmitEvent<HTMLFormElement>) {
-    e.preventDefault()
-    const id = inputTimeEntry.id
-    if (!id) return toast.error('Is not editing')
+  )
+  const busy = pending || !isConnected
+  function changeStatus(next: EntryStatus, failed = false) {
+    setOptions(false)
+    setStatus(next)
+    setDnf(failed)
+    if (next !== 'completed') setWinner(undefined)
     if (
-      inputTimeEntry.tieBreaker &&
-      request.status === 'completed' &&
-      !request.duration
-    )
-      return toast.error(loc.no.timeEntry.input.validationError)
-
-    toast.promise(
-      socket
-        .emitWithAck('edit_time_entry', {
-          id,
-          ...request,
-        })
-        .then(r => {
-          onSubmitResponse?.(r.success)
-          if (!r.success) throw new Error(r.message)
-        }),
-      loc.no.timeEntry.input.editRequest
-    )
+      next === 'planned' ||
+      failed ||
+      (!duel && !lap?.webhookCapture && next !== 'completed')
+    ) {
+      setFirst({ ...first, digits: durationToInputList(null) })
+      setSecond({ ...second, digits: durationToInputList(null) })
+    }
   }
-
-  function handleCreate(e: SubmitEvent<HTMLFormElement>) {
-    e.preventDefault()
-    const { user, track } = request
-    if (!user || !track)
-      return toast.error(loc.no.timeEntry.input.validationError)
-
-    toast.promise(
-      socket
-        .emitWithAck('post_time_entry', {
-          ...request,
-          user,
-          track,
-        })
-        .then(r => {
-          onSubmitResponse?.(r.success)
-          if (!r.success) throw new Error(r.message)
-        }),
-      {
-        ...loc.no.timeEntry.input.createRequest,
-        success: loc.no.timeEntry.input.createRequest.success(
-          request.duration ? formatTime(request.duration) : loc.no.timeEntry.dnf
-        ),
+  function updatePlayer(value: Seat, side: 'first' | 'second') {
+    const previous = side === 'first' ? first : second
+    if (previous.user !== value.user && previous.user === pickedWinner)
+      setWinner(undefined)
+    if (
+      inputListToMs(value.digits) &&
+      (status === 'planned' || (!duel && !entry.webhookCapture))
+    )
+      setStatus('completed')
+    if (side === 'first') setFirst(value)
+    else setSecond(value)
+  }
+  async function request(
+    action: () => Promise<SuccessResponse | ErrorResponse> | undefined,
+    onSuccess?: () => void
+  ) {
+    if (disabled || busy) return
+    setPending(true)
+    try {
+      socket.timeout(10_000)
+      const response = await action()
+      if (!response?.success)
+        throw new Error(
+          response?.message ?? loc.no.timeEntry.input.validationError
+        )
+      onSuccess?.()
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : String(error))
+    } finally {
+      setPending(false)
+    }
+  }
+  function submit(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (disabled || busy) return
+    if (
+      sessionId &&
+      (!editing || sessionId !== entry.session) &&
+      !eligible.some(s => s.id === sessionId)
+    )
+      return toast.error('Velg en aktiv session eller fjern valget.')
+    if (
+      !trackId &&
+      (!editing || (match?.id && !sessionId && (match.track || match.session)))
+    )
+      return toast.error('Velg en bane.')
+    if (!duel && !editing && !first.user) return toast.error('Velg en spiller.')
+    if (!cancel && !duel && status === 'completed' && !time1 && !dnf)
+      return toast.error('Registrer tid eller velg DNF.')
+    const next = {
+      ...common,
+      duration: time1,
+      user: first.user,
+      chugDurationMs: values.user1ChugDurationMs,
+    }
+    if (!cancel && match?.id && !Object.keys(changes).length) return close()
+    return request(
+      () => {
+        if (cancel) {
+          if (!entry.id) return
+          if (match)
+            return socket.emitWithAck('edit_match', {
+              id: entry.id,
+              ...changes,
+              status: 'cancelled',
+              winner: tournament ? award : null,
+            })
+          else
+            return socket.emitWithAck('edit_time_entry', {
+              id: entry.id,
+              status: 'cancelled',
+              ...(!lap?.webhookCapture && {
+                duration: null,
+                chugDurationMs: values.user1ChugDurationMs,
+              }),
+            })
+        } else if (duel) {
+          if (match?.id)
+            return socket.emitWithAck('edit_match', {
+              id: match.id,
+              ...changes,
+            })
+          else if (trackId)
+            return socket.emitWithAck('create_match', {
+              ...values,
+              track: trackId,
+            })
+        } else if (lap?.id)
+          return socket.emitWithAck('edit_time_entry', {
+            ...next,
+            id: lap.id,
+          })
+        else if (trackId && first.user)
+          return socket.emitWithAck('post_time_entry', {
+            ...next,
+            track: trackId,
+            user: first.user,
+          })
+      },
+      () => {
+        toast.success('Kjøringen er lagret.')
+        close()
       }
     )
   }
-
+  function remove() {
+    const id = entry.id
+    if (!id) return
+    return request(
+      () =>
+        match
+          ? socket.emitWithAck('delete_match', { id })
+          : socket.emitWithAck('edit_time_entry', {
+              id,
+              deletedAt: new Date(),
+            }),
+      close
+    )
+  }
+  function swap() {
+    const id = match?.id
+    if (!id) {
+      setFirst(second)
+      setSecond(first)
+      return
+    }
+    return request(() => socket.emitWithAck('swap_match_seats', { id }))
+  }
+  const canChangeStatus =
+    !disabled &&
+    !cancel &&
+    (!tournament || cancelled || (!!first.user && !!second.user))
+  let submitLabel = 'Lagre resultat'
+  if (cancel) submitLabel = 'Avlys kjøring'
+  else if (resetting) submitLabel = 'Nullstill tider'
+  else if (status === 'planned') submitLabel = 'Planlegg'
+  else if (status !== 'completed') submitLabel = 'Lagre'
+  let statusLabel: string = loc.no.common.status[status]
+  if (dnf) statusLabel = 'DNF'
+  else if (status === 'completed') statusLabel = 'Ferdig'
   return (
-    <form
-      className={twMerge('flex flex-col gap-6', className)}
-      onSubmit={onSubmit ?? (isCreating ? handleCreate : handleUpdate)}
-      {...rest}>
-      <div className='flex flex-col items-center gap-2'>
-        <DurationInput
-          label='Siffer'
-          digits={digits}
-          setDigits={setDigits}
-          disabled={disabled}
-        />
-        {showChug ? (
-          <fieldset className='min-w-0'>
-            <legend className='mb-1 w-full text-center text-sm text-muted-foreground'>
-              {loc.no.timeEntry.input.chug}
-            </legend>
-            <div className='relative'>
-              <DurationInput
-                small
-                label={loc.no.timeEntry.input.chug}
-                digits={chugDigits}
-                setDigits={setChugDigits}
-                disabled={disabled}
-              />
-              <Button
-                type='button'
-                variant='ghost'
-                size='icon'
-                className='absolute top-1/2 left-full ml-1 -translate-y-1/2'
-                aria-label={loc.no.common.remove}
-                disabled={disabled}
-                onClick={() => {
-                  setShowChug(false)
-                  setChugDigits(durationToInputList(null))
-                }}>
-                <XMarkIcon />
-              </Button>
-            </div>
-          </fieldset>
-        ) : (
-          <Button
-            type='button'
-            variant='ghost'
-            size='sm'
-            className='text-muted-foreground'
-            disabled={disabled}
-            onClick={() => setShowChug(true)}>
-            <PlusIcon />
-            {loc.no.timeEntry.input.chug}
-          </Button>
-        )}
-      </div>
-
-      <div className='flex flex-col gap-2'>
-        <Combobox
-          className='w-full'
-          required={true}
-          disabled={
-            disabled ||
-            inputTimeEntry.tieBreaker ||
-            loggedInUser?.role === 'user'
-          }
-          placeholder={loc.no.timeEntry.input.placeholder.user}
-          selected={selectedUser}
-          setSelected={value => setSelectedUser(value ?? null)}
-          limit={4}
-          align='start'
-          items={users.map(userToLookupItem)}
-          CustomRow={props => <UserRow {...props} hideRanking />}
-        />
-
-        <Combobox
-          className='w-full'
-          required={true}
-          disabled={
-            disabled ||
-            inputTimeEntry.tieBreaker ||
-            !!inputTimeEntry.webhookCapture
-          }
-          placeholder={loc.no.timeEntry.input.placeholder.track}
-          selected={selectedTrack}
-          setSelected={value => setSelectedTrack(value ?? null)}
-          limit={4}
-          align='start'
-          items={tracks.filter(isSelectableTrack).map(trackToLookupItem)}
-          CustomRow={TrackRow}
-        />
-
-        <Combobox
-          className='w-full'
-          required={false}
-          disabled={disabled || inputTimeEntry.tieBreaker}
-          placeholder={loc.no.timeEntry.input.placeholder.session}
-          selected={selectedSession}
-          setSelected={value => setSelectedSession(value ?? null)}
-          limit={4}
-          align='start'
-          items={sessions
-            .filter(s => s.status !== 'cancelled')
-            .map(sessionToLookupItem)}
-          CustomRow={SessionRow}
-        />
-
-        {(isModerator || isDraft) && (
-          <div className='flex flex-col gap-1'>
-            <Label htmlFor='time-entry-status'>
-              {loc.no.match.form.status}
-            </Label>
-            <Select
-              value={status}
-              onValueChange={handleSetStatus}
-              disabled={disabled}>
-              <SelectTrigger id='time-entry-status'>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {Object.entries(loc.no.common.status).map(([value, label]) => (
-                  <SelectItem key={value} value={value}>
-                    {label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+    <>
+      <DialogTitle className='sr-only'>
+        {editing ? 'Rediger kjøring' : 'Ny kjøring'}
+      </DialogTitle>
+      <form
+        data-duel={duel}
+        inert={pending}
+        aria-busy={pending}
+        onSubmit={submit}
+        className='flex min-h-0 flex-col'>
+        <div className='relative isolate grid shrink-0 grid-cols-1 gap-1 px-4 py-3 pr-14 md:px-5 md:pr-16'>
+          {imageUrl && (
+            <img
+              alt=''
+              src={imageUrl}
+              onError={onError}
+              className='absolute inset-y-0 right-0 -z-10 h-full w-3/5 [mask-image:linear-gradient(to_right,transparent,black)] object-cover opacity-70'
+            />
+          )}
+          <RunSelector
+            label='Søk etter session eller dato'
+            disabled={locked || !!tournament || cancel || cancelled}
+            value={sessionId}
+            items={eligible.map(sessionToLookupItem)}
+            optional
+            onChange={s => setSession(s?.id ?? null)}>
+            <Calendar />
+            <span className='truncate'>{session?.name ?? 'Velg session'}</span>
+          </RunSelector>
+          <div className='flex items-center gap-2'>
+            {track && <TrackMinimapIcon track={track} className='size-6' />}
+            <span
+              className='truncate font-kh-interface text-sm'
+              title={track?.name}>
+              #{track?.name ?? '–'}
+            </span>
+            <Popover open={options} onOpenChange={setOptions} modal>
+              <PopoverTrigger asChild>
+                <button
+                  disabled={!canChangeStatus}
+                  type='button'
+                  className='flex min-h-9 shrink-0 items-center gap-2 border-l pl-3'>
+                  {statusLabel}
+                  {canChangeStatus && <ChevronDown className='size-4' />}
+                </button>
+              </PopoverTrigger>
+              <PopoverContent align='start' className='grid w-64 p-2'>
+                {(!lap?.tieBreaker || moderator) && (
+                  <button
+                    type='button'
+                    className='nav-item aria-pressed:bg-selected-background'
+                    aria-pressed={status === 'planned'}
+                    onClick={() => changeStatus('planned')}>
+                    <Calendar />
+                    {entry.webhookCapture
+                      ? 'Planlagt – nullstill tider'
+                      : 'Planlagt'}
+                    {status === 'planned' && (
+                      <Check className='ml-auto text-ring' />
+                    )}
+                  </button>
+                )}
+                <button
+                  type='button'
+                  className='nav-item'
+                  onClick={() => changeStatus('completed')}>
+                  <Clock />
+                  Registrer tid
+                </button>
+                {!duel && !lap?.tieBreaker && (
+                  <button
+                    type='button'
+                    className='nav-item'
+                    onClick={() => changeStatus('completed', true)}>
+                    <CircleX />
+                    DNF <span className='ml-auto text-sm'>Fullførte ikke</span>
+                  </button>
+                )}
+                {canManageStatus &&
+                  !tournament &&
+                  (['draft', 'in_progress'] as EntryStatus[]).map(s => (
+                    <button
+                      type='button'
+                      key={s}
+                      className='nav-item'
+                      onClick={() => changeStatus(s)}>
+                      {loc.no.common.status[s]}
+                    </button>
+                  ))}
+                {editing && canManageStatus && (!cancelled || tournament) && (
+                  <button
+                    className='nav-item border-t text-destructive'
+                    type='button'
+                    onClick={() => {
+                      setOptions(false)
+                      setAward(null)
+                      setCancel(true)
+                    }}>
+                    <X />
+                    {cancelled ? 'Tildel seier' : 'Avlys kjøring'}
+                  </button>
+                )}
+              </PopoverContent>
+            </Popover>
           </div>
-        )}
-        <TextField
-          id='comment'
-          name='Comment'
-          disabled={disabled}
-          onChange={e => setComment(e.target.value)}
-          value={comment}
-          placeholder={loc.no.timeEntry.input.placeholder.comment}
-        />
-      </div>
-    </form>
+          <RunSelector
+            label='Søk etter bane eller nummer'
+            prefix={item => <TrackThumbnail track={item} />}
+            items={available.map(t => ({
+              ...trackToLookupItem(t),
+              label: getTrackName(t),
+              sublabel: t.nickname ? '#' + t.name : null,
+            }))}
+            optional={!!match?.id && !!sessionId && !tournament}
+            value={trackId}
+            disabled={locked || !!entry.webhookCapture || cancel || cancelled}
+            onChange={t => setTrack(t?.id ?? null)}>
+            <span className='truncate font-f1 text-xl font-bold uppercase md:text-3xl'>
+              {track ? getTrackName(track) : 'Velg bane'}
+            </span>
+          </RunSelector>
+        </div>
+        <div className='min-h-0 overflow-y-auto overscroll-contain p-4'>
+          {cancel ? (
+            <div className='grid gap-3'>
+              <h3>Avlys kjøring?</h3>
+              {participants.map(u => (
+                <p key={u.id}>
+                  <strong>{u.shortName}</strong> {getUserFullName(u)}
+                </p>
+              ))}
+              {tournament && (
+                <label className='grid gap-2'>
+                  Tildel seier
+                  <NativeSelect
+                    value={award ?? ''}
+                    onChange={e => setAward(e.target.value || null)}>
+                    <option value=''>Ingen</option>
+                    {winnerOptions}
+                  </NativeSelect>
+                </label>
+              )}
+              <p className='text-muted-foreground'>
+                {lap && !lap.webhookCapture && (lap.duration || time1)
+                  ? 'Rundetiden slettes når du avlyser. Chuggetiden beholdes.'
+                  : 'Du kan gjenopprette kjøringen senere.'}
+              </p>
+            </div>
+          ) : (
+            <>
+              {cancelled && !disabled && (
+                <p className='mb-3 text-sm text-muted-foreground'>
+                  Velg ny status under «Avlyst» for å gjenopprette kjøringen.
+                </p>
+              )}
+              <div className='flex flex-col gap-3 md:flex-row md:items-start'>
+                <Player
+                  value={first}
+                  update={v => updatePlayer(v, 'first')}
+                  locked={
+                    locked ||
+                    !moderator ||
+                    (!!tournament &&
+                      !tournament.editableSlots.includes('user1'))
+                  }
+                  resetting={resetting}
+                  placeholder={tournament?.slot1}
+                  disabled={disabled}
+                  dnf={dnf}
+                />
+                {duel && (
+                  <>
+                    <span className='self-center font-f1 font-bold text-muted-foreground'>
+                      VS
+                    </span>
+                    <Player
+                      value={second}
+                      update={v => updatePlayer(v, 'second')}
+                      locked={
+                        disabled ||
+                        (!!tournament &&
+                          !tournament.editableSlots.includes('user2'))
+                      }
+                      resetting={resetting}
+                      placeholder={tournament?.slot2}
+                      disabled={disabled}>
+                      {!editing && (
+                        <Button
+                          type='button'
+                          variant='ghost'
+                          size='icon-sm'
+                          aria-label='Fjern motstander'
+                          onClick={() => {
+                            setDuel(false)
+                            setSecond(seat())
+                            setStage(null)
+                            if (time1) setStatus('completed')
+                            setWinner(undefined)
+                          }}>
+                          <X />
+                        </Button>
+                      )}
+                    </Player>
+                  </>
+                )}
+              </div>
+              {duel && (
+                <div className='mt-5 grid grid-cols-2 items-end gap-2 sm:grid-cols-[1fr_1fr_auto]'>
+                  <label className='grid min-w-0 gap-1 text-sm'>
+                    Nivå
+                    <NativeSelect
+                      className='w-full'
+                      value={stage ?? ''}
+                      disabled={disabled || !!tournament}
+                      onChange={e =>
+                        setStage((e.target.value || null) as MatchStage | null)
+                      }>
+                      <option value=''>Ingen</option>
+                      {stage?.startsWith('round_') && (
+                        <option value={stage}>{stageName(stage)}</option>
+                      )}
+                      {Object.entries(loc.no.match.stage).map(([key, name]) => (
+                        <option key={key} value={key}>
+                          {name}
+                        </option>
+                      ))}
+                    </NativeSelect>
+                  </label>
+                  <label className='grid min-w-0 gap-1 text-sm'>
+                    Vinner
+                    <NativeSelect
+                      className='w-full'
+                      disabled={disabled}
+                      value={winner ?? ''}
+                      onChange={e => {
+                        setWinner(e.target.value || null)
+                        if (
+                          !e.target.value &&
+                          tournament &&
+                          status === 'completed' &&
+                          !entry.webhookCapture
+                        )
+                          setStatus('planned')
+                        if (
+                          e.target.value &&
+                          !(status === 'cancelled' && tournament?.awarded)
+                        )
+                          setStatus('completed')
+                      }}>
+                      <option
+                        value=''
+                        disabled={
+                          !!tournament &&
+                          !!entry.webhookCapture &&
+                          status === 'completed'
+                        }>
+                        Ingen
+                      </option>
+                      {winnerOptions}
+                    </NativeSelect>
+                  </label>
+                  {!disabled && (
+                    <Button
+                      type='button'
+                      variant='outline'
+                      disabled={
+                        busy ||
+                        !first.user ||
+                        !second.user ||
+                        (editing && !!Object.keys(changes).length)
+                      }
+                      onClick={swap}>
+                      Bytt plass
+                    </Button>
+                  )}
+                </div>
+              )}
+              {comment !== null && (
+                <div className='mt-4'>
+                  <div className='toolbar'>
+                    <label htmlFor='run-comment'>Kommentar</label>
+                    {!disabled && (
+                      <Button
+                        type='button'
+                        aria-label='Fjern kommentar'
+                        variant='ghost'
+                        size='icon-sm'
+                        onClick={() => {
+                          setComment(null)
+                        }}>
+                        <X />
+                      </Button>
+                    )}
+                  </div>
+                  <Textarea
+                    id='run-comment'
+                    value={comment}
+                    disabled={disabled}
+                    onChange={e => setComment(e.target.value)}
+                  />
+                </div>
+              )}
+            </>
+          )}
+        </div>
+        <DialogFooter className='items-center gap-2 p-4'>
+          {!disabled && !cancel && (
+            <>
+              {!editing && !duel && moderator && (
+                <Button
+                  variant='outline'
+                  type='button'
+                  onClick={() => {
+                    setDnf(false)
+                    setDuel(true)
+                  }}>
+                  <UserPlus />
+                  Motstander
+                </Button>
+              )}
+              {comment === null && (
+                <Button
+                  variant='ghost'
+                  type='button'
+                  aria-label='Kommentar'
+                  onClick={() => setComment('')}>
+                  <MessageSquare />
+                  <span className='max-md:hidden'>Kommentar</span>
+                </Button>
+              )}
+              {result && (
+                <span className='metric text-sm'>
+                  {leader.shortName} −
+                  {formatTime(Math.abs(time1 - time2), true)}
+                </span>
+              )}
+            </>
+          )}
+          {editing &&
+            !disabled &&
+            !tournament &&
+            !lap?.tieBreaker &&
+            !cancel && (
+              <ConfirmationButton
+                type='button'
+                variant='destructive'
+                aria-label='Slett'
+                disabled={busy}
+                onClick={remove}>
+                <Trash2 />
+              </ConfirmationButton>
+            )}
+          <Button
+            className='ml-auto'
+            type='button'
+            variant='outline'
+            disabled={pending}
+            onClick={cancel ? () => setCancel(false) : close}>
+            {cancel ? 'Behold' : disabled || cancelled ? 'Lukk' : 'Avbryt'}
+          </Button>
+          {!disabled && (
+            <Button
+              type='submit'
+              variant={cancel || resetting ? 'destructive' : 'default'}
+              disabled={busy}>
+              {submitLabel}
+            </Button>
+          )}
+        </DialogFooter>
+      </form>
+    </>
   )
 }

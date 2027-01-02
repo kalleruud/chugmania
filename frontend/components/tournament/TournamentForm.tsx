@@ -15,14 +15,12 @@ import {
   stageName,
   tournamentEnabled,
 } from '@common/utils/tournament'
-import { useState } from 'react'
 import { toast } from 'sonner'
 import ComboboxMulti from '../ComboboxMulti'
 import Combobox from '../combobox'
 import { TrackRow } from '../track/TrackRow'
 import { Button } from '../ui/button'
 import { NativeSelect } from '../ui/native-select'
-import DeleteTournamentDialog from './DeleteTournamentDialog'
 
 const bracketGroups = [1, 2, 4, 8, 16]
 const allGroups = Array.from({ length: 16 }, (_, i) => i + 1)
@@ -32,17 +30,20 @@ export default function TournamentForm({
   draft,
   configKey,
   conflict,
+  busy,
+  setBusy,
   change,
 }: Readonly<{
   details: TournamentDetails
   draft?: TournamentConfig
   configKey?: string | null
   conflict: boolean
+  busy: boolean
+  setBusy: (value: boolean) => void
   change: (next?: TournamentConfig) => void
 }>) {
   const { socket, isConnected } = useConnection()
   const { tracks, applyTournamentDetails } = useData()
-  const [busy, setBusy] = useState(false)
   const disabled = busy || !isConnected || details.cancelled || conflict
   const config = draft ?? details.config
   const dirty = !!draft
@@ -101,16 +102,6 @@ export default function TournamentForm({
 
   return (
     <section className='flex min-w-0 flex-col gap-4 rounded-sm border bg-background p-4'>
-      <header className='flex items-center justify-between gap-2'>
-        <h3>{loc.no.tournament.adminPanel}</h3>
-        {configKey && (
-          <DeleteTournamentDialog
-            session={config.session}
-            isDraft
-            disabled={busy || dirty}
-          />
-        )}
-      </header>
       <fieldset disabled={disabled} className='flex min-w-0 flex-col gap-4'>
         <div className='flex gap-2'>
           <label className='w-full'>
@@ -190,7 +181,6 @@ export default function TournamentForm({
             setSelected={item =>
               change({ ...config, tieBreakerTrack: item?.id ?? null })
             }
-            required
             placeholder={loc.no.tournament.tieBreakerTrackRequired}
           />
         </label>
@@ -218,12 +208,6 @@ export default function TournamentForm({
           </div>
         ))}
       </fieldset>
-      {details.notReadyReason &&
-        details.notReadyReason !== loc.no.tournament.awaitingSignups && (
-          <p role='status' className='text-sm text-muted-foreground'>
-            {details.notReadyReason}
-          </p>
-        )}
       {dirty && (
         <p role='status' className='text-sm text-muted-foreground'>
           {loc.no.tournament.unsaved}

@@ -6,12 +6,12 @@ import type { TrackLevel } from '../../../backend/database/schema'
 import MinimapLine from './MinimapLine'
 
 const levelColors: Record<TrackLevel, string> = {
-  white: 'text-white',
-  green: 'text-green-400',
-  blue: 'text-sky-400',
+  white: 'text-route-line',
+  green: 'text-route-green',
+  blue: 'text-route-blue',
   red: 'text-red-400',
   black: 'text-neutral-400',
-  custom: 'text-amber-300',
+  custom: 'text-maybe',
 }
 
 const { size, stroke, gap } = ICON_STYLE

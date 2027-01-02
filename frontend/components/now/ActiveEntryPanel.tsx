@@ -7,7 +7,6 @@ import type { QueuedEntry } from '@common/models/activeEntry'
 import type { SessionWithSignups } from '@common/models/session'
 import { pendingMatches } from '@common/utils/tournament'
 import { Radio } from 'lucide-react'
-import type { ComponentProps } from 'react'
 import { twMerge } from 'tailwind-merge'
 import MatchCard from '../match/MatchCard'
 import MatchRow from '../match/MatchRow'
@@ -15,17 +14,18 @@ import { PageHeader, PageSubheader } from '../PageHeader'
 import TimeEntryCard from '../timeentries/TimeEntryCard'
 import TimeEntryRow from '../timeentries/TimeEntryRow'
 import TournamentPace from '../tournament/TournamentPace'
+import TournamentProgress from '../tournament/TournamentProgress'
 
 type ActiveEntryPanelProps = {
   session: SessionWithSignups
-  nextCount?: number
-} & ComponentProps<'section'>
+  embedded?: boolean
+  className?: string
+}
 
 export default function ActiveEntryPanel({
   className,
   session,
-  nextCount = 2,
-  ...props
+  embedded,
 }: Readonly<ActiveEntryPanelProps>) {
   const { activeEntryQueues, tournaments } = useData()
   const { loggedInUser } = useAuth()
@@ -40,7 +40,7 @@ export default function ActiveEntryPanel({
   }
 
   const nowTrack = queue.now.entry.track
-  const next = queue.next.slice(0, nextCount)
+  const next = queue.next.slice(0, 2)
   const nowId = queue.now.entry.id
   const tournament = tournaments?.find(
     ({ config, status }) =>
@@ -60,60 +60,68 @@ export default function ActiveEntryPanel({
       data-now-panel={session.id}
       tabIndex={-1}
       aria-label={`${loc.no.activeEntry.live}: ${session.name}`}
-      className={twMerge('flex flex-col gap-2 outline-none', className)}
-      {...props}>
-      <PageHeader
-        title={loc.no.activeEntry.live}
-        description={session.name}
-        to={'/sessions/' + session.id}
-        Icon={Radio}
-        iconClassName='motion-safe:animate-pulse'
-      />
-
-      <TournamentPace session={session.id} />
-
-      {queue.now.kind === 'match' ? (
-        <MatchCard item={queue.now.entry} onClick={onOpen(queue.now)} />
-      ) : (
-        <TimeEntryCard item={queue.now.entry} onClick={onOpen(queue.now)} />
+      className={twMerge('flex flex-col gap-2 outline-none', className)}>
+      {!embedded && (
+        <PageHeader
+          title={loc.no.activeEntry.live}
+          description={session.name}
+          to={'/sessions/' + session.id}
+          icon={
+            <Radio className='size-6 text-primary motion-safe:animate-pulse' />
+          }
+        />
       )}
+      <div className='grid min-w-0 gap-2 desktop:grid-cols-2'>
+        {queue.now.kind === 'match' ? (
+          <MatchCard item={queue.now.entry} onClick={onOpen(queue.now)} />
+        ) : (
+          <TimeEntryCard item={queue.now.entry} onClick={onOpen(queue.now)} />
+        )}
 
-      {next.length > 0 && (
-        <div className='flex flex-col gap-2'>
-          <PageSubheader title={loc.no.activeEntry.next} />
-          {next.map(queued =>
-            queued.kind === 'match' ? (
+        <div className='grid min-w-0 content-start gap-2'>
+          {tournament ? (
+            <TournamentProgress details={tournament} live />
+          ) : (
+            <TournamentPace session={session.id} />
+          )}
+          {next.length > 0 && (
+            <div className='panel flex flex-col divide-y [&>div]:px-4'>
+              <PageSubheader title={loc.no.activeEntry.next} />
+              {next.map(queued =>
+                queued.kind === 'match' ? (
+                  <MatchRow
+                    key={queued.entry.id}
+                    item={queued.entry}
+                    hideTrack={queued.entry.track === nowTrack}
+                    className='bg-background-secondary px-4 py-3'
+                    onClick={onOpen(queued)}
+                  />
+                ) : (
+                  <TimeEntryRow
+                    key={queued.entry.id}
+                    item={queued.entry}
+                    className='bg-background-secondary px-4 py-3'
+                    onClick={onOpen(queued)}
+                    showTrack
+                  />
+                )
+              )}
+            </div>
+          )}
+
+          {ownNext && !isListed && (
+            <div className='panel flex flex-col divide-y [&>div]:px-4'>
+              <PageSubheader title={loc.no.activeEntry.ownNext} />
               <MatchRow
-                key={queued.entry.id}
-                item={queued.entry}
-                hideTrack={queued.entry.track === nowTrack}
+                item={ownNext}
+                hideTrack={ownNext.track === nowTrack}
                 className='bg-background-secondary px-4 py-3'
-                onClick={onOpen(queued)}
+                onClick={() => openBroadcast(ownNext)}
               />
-            ) : (
-              <TimeEntryRow
-                key={queued.entry.id}
-                item={queued.entry}
-                className='bg-background-secondary px-4 py-3'
-                onClick={onOpen(queued)}
-                showTrack
-              />
-            )
+            </div>
           )}
         </div>
-      )}
-
-      {ownNext && !isListed && (
-        <div className='flex flex-col gap-2'>
-          <PageSubheader title={loc.no.activeEntry.ownNext} />
-          <MatchRow
-            item={ownNext}
-            hideTrack={ownNext.track === nowTrack}
-            className='bg-background-secondary px-4 py-3'
-            onClick={() => openBroadcast(ownNext)}
-          />
-        </div>
-      )}
+      </div>
     </section>
   )
 }

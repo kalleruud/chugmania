@@ -1,119 +1,65 @@
 import { useTrackImage } from '@/hooks/useTrackImage'
 import loc from '@common/locale/locales'
 import { getTrackName, trackAuthorUrl, type Track } from '@common/models/track'
+import { Trash2 } from 'lucide-react'
 import { type ComponentProps } from 'react'
-import { twMerge } from 'tailwind-merge'
 import EnvironmentLogo from './EnvironmentLogo'
 import TrackBadge from './TrackBadge'
-import TrackMinimapIcon from './TrackMinimapIcon'
-
-type TrackCardProps = {
-  track: Track
-  compact?: boolean
-  className?: string
-} & ComponentProps<'div'>
-
-const environmentTints: Record<string, string> = {
-  Canyon: 'from-fuchsia-500/25',
-  Valley: 'from-lime-500/25',
-  Lagoon: 'from-cyan-500/25',
-  Stadium: 'from-orange-500/25',
-}
-
-function nameClassName(compact: boolean, name: string) {
-  if (compact) return 'text-3xl'
-  return name.length > 3 ? 'text-3xl sm:text-4xl' : 'text-4xl sm:text-6xl'
-}
 
 export default function TrackCard({
   track,
-  compact = false,
-  className,
-  ...props
-}: Readonly<TrackCardProps>) {
-  const name = getTrackName(track)
+  children,
+}: Readonly<{ track: Track } & ComponentProps<'div'>>) {
   const { imageUrl, onError } = useTrackImage(track)
-  const tint = environmentTints[track.environment ?? ''] ?? 'from-white/10'
-
   return (
-    <div
-      className={twMerge(
-        'relative isolate flex min-h-72 min-w-0 items-end gap-4 overflow-hidden rounded-lg bg-black p-4',
-        compact && 'min-h-28 p-3',
-        className
-      )}
-      {...props}>
-      {imageUrl ? (
-        <>
+    <div className='section flex flex-col gap-6 pt-0 desktop:flex-row desktop:items-center'>
+      <div className='relative grid aspect-[11/6] place-items-center overflow-hidden rounded-sm bg-[#302c00] desktop:w-[38%]'>
+        {imageUrl ? (
           <img
             src={imageUrl}
             alt=''
             onError={onError}
-            className={twMerge(
-              'absolute inset-0 -z-10 size-full object-cover',
-              compact &&
-                'object-[center_65%] transition-transform duration-500 ease-out group-hover/card:scale-102'
-            )}
-          />
-          <div
-            className={twMerge(
-              'absolute inset-0 -z-10 bg-linear-to-t from-black/90 to-transparent',
-              compact && 'via-black/25 via-70%'
-            )}
-          />
-        </>
-      ) : (
-        <div
-          className={twMerge(
-            'absolute inset-0 -z-10 bg-radial-[120%_140%_at_100%_50%] to-transparent',
-            tint
-          )}
-        />
-      )}
-
-      <div className='flex min-w-0 flex-1 flex-col'>
-        <div
-          className={twMerge(
-            'flex min-w-0 items-baseline gap-2 font-kh-interface leading-tight font-black tracking-tighter uppercase tabular-nums',
-            nameClassName(compact, name)
-          )}>
-          <span className='shrink-0 text-primary'>#</span>
-          <div className='min-w-0 flex-1'>
-            <p className='line-clamp-2 [overflow-wrap:anywhere]'>{name}</p>
-          </div>
-        </div>
-        {track.nickname && (
-          <p
-            className={twMerge(
-              'font-kh-interface text-lg font-bold tracking-tight [overflow-wrap:anywhere] text-muted-foreground uppercase tabular-nums',
-              compact && 'text-sm'
-            )}>
-            {'#\u2009' + track.name}
-          </p>
-        )}
-        {!compact && track.author && <TrackAuthor track={track} />}
-      </div>
-
-      <div className='flex shrink-0 items-center gap-2'>
-        {track.metadata ? (
-          <TrackMinimapIcon
-            track={track}
-            className={compact ? 'size-10' : 'size-16'}
+            className='absolute size-full object-cover'
           />
         ) : (
-          track.level && (
-            <TrackBadge variant='outline' trackLevel={track.level} />
-          )
+          <EnvironmentLogo track={track} className='size-24' />
         )}
+        {track.deletedAt && (
+          <Trash2
+            aria-label={loc.no.tracks.deleted}
+            className='relative size-16'
+          />
+        )}
+      </div>
+      <div className='relative min-w-0 flex-1'>
+        {imageUrl && (
+          <EnvironmentLogo
+            track={track}
+            className='absolute top-0 right-0 size-14 desktop:hidden'
+          />
+        )}
+        <h1 className='metric pr-15 text-2xl wrap-anywhere desktop:pr-0 desktop:text-[44px]'>
+          <span className='text-primary'># </span>
+          {getTrackName(track)}
+        </h1>
+        <div className='mb-4 flex items-baseline gap-1 text-sm text-muted-foreground'>
+          {!track.metadata?.route && track.level && (
+            <TrackBadge trackLevel={track.level} />
+          )}
+          {track.nickname && <>#{track.name} · </>}
+          {track.author && <TrackAuthor track={track} />}
+        </div>
+        <div className='flex flex-wrap gap-2'>{children}</div>
+      </div>
+      {imageUrl && (
         <EnvironmentLogo
           track={track}
-          className={compact ? 'size-13' : 'size-22'}
+          className='hidden size-24 desktop:inline-flex'
         />
-      </div>
+      )}
     </div>
   )
 }
-
 function TrackAuthor({ track }: Readonly<{ track: Track }>) {
   const authorUrl = trackAuthorUrl(track)
   return (
