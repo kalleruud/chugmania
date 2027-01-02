@@ -98,9 +98,9 @@ export default function GroupedList<T, P extends object>({
           )}
           <ItemGroup className={twMerge('gap-2', itemsClassName)}>
             {group.items.slice(0, shown).map(item => (
-              <li key={getKey(item)} className='grid min-w-0'>
+              <div role='listitem' key={getKey(item)} className='grid min-w-0'>
                 <Row {...rowProps(item)} />
-              </li>
+              </div>
             ))}
           </ItemGroup>
         </section>

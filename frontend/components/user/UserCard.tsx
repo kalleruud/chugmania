@@ -1,3 +1,4 @@
+import { AppDialogContent, DialogCancel } from '@/components/AppDialog'
 import { useAuth } from '@/contexts/AuthContext'
 import { useConnection } from '@/contexts/ConnectionContext'
 import { useData } from '@/contexts/DataContext'
@@ -11,7 +12,7 @@ import { toast } from 'sonner'
 import { twMerge } from 'tailwind-merge'
 import ConfirmationButton from '../ConfirmationButton'
 import { Button } from '../ui/button'
-import { Dialog, DialogCancel, DialogContent, DialogFooter } from '../ui/dialog'
+import { Dialog, DialogFooter } from '../ui/dialog'
 import { Spinner } from '../ui/spinner'
 import MergeUser from './MergeUser'
 import UserForm from './UserForm'
@@ -145,7 +146,7 @@ export function EditPlayer({
   const isAdmin = loggedInUser?.role === 'admin'
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent
+      <AppDialogContent
         heading={loc.no.user.edit.title}
         description={loc.no.user.edit.description}>
         <UserForm
@@ -170,7 +171,7 @@ export function EditPlayer({
             {loc.no.common.continue}
           </ConfirmationButton>
         </DialogFooter>
-      </DialogContent>
+      </AppDialogContent>
     </Dialog>
   )
 }

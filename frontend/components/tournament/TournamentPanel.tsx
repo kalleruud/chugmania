@@ -1,3 +1,4 @@
+import { AppDialogContent } from '@/components/AppDialog'
 import { Card } from '@/components/ui/card'
 import {
   Collapsible,
@@ -17,7 +18,7 @@ import MatchList from '../match/MatchList'
 import MatchRow from '../match/MatchRow'
 import ActiveEntryPanel from '../now/ActiveEntryPanel'
 import { Button } from '../ui/button'
-import { Dialog, DialogContent, DialogTrigger } from '../ui/dialog'
+import { Dialog, DialogTrigger } from '../ui/dialog'
 import Podium from '../user/Podium'
 import RatingChange from '../user/RatingChange'
 import UserRow from '../user/UserRow'
@@ -139,7 +140,7 @@ export default function TournamentPanel({
           <ActiveEntryPanel session={session} embedded />
         ) : (
           (!details.canConfigure || tournamentEnabled(config)) && (
-            <Card className='panel grid grid-cols-1 gap-5 p-4 desktop:p-6'>
+            <Card className='grid grid-cols-1 gap-5 p-4 desktop:p-6'>
               <dl
                 aria-live='polite'
                 className='grid grid-cols-2 gap-4 text-sm text-muted-foreground md:grid-cols-4 [&_dd:first-of-type]:font-kh-interface [&_dd:first-of-type]:text-2xl [&_dd:first-of-type]:text-foreground'>
@@ -199,7 +200,7 @@ export default function TournamentPanel({
                   Vis alle {standings.length}
                 </Button>
               </DialogTrigger>
-              <DialogContent
+              <AppDialogContent
                 aria-describedby={undefined}
                 className='md:max-w-[880px]'
                 heading='Resultater'>
@@ -217,7 +218,7 @@ export default function TournamentPanel({
                       </UserRow>
                     ))}
                 </div>
-              </DialogContent>
+              </AppDialogContent>
             </Dialog>
           }>
           <Podium entries={podium} />

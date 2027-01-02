@@ -31,7 +31,7 @@ export default function TournamentProgress({
     label: labels[stage] ?? stageName(matches[0].stage),
     total: matches.length,
     value: matches.filter(match => match.winner).length,
-    colorClassName: 'bg-primary',
+    colorClassName: '*:bg-primary',
   }))
   if (!total) return null
   const bar = (
@@ -41,7 +41,7 @@ export default function TournamentProgress({
   )
   if (!live) return bar
   return (
-    <Card className='panel grid grid-cols-1 gap-4 p-4'>
+    <Card className='grid grid-cols-1 gap-4 p-4'>
       <CardHeader className='flex flex-row justify-between px-0 text-sm text-muted-foreground'>
         <h4 className='font-f1 uppercase'>Fremdrift</h4>
         <span>

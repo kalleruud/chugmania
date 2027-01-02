@@ -86,7 +86,7 @@ export default function SessionCard({
   )
   if (!hideLink)
     return (
-      <Card className='panel relative flex flex-row flex-wrap items-start gap-4 p-4 hover:border-ring desktop:items-center desktop:gap-5'>
+      <Card className='relative flex-row flex-wrap items-start gap-4 p-4 hover:border-ring desktop:items-center desktop:gap-5'>
         <Link
           to={'/sessions/' + session.id}
           aria-label={session.name}

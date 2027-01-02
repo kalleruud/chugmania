@@ -1,3 +1,4 @@
+import { AppDialogContent, DialogCancel } from '@/components/AppDialog'
 import {
   FieldGroup,
   FieldTitle,
@@ -11,13 +12,14 @@ import {
 } from '@common/models/apiToken'
 import { DEFAULT_ZONE, formatDateWithYear } from '@common/utils/date'
 import { ChevronDownIcon } from '@heroicons/react/24/solid'
+import { nb } from 'date-fns/locale/nb'
 import { DateTime } from 'luxon'
 import { useState, type SubmitEvent } from 'react'
 import { toast } from 'sonner'
 import { Field } from '../FormFields'
 import { Button } from '../ui/button'
 import { Calendar } from '../ui/calendar'
-import { Dialog, DialogCancel, DialogContent, DialogFooter } from '../ui/dialog'
+import { Dialog, DialogFooter } from '../ui/dialog'
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover'
 import { ToggleGroup, ToggleGroupItem } from '../ui/toggle-group'
 
@@ -76,7 +78,7 @@ export default function CreateApiTokenDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
+      <AppDialogContent
         heading={loc.no.apiTokens.createTitle}
         description={loc.no.apiTokens.createDescription}>
         <form id='createApiTokenForm' className='py-2' onSubmit={handleSubmit}>
@@ -125,12 +127,12 @@ export default function CreateApiTokenDialog({
                       className='w-auto overflow-hidden p-0'
                       align='start'>
                       <Calendar
+                        locale={nb}
                         mode='single'
                         timeZone={DEFAULT_ZONE}
                         required
                         showOutsideDays
                         showWeekNumber
-                        weekStartsOn={1}
                         selected={date}
                         defaultMonth={date}
                         disabled={{
@@ -161,7 +163,7 @@ export default function CreateApiTokenDialog({
             {loc.no.apiTokens.submit}
           </Button>
         </DialogFooter>
-      </DialogContent>
+      </AppDialogContent>
     </Dialog>
   )
 }

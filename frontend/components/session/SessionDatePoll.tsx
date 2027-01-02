@@ -1,15 +1,10 @@
+import { AppDialogContent, DialogCancel } from '@/components/AppDialog'
 import ConfirmationButton from '@/components/ConfirmationButton'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Calendar } from '@/components/ui/calendar'
 import { Card } from '@/components/ui/card'
-import {
-  Dialog,
-  DialogCancel,
-  DialogContent,
-  DialogFooter,
-  DialogTrigger,
-} from '@/components/ui/dialog'
+import { Dialog, DialogFooter, DialogTrigger } from '@/components/ui/dialog'
 import { Field, FieldDescription, FieldLabel } from '@/components/ui/field'
 import { Progress } from '@/components/ui/progress'
 import {
@@ -27,6 +22,7 @@ import { editSession } from '@/lib/session-utils'
 import loc from '@common/locale/locales'
 import { isDatePollOpen, type SessionWithSignups } from '@common/models/session'
 import { formatDateWithYear } from '@common/utils/date'
+import { nb } from 'date-fns/locale/nb'
 import { CalendarDaysIcon, CheckIcon, TriangleAlert } from 'lucide-react'
 import { useId, useState } from 'react'
 import { toast } from 'sonner'
@@ -118,15 +114,16 @@ export default function SessionDatePoll({
             <Card
               key={date}
               className={twMerge(
-                'panel relative isolate flex flex-row items-center gap-2 overflow-hidden p-3',
+                'relative isolate flex-row items-center gap-2 overflow-hidden p-3',
                 isTop && 'border-up'
               )}>
               <Progress
                 value={percent}
+                aria-valuenow={percent}
                 aria-label={heading}
                 aria-valuetext={count}
                 className='poll-progress'
-                indicatorClassName={isTop ? 'bg-up' : 'bg-muted-foreground'}
+                data-leading={isTop}
               />
               <Toggle
                 variant='outline'
@@ -154,12 +151,12 @@ export default function SessionDatePoll({
                     <span className='text-sm tabular-nums'>{percent}%</span>
                   </Button>
                 </DialogTrigger>
-                <DialogContent
+                <AppDialogContent
                   heading={heading}
                   description={count}
                   className='[&_[data-slot=dialog-title]]:capitalize'>
                   <DateVoters date={date} votes={session.dateVotes} />
-                </DialogContent>
+                </AppDialogContent>
               </Dialog>
             </Card>
           )
@@ -167,7 +164,7 @@ export default function SessionDatePoll({
       </div>
 
       {canEdit && (
-        <Card className='panel flex flex-col gap-3 self-start p-4'>
+        <Card className='gap-3 self-start p-4'>
           <Field>
             <FieldLabel htmlFor={dateId}>Velg dato</FieldLabel>
             <Select
@@ -282,15 +279,15 @@ export function DateOptionsDialog({
           {loc.no.session.datePoll.edit}
         </Button>
       </DialogTrigger>
-      <DialogContent
+      <AppDialogContent
         heading={loc.no.session.datePoll.edit}
         description={loc.no.session.datePoll.description}>
         <Calendar
+          locale={nb}
           className='mx-auto'
           mode='multiple'
           showOutsideDays
           showWeekNumber
-          weekStartsOn={1}
           defaultMonth={selected[0]}
           disabled={{ before: new Date() }}
           selected={selected}
@@ -312,7 +309,7 @@ export function DateOptionsDialog({
             {loc.no.common.continue}
           </Button>
         </DialogFooter>
-      </DialogContent>
+      </AppDialogContent>
     </Dialog>
   )
 }

@@ -1,10 +1,11 @@
+import { AppDialogContent, DialogCancel } from '@/components/AppDialog'
 import { Field, FieldLabel } from '@/components/ui/field'
 import loc from '@common/locale/locales'
 import { Copy, TriangleAlert } from 'lucide-react'
 import { toast } from 'sonner'
 import { Alert, AlertDescription } from '../ui/alert'
 import { Button } from '../ui/button'
-import { Dialog, DialogCancel, DialogContent, DialogFooter } from '../ui/dialog'
+import { Dialog, DialogFooter } from '../ui/dialog'
 import { Input } from '../ui/input'
 import { copyToClipboard } from './apiTokens'
 
@@ -23,7 +24,7 @@ export default function TokenValueDialog({
     <Dialog
       open={value !== undefined}
       onOpenChange={open => !open && onClose()}>
-      <DialogContent
+      <AppDialogContent
         heading={labels.valueTitle}
         description={labels.valueDescription}>
         <Alert variant='destructive'>
@@ -55,7 +56,7 @@ export default function TokenValueDialog({
             {loc.no.apiTokens.copy}
           </Button>
         </DialogFooter>
-      </DialogContent>
+      </AppDialogContent>
     </Dialog>
   )
 }

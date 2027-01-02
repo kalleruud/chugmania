@@ -1,3 +1,4 @@
+import { cn } from 'cn'
 import { Progress } from './ui/progress'
 
 type ProgressSegment = {
@@ -7,7 +8,7 @@ type ProgressSegment = {
   colorClassName?: string
 }
 
-const defaultColors = ['bg-going', 'bg-maybe', 'bg-primary']
+const defaultColors = ['*:bg-going', '*:bg-maybe', '*:bg-primary']
 export default function SegmentedProgress({
   segments,
 }: Readonly<{ segments: ProgressSegment[] }>) {
@@ -32,13 +33,14 @@ export default function SegmentedProgress({
             style={{ flex: total }}>
             <Progress
               value={percent}
+              aria-valuenow={percent}
               aria-label={segment.label}
               aria-valuetext={count}
-              className='h-2 rounded-xs bg-muted'
-              indicatorClassName={
+              className={cn(
+                'rounded-xs bg-muted',
                 segment.colorClassName ??
-                defaultColors[index % defaultColors.length]
-              }
+                  defaultColors[index % defaultColors.length]
+              )}
             />
             <span aria-hidden className='mt-1 block truncate text-xs'>
               {segment.label}{' '}

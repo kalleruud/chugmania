@@ -1,13 +1,8 @@
+import { AppDialogContent, DialogCancel } from '@/components/AppDialog'
 import loc from '@common/locale/locales'
 import { useId, useState, type ComponentType, type ReactNode } from 'react'
 import { Button } from './ui/button'
-import {
-  Dialog,
-  DialogCancel,
-  DialogContent,
-  DialogFooter,
-  DialogTrigger,
-} from './ui/dialog'
+import { Dialog, DialogFooter, DialogTrigger } from './ui/dialog'
 type CreateDialogProps = {
   children: ReactNode
   copy: { title: string; description: string }
@@ -30,7 +25,7 @@ export default function CreateDialog({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>{children}</DialogTrigger>
-      <DialogContent heading={copy.title} description={copy.description}>
+      <AppDialogContent heading={copy.title} description={copy.description}>
         <Form
           id={id}
           variant='create'
@@ -43,7 +38,7 @@ export default function CreateDialog({
             {submit ?? loc.no.common.continue}
           </Button>
         </DialogFooter>
-      </DialogContent>
+      </AppDialogContent>
     </Dialog>
   )
 }

@@ -27,7 +27,7 @@ export default function TrackLeaderboard({
         const games = matches?.filter(m => m.track === id)
         if (!laps.length && !games?.length) return null
         return (
-          <Card key={id ?? 'missing'} className='panel flex flex-col'>
+          <Card key={id ?? 'missing'} className='gap-0 py-0'>
             <TrackRow item={track} />
             <TimeEntryList
               track={track?.id}

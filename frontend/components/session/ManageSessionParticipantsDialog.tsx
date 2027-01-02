@@ -1,13 +1,8 @@
+import { AppDialogContent, DialogCancel } from '@/components/AppDialog'
 import Combobox from '@/components/combobox'
 import NoItems from '@/components/NoItems'
 import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogCancel,
-  DialogContent,
-  DialogFooter,
-  DialogTrigger,
-} from '@/components/ui/dialog'
+import { Dialog, DialogFooter, DialogTrigger } from '@/components/ui/dialog'
 import { FieldSet } from '@/components/ui/field'
 import UserRow from '@/components/user/UserRow'
 import { useConnection } from '@/contexts/ConnectionContext'
@@ -79,7 +74,7 @@ export default function ManageSessionParticipantsDialog({
           Legg til
         </Button>
       </DialogTrigger>
-      <DialogContent
+      <AppDialogContent
         aria-describedby={undefined}
         heading={loc.no.session.rsvp.manage.title}>
         <FieldSet className='flex min-w-0 flex-col gap-4' disabled={pending}>
@@ -97,7 +92,7 @@ export default function ManageSessionParticipantsDialog({
           {availableUsers.length === 0 && <NoItems />}
 
           {selectedUsers.length > 0 && (
-            <div className='max-h-80 overflow-y-auto rounded-sm bg-background-secondary'>
+            <div className='max-h-80 overflow-y-auto rounded-sm bg-card'>
               {selectedUsers.map(user => (
                 <div
                   key={user.id}
@@ -139,7 +134,7 @@ export default function ManageSessionParticipantsDialog({
             {loc.no.session.rsvp.manage.addSelected}
           </Button>
         </DialogFooter>
-      </DialogContent>
+      </AppDialogContent>
     </Dialog>
   )
 }

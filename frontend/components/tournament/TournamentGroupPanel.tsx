@@ -24,8 +24,8 @@ export default function TournamentGroupPanel({
   }))
 
   return (
-    <Card className='panel overflow-hidden'>
-      <CardHeader className='relative flex items-center justify-between gap-2 border-b border-border bg-background-secondary px-4 py-3'>
+    <Card className='gap-0 overflow-hidden py-0'>
+      <CardHeader className='relative flex items-center justify-between gap-2 border-b border-border bg-card px-4 py-3'>
         {href && (
           <Link
             to={href}

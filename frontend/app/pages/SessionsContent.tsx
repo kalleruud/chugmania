@@ -200,10 +200,11 @@ export function SubscribeButton({
 
   return (
     <>
-      <ButtonGroup className={className} disabled={!apiTokens || !!pending}>
+      <ButtonGroup className={className}>
         <Button
           variant='outline'
           className='flex-1 justify-start'
+          disabled={!apiTokens || !!pending}
           onClick={() => setPending('subscribe')}>
           <CalendarIcon data-icon='inline-start' />
           {calendar.subscribe}
@@ -213,6 +214,7 @@ export function SubscribeButton({
           variant='outline'
           title={calendar.copy}
           aria-label={calendar.copy}
+          disabled={!apiTokens || !!pending}
           onClick={() => setPending('copy')}>
           <Copy data-icon='inline-start' />
         </Button>

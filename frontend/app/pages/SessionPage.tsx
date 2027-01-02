@@ -1,5 +1,7 @@
+import { AppDialogContent, DialogCancel } from '@/components/AppDialog'
 import ConfirmationButton from '@/components/ConfirmationButton'
 import { PageBreadcrumb } from '@/components/PageHeader'
+import PageSpinner from '@/components/PageSpinner'
 import SessionCard from '@/components/session/SessionCard'
 import SessionDatePoll from '@/components/session/SessionDatePoll'
 import SessionForm from '@/components/session/SessionForm'
@@ -13,14 +15,11 @@ import TrackLeaderboard from '@/components/track/TrackLeaderboard'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
-  DialogCancel,
-  DialogContent,
   DialogFooter,
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog'
 import { Empty } from '@/components/ui/empty'
-import { PageSpinner } from '@/components/ui/spinner'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useAuth } from '@/contexts/AuthContext'
 import { useConnection } from '@/contexts/ConnectionContext'
@@ -98,12 +97,12 @@ export default function SessionPage() {
           {upcoming ? 'Vis alle' : 'Deltakere'}
         </Button>
       </DialogTrigger>
-      <DialogContent
+      <AppDialogContent
         aria-describedby={undefined}
         className='md:max-w-[880px] [&_.toolbar]:sticky [&_.toolbar]:top-0 [&_.toolbar]:z-1 [&_.toolbar]:bg-background [&_.toolbar]:pr-12'>
         <DialogTitle className='sr-only'>Deltakere</DialogTitle>
         {participants}
-      </DialogContent>
+      </AppDialogContent>
     </Dialog>
   )
   const results = (
@@ -163,7 +162,7 @@ export default function SessionPage() {
                   <PencilIcon data-icon='inline-start' />
                 </Button>
               </DialogTrigger>
-              <DialogContent
+              <AppDialogContent
                 aria-describedby={undefined}
                 heading={loc.no.session.edit}>
                 <SessionForm
@@ -180,7 +179,7 @@ export default function SessionPage() {
                     {loc.no.common.continue}
                   </ConfirmationButton>
                 </DialogFooter>
-              </DialogContent>
+              </AppDialogContent>
             </Dialog>
 
             <ConfirmationButton
@@ -223,7 +222,7 @@ export default function SessionPage() {
             setSearchParams(next, { replace: true })
           }}
           className='gap-0'>
-          <TabsList className='gutter'>
+          <TabsList variant='line' className='gutter'>
             <TabsTrigger value='tournament'>Turnering</TabsTrigger>
             <TabsTrigger value='session'>Rundetider og matcher</TabsTrigger>
           </TabsList>

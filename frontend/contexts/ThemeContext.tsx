@@ -1,3 +1,4 @@
+import { Toaster } from '@/components/ui/sonner'
 import {
   createContext,
   useContext,
@@ -43,6 +44,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     }),
     [theme]
   )
-  return <ThemeContext value={value}>{children}</ThemeContext>
+  return (
+    <ThemeContext value={value}>
+      {children}
+      <Toaster theme={theme} />
+    </ThemeContext>
+  )
 }
 export const useTheme = () => useContext(ThemeContext)

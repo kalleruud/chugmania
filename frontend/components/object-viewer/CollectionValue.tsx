@@ -31,7 +31,7 @@ export default function CollectionValue({
       </code>
     )
   const fields = (
-    <dl className='min-w-0 divide-y rounded-md border bg-background-secondary/40'>
+    <dl className='min-w-0 divide-y rounded-md border bg-card/40'>
       {entries.map(([key, entry]) => (
         <div
           key={key}

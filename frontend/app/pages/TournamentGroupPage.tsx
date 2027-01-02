@@ -1,10 +1,10 @@
 import { PageBreadcrumb } from '@/components/PageHeader'
+import PageSpinner from '@/components/PageSpinner'
 import MatchList from '@/components/match/MatchList'
 import RenameTournamentGroupDialog from '@/components/tournament/RenameTournamentGroupDialog'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
-import { PageSpinner } from '@/components/ui/spinner'
 import {
   Table,
   TableBody,
@@ -81,7 +81,7 @@ export default function TournamentGroupPage() {
             {group.standings.length} spillere
           </span>
         </div>
-        <Card className='panel overflow-x-auto px-1'>
+        <Card className='gap-0 overflow-x-auto px-1 py-0'>
           <Table className='group-standings table-auto border-separate border-spacing-x-2 border-spacing-y-3 md:border-spacing-x-4'>
             <TableCaption className='sr-only'>
               {loc.no.tournament.groupStandings}
@@ -157,6 +157,7 @@ export default function TournamentGroupPage() {
                         <Progress
                           className='w-12 md:w-24'
                           value={standing.winPercentage}
+                          aria-valuenow={standing.winPercentage}
                         />
                       </TableCell>
                     </TableRow>

@@ -4,6 +4,7 @@ import {
   DEFAULT_ZONE,
   formatTimeOnly,
 } from '@common/utils/date'
+import { nb } from 'date-fns/locale/nb'
 import { CalendarIcon, XIcon } from 'lucide-react'
 import { DateTime } from 'luxon'
 import { useState, type ComponentProps, type KeyboardEvent } from 'react'
@@ -243,11 +244,11 @@ export function CalendarField({
           </PopoverTrigger>
           <PopoverContent className='w-auto overflow-hidden p-0' align='start'>
             <Calendar
+              locale={nb}
               mode='single'
               required
               showOutsideDays
               showWeekNumber
-              weekStartsOn={1}
               selected={selected}
               onSelect={handleDateSelect}
             />

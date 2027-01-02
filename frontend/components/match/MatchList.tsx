@@ -44,7 +44,7 @@ export default function MatchList({
       {groups.map(group => {
         const separatorTrack = tracks?.find(track => track.id === group.track)
         return (
-          <Card className='panel' key={group.matches[0].id}>
+          <Card className='gap-0 py-0' key={group.matches[0].id}>
             {separatorTrack && (
               <TrackRow item={separatorTrack} className='border-b px-2 py-3' />
             )}

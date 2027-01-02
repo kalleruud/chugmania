@@ -61,9 +61,9 @@
   --split: max(0.1vw, 0.75px);
   background: linear-gradient(
     90deg,
-    var(--color-primary) calc(50% - var(--split)),
+    var(--primary) calc(50% - var(--split)),
     transparent calc(50% - var(--split)) calc(50% + var(--split)),
-    var(--color-primary) calc(50% + var(--split))
+    var(--primary) calc(50% + var(--split))
   );
   clip-path: polygon(0 0, 100% 0, 100% 100%, 0 calc(100% - 3.5vw));
 }

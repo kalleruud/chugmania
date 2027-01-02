@@ -10,7 +10,7 @@ export default function RecycleIcon({
   return (
     <span
       className={twMerge(
-        'flex size-9 shrink-0 items-center justify-center rounded-lg border bg-background-secondary text-muted-foreground',
+        'flex size-9 shrink-0 items-center justify-center rounded-lg border bg-card text-muted-foreground',
         className
       )}>
       <Icon className='size-4' />

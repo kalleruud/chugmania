@@ -1,3 +1,4 @@
+import { AppDialogContent } from '@/components/AppDialog'
 import { Button } from '@/components/ui/button'
 import {
   Table,
@@ -22,7 +23,6 @@ import { type ReactElement } from 'react'
 import { twMerge } from 'tailwind-merge'
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogTitle,
   DialogTrigger,
@@ -120,34 +120,38 @@ export default function UserAchievements({
         <div className='grid grid-cols-[repeat(auto-fill,minmax(76px,1fr))] items-start gap-x-2 gap-y-5 desktop:grid-cols-[repeat(auto-fill,minmax(92px,1fr))]'>
           {rows
             .filter(row => row.earned || row === closest)
-            .map(({ type, earned, progress }) => (
-              <AchievementTrigger key={type} type={type}>
-                <Button
-                  variant='ghost'
-                  data-action='achievement-action'
-                  className='grid justify-items-center'>
-                  <AchievementIcon
-                    type={type}
-                    className={
-                      earned
-                        ? 'size-14 desktop:size-16'
-                        : 'size-14 opacity-40 desktop:size-16'
-                    }
-                  />
-                  {labels.names[type]}
-                  {!earned && progress && (
-                    <>
-                      <Progress
-                        className='h-1 w-12'
-                        value={completion(progress) * 100}
-                      />
-                      {progress.value}/{progress.target}
-                    </>
-                  )}
-                </Button>
-              </AchievementTrigger>
-            ))}
-          <DialogContent className='flex max-h-[85dvh] flex-col gap-2 overflow-hidden p-4 sm:p-6'>
+            .map(({ type, earned, progress }) => {
+              const percent = progress && completion(progress) * 100
+              return (
+                <AchievementTrigger key={type} type={type}>
+                  <Button
+                    variant='ghost'
+                    data-action='achievement-action'
+                    className='grid justify-items-center'>
+                    <AchievementIcon
+                      type={type}
+                      className={
+                        earned
+                          ? 'size-14 desktop:size-16'
+                          : 'size-14 opacity-40 desktop:size-16'
+                      }
+                    />
+                    {labels.names[type]}
+                    {!earned && progress && (
+                      <>
+                        <Progress
+                          className='h-1 w-12'
+                          value={percent}
+                          aria-valuenow={percent}
+                        />
+                        {progress.value}/{progress.target}
+                      </>
+                    )}
+                  </Button>
+                </AchievementTrigger>
+              )
+            })}
+          <AppDialogContent className='flex max-h-[85dvh] flex-col gap-2 overflow-hidden p-4 sm:p-6'>
             <div className='shrink-0 pr-8'>
               <DialogTitle>{labels.title}</DialogTitle>
               <DialogDescription>
@@ -196,7 +200,7 @@ export default function UserAchievements({
                 </TableBody>
               </Table>
             </div>
-          </DialogContent>
+          </AppDialogContent>
         </div>
       </Dialog>
     </section>

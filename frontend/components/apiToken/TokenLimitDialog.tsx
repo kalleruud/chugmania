@@ -1,9 +1,10 @@
+import { AppDialogContent, DialogCancel } from '@/components/AppDialog'
 import { useConnection } from '@/contexts/ConnectionContext'
 import loc from '@common/locale/locales'
 import { MAX_API_TOKENS, type ApiToken } from '@common/models/apiToken'
 import { useState } from 'react'
 import ConfirmationButton from '../ConfirmationButton'
-import { Dialog, DialogCancel, DialogContent, DialogFooter } from '../ui/dialog'
+import { Dialog, DialogFooter } from '../ui/dialog'
 import { Item, ItemActions, ItemContent, ItemTitle } from '../ui/item'
 import { LastUsed } from './ApiTokenRow'
 import { revokeApiToken } from './apiTokens'
@@ -33,7 +34,7 @@ export default function TokenLimitDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
+      <AppDialogContent
         heading={loc.no.apiTokens.limitTitle(MAX_API_TOKENS)}
         description={loc.no.apiTokens.limitDescription(requiredRevocations)}>
         <div className='flex max-h-96 flex-col gap-1 overflow-y-auto'>
@@ -62,7 +63,7 @@ export default function TokenLimitDialog({
         <DialogFooter>
           <DialogCancel />
         </DialogFooter>
-      </DialogContent>
+      </AppDialogContent>
     </Dialog>
   )
 }

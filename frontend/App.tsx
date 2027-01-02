@@ -1,3 +1,4 @@
+import { TooltipProvider } from '@/components/ui/tooltip'
 import { ThemeProvider } from '@/contexts/ThemeContext'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -5,7 +6,6 @@ import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router'
 import AppRoutes from './app/AppRoutes'
 
-import { Toaster } from './components/ui/sonner'
 import { AuthProvider } from './contexts/AuthContext'
 import { ConnectionProvider } from './contexts/ConnectionContext'
 import { DataProvider } from './contexts/DataContext'
@@ -26,8 +26,9 @@ createRoot(root).render(
           <DataProvider>
             <AuthProvider>
               <TimeEntryInputProvider>
-                <AppRoutes />
-                <Toaster />
+                <TooltipProvider delayDuration={200}>
+                  <AppRoutes />
+                </TooltipProvider>
               </TimeEntryInputProvider>
             </AuthProvider>
           </DataProvider>

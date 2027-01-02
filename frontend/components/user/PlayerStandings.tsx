@@ -100,7 +100,10 @@ export default function PlayerStandings({
             {rest.map(user => {
               const standing = byUser.get(user.id)
               return (
-                <li key={user.id} className='break-inside-avoid'>
+                <div
+                  role='listitem'
+                  key={user.id}
+                  className='break-inside-avoid'>
                   <UserRow
                     item={user}
                     rank={standing?.ranking}
@@ -119,7 +122,7 @@ export default function PlayerStandings({
                       </div>
                     }
                   />
-                </li>
+                </div>
               )
             })}
           </ItemGroup>

@@ -90,7 +90,7 @@ export default function ChugsContent({ home }: Readonly<{ home?: boolean }>) {
           <div className='flex flex-col gap-4'>
             <Podium entries={podium} compact={home} />
             {chugs.length > podium.length && (
-              <Card className='panel'>
+              <Card className='gap-0 py-0'>
                 {chugs.slice(podium.length).map((chug, restIndex) => {
                   const index = restIndex + podium.length
                   const user = users.find(u => u.id === chug.user)

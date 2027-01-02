@@ -1,3 +1,4 @@
+import { AppDialogContent, DialogCancel } from '@/components/AppDialog'
 import { Field, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { useConnection } from '@/contexts/ConnectionContext'
 import loc from '@common/locale/locales'
@@ -10,13 +11,7 @@ import {
 } from 'react'
 import { toast } from 'sonner'
 import { Button } from './ui/button'
-import {
-  Dialog,
-  DialogCancel,
-  DialogContent,
-  DialogFooter,
-  DialogTrigger,
-} from './ui/dialog'
+import { Dialog, DialogFooter, DialogTrigger } from './ui/dialog'
 import { Input } from './ui/input'
 
 export default function TextInputDialog({
@@ -85,7 +80,7 @@ export default function TextInputDialog({
         setOpen(next)
       }}>
       <DialogTrigger asChild>{children}</DialogTrigger>
-      <DialogContent heading={title} description={description}>
+      <AppDialogContent heading={title} description={description}>
         <form onSubmit={submit}>
           <FieldGroup className='gap-4'>
             <Field className='gap-2' data-disabled={pending}>
@@ -107,7 +102,7 @@ export default function TextInputDialog({
             </DialogFooter>
           </FieldGroup>
         </form>
-      </DialogContent>
+      </AppDialogContent>
     </Dialog>
   )
 }

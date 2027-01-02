@@ -1,10 +1,10 @@
 import RecycleBin from '@/components/admin/RecycleBin'
 import FileDrop from '@/components/FileDrop'
 import { PageHeader, PageSubheader } from '@/components/PageHeader'
+import PageSpinner from '@/components/PageSpinner'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Item, ItemActions, ItemTitle } from '@/components/ui/item'
-import { PageSpinner } from '@/components/ui/spinner'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useAuth } from '@/contexts/AuthContext'
 import { useConnection } from '@/contexts/ConnectionContext'
@@ -47,7 +47,7 @@ export default function AdminPage() {
         defaultValue={
           search.get('scope') === 'all' ? 'keys' : loc.no.admin.recycleBin.title
         }>
-        <TabsList className='gutter w-full'>
+        <TabsList variant='line' className='w-full gutter'>
           <TabsTrigger value={loc.no.admin.recycleBin.title}>
             {loc.no.admin.recycleBin.title}
           </TabsTrigger>

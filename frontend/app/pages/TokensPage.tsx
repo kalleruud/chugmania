@@ -11,8 +11,8 @@ import TokenValueDialog from '@/components/apiToken/TokenValueDialog'
 import GroupedList from '@/components/grouped-list/GroupedList'
 import type { Grouping } from '@/components/grouped-list/grouping'
 import { PageHeader } from '@/components/PageHeader'
+import PageSpinner from '@/components/PageSpinner'
 import { Button } from '@/components/ui/button'
-import { PageSpinner } from '@/components/ui/spinner'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useAuth } from '@/contexts/AuthContext'
 import { useData } from '@/contexts/DataContext'
@@ -104,7 +104,7 @@ export default function TokensPage({
               onValueChange={value => {
                 if (value === 'mine' || value === 'all') setScope(value)
               }}>
-              <TabsList>
+              <TabsList variant='line'>
                 <TabsTrigger value='mine'>{loc.no.apiTokens.mine}</TabsTrigger>
                 <TabsTrigger value='all'>
                   {loc.no.apiTokens.allUsers}

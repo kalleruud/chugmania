@@ -2,7 +2,7 @@ import { Progress } from '@/components/ui/progress'
 import { formatClock, type SectorProgress } from '@/lib/race-progress'
 import { cn } from '@/lib/utils'
 import loc from '@common/locale/locales'
-import { toneBackground } from './tones'
+import { toneText } from './tones'
 
 type SectorBarProps = {
   sector: SectorProgress
@@ -36,18 +36,18 @@ export default function SectorBar({
       })}>
       <Progress
         value={fill * 100}
+        aria-valuenow={fill * 100}
         aria-hidden
         className={cn(
           'h-[1.05vw] bg-gray-700 outline-offset-3 outline-white',
           isDriven &&
-            'group-focus-visible:outline-2 group-[:hover]:outline-2 no-hover:group-focus:outline-2'
-        )}
-        indicatorClassName={cn(
-          toneBackground[tone],
-          isSlower && 'broadcast-stripes',
+            'group-focus-visible:outline-2 group-[:hover]:outline-2 no-hover:group-focus:outline-2',
+          toneText[tone],
+          '*:bg-current',
+          isSlower && '*:broadcast-stripes',
           fill === 1
-            ? 'transition-[transform,background-color] duration-400 ease-out motion-reduce:transition-none'
-            : 'transition-none'
+            ? '*:transition-[transform,background-color] *:duration-400 *:ease-out motion-reduce:*:transition-none'
+            : '*:transition-none'
         )}
       />
       {isDriven && (

@@ -1,10 +1,10 @@
+import { AppDialogContent } from '@/components/AppDialog'
 import ObjectViewer from '@/components/object-viewer/ObjectViewer'
 import RelativeDate from '@/components/RelativeDate'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -56,7 +56,7 @@ export default function RecycleDetailsDialog({
   return (
     <Dialog open={!!details} onOpenChange={open => !open && onClose()}>
       {details && (
-        <DialogContent className='flex max-h-[85dvh] flex-col gap-0 overflow-hidden p-0 md:max-w-xl md:p-0'>
+        <AppDialogContent className='flex max-h-[85dvh] flex-col gap-0 overflow-hidden p-0 md:max-w-xl md:p-0'>
           <DialogHeader className='flex-row items-center gap-3 border-b p-4 pr-12 text-left sm:p-6 sm:pr-12'>
             <RecycleIcon table={details.item.table} className='size-10' />
             <div className='flex min-w-0 flex-col gap-1'>
@@ -90,7 +90,7 @@ export default function RecycleDetailsDialog({
               {loc.no.admin.recycleBin.restore}
             </Button>
           </DialogFooter>
-        </DialogContent>
+        </AppDialogContent>
       )}
     </Dialog>
   )

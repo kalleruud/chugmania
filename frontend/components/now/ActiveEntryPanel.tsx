@@ -86,7 +86,7 @@ export default function ActiveEntryPanel({
             <TournamentPace session={session.id} />
           )}
           {next.length > 0 && (
-            <Card className='panel flex flex-col divide-y [&>div]:px-4'>
+            <Card className='gap-0 divide-y py-0 [&>div]:px-4'>
               <PageSubheader title={loc.no.activeEntry.next} />
               {next.map(queued =>
                 queued.kind === 'match' ? (
@@ -94,14 +94,14 @@ export default function ActiveEntryPanel({
                     key={queued.entry.id}
                     item={queued.entry}
                     hideTrack={queued.entry.track === nowTrack}
-                    className='bg-background-secondary px-4 py-3'
+                    className='bg-card px-4 py-3'
                     onClick={onOpen(queued)}
                   />
                 ) : (
                   <TimeEntryRow
                     key={queued.entry.id}
                     item={queued.entry}
-                    className='bg-background-secondary px-4 py-3'
+                    className='bg-card px-4 py-3'
                     onClick={onOpen(queued)}
                     showTrack
                   />
@@ -111,12 +111,12 @@ export default function ActiveEntryPanel({
           )}
 
           {ownNext && !isListed && (
-            <Card className='panel flex flex-col divide-y [&>div]:px-4'>
+            <Card className='gap-0 divide-y py-0 [&>div]:px-4'>
               <PageSubheader title={loc.no.activeEntry.ownNext} />
               <MatchRow
                 item={ownNext}
                 hideTrack={ownNext.track === nowTrack}
-                className='bg-background-secondary px-4 py-3'
+                className='bg-card px-4 py-3'
                 onClick={() => openBroadcast(ownNext)}
               />
             </Card>

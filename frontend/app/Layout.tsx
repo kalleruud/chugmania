@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/popover'
 import {
   Sheet,
+  SheetClose,
   SheetContent,
   SheetTitle,
   SheetTrigger,
@@ -42,6 +43,7 @@ import {
   Sun,
   User,
   Users,
+  XIcon,
 } from 'lucide-react'
 import { useState } from 'react'
 import { Link, NavLink, Outlet } from 'react-router'
@@ -155,7 +157,7 @@ export function Header() {
     </div>
   )
   return (
-    <header className='gutter flex h-[65px] items-center gap-6 border-b'>
+    <header className='flex h-[65px] items-center gap-6 border-b gutter'>
       <Link
         to='/'
         className='font-f1 text-[clamp(1.4rem,8vw,1.875rem)] font-black text-primary uppercase'>
@@ -184,13 +186,25 @@ export function Header() {
             <Menu data-icon='inline-start' className='size-6' />
           </Button>
         </SheetTrigger>
-        <SheetContent aria-describedby={undefined} className='site-sheet'>
+        <SheetContent
+          showCloseButton={false}
+          aria-describedby={undefined}
+          className='site-sheet'>
           <SheetTitle>Utforsk</SheetTitle>
           {links(true)}
           <div className='px-3 py-2 text-sm font-semibold text-muted-foreground uppercase'>
             Konto
           </div>
           {actions}
+          <SheetClose asChild>
+            <Button
+              className='dialog-dismiss'
+              variant='ghost'
+              size='icon'
+              aria-label='Lukk'>
+              <XIcon />
+            </Button>
+          </SheetClose>
         </SheetContent>
       </Sheet>
       <EditPlayer user={user} open={editing} onOpenChange={setEditing} />

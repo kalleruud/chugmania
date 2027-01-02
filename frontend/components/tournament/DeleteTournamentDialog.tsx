@@ -1,3 +1,4 @@
+import { AppDialogContent, DialogCancel } from '@/components/AppDialog'
 import { useConnection } from '@/contexts/ConnectionContext'
 import { useData } from '@/contexts/DataContext'
 import loc from '@common/locale/locales'
@@ -5,13 +6,7 @@ import { Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '../ui/button'
-import {
-  Dialog,
-  DialogCancel,
-  DialogContent,
-  DialogFooter,
-  DialogTrigger,
-} from '../ui/dialog'
+import { Dialog, DialogFooter, DialogTrigger } from '../ui/dialog'
 
 export default function DeleteTournamentDialog({
   session,
@@ -61,7 +56,7 @@ export default function DeleteTournamentDialog({
           <Trash2 data-icon='inline-start' /> {loc.no.common.delete}
         </Button>
       </DialogTrigger>
-      <DialogContent
+      <AppDialogContent
         heading={loc.no.tournament.deleteTitle}
         description={
           isDraft
@@ -88,7 +83,7 @@ export default function DeleteTournamentDialog({
           </Button>
           <DialogCancel disabled={pending} variant='ghost' />
         </DialogFooter>
-      </DialogContent>
+      </AppDialogContent>
     </Dialog>
   )
 }

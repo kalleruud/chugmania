@@ -1,5 +1,6 @@
+import { AppDialogContent } from '@/components/AppDialog'
 import TimeEntryInput from '@/components/timeentries/TimeEntryInput'
-import { Dialog, DialogContent } from '@/components/ui/dialog'
+import { Dialog } from '@/components/ui/dialog'
 import { useAuth } from '@/contexts/AuthContext'
 import type { Match } from '@common/models/match'
 import type { TimeEntry } from '@common/models/timeEntry'
@@ -84,7 +85,7 @@ export default function TimeEntryInputProvider({
         onOpenChange={next => {
           if (!pending) setVisible(next)
         }}>
-        <DialogContent
+        <AppDialogContent
           showCloseButton={!pending}
           aria-describedby={undefined}
           className='gap-0 overflow-hidden p-0 md:p-0 md:has-[[data-duel=true]]:max-w-[760px]'>
@@ -99,7 +100,7 @@ export default function TimeEntryInputProvider({
             disabled={!canEdit}
             close={() => setVisible(false)}
           />
-        </DialogContent>
+        </AppDialogContent>
       </Dialog>
       {children}
     </TimeEntryInputContext.Provider>
