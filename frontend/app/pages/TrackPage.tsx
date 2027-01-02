@@ -52,9 +52,7 @@ export default function TrackPage() {
       <div className='section grid items-center gap-6 desktop:grid-cols-[1.8fr_1fr]'>
         <div className='grid gap-6'>
           <TrackMedals track={track} />
-          {track.metadata && (
-            <TrackMinimap className='max-h-44' track={track} />
-          )}
+          {track.metadata && <TrackMinimap track={track} />}
         </div>
         {track.metadata && (
           <>
