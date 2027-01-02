@@ -4,13 +4,15 @@
 
 - `bun install --frozen-lockfile` – install dependencies with Bun 1.5.0
 - `bun run dev` – dev mode on `PORT` from `.env`, or the next free port (see `Hosted at` in its output), this is usually already running, avoid to run it yourself.
-- `bun run check` – Drizzle, ESLint, TypeScript, and Prettier checks (run before commits)
+- `bun run check` – Drizzle, ESLint, TypeScript, Prettier, and strict OpenPencil checks (run before commits)
 - `bun run test` – run Bun tests with `tests/setup.ts` preloaded
 - `bun run test tests/tournament.test.ts` – run a specific test file
 - `bun run test --coverage` – run all tests and fail when any loaded file has less than 90% line or function coverage (`coverageThreshold` in `bunfig.toml`)
 - `bun run test:external` – run the external tests against the real third-party sites
 - `bun run build` – build frontend + backend
 - `bun run db:gen` – generate Drizzle migration after schema changes
+- `bun run design lint` – run strict OpenPencil lint on `design/chugmania.fig`. Warnings and errors fail the check.
+- `bun run design list | render <screen>... | edit <script.js>` – list, render, and edit the screens in `design/chugmania.fig`; see the `ui-preview` skill
 - `bun run screenshot <route>...` – phone and desktop screenshots of the running dev app; see the `ui-preview` skill
 
 ## Branches and Releases
@@ -29,7 +31,16 @@
 
 ## UI Changes
 
-- Whenever a request adds, changes, or mocks up UI, follow [.agents/skills/ui-preview/SKILL.md](.agents/skills/ui-preview/SKILL.md): show screenshots of the running dev app in chat, and add them to UI issues and PRs. Show only the result after the change, never before screenshots.
+`design/chugmania.fig` is the source of truth for how the app should look. Follow [.agents/skills/ui-preview/SKILL.md](.agents/skills/ui-preview/SKILL.md) whenever a request adds, changes, or mocks up UI:
+
+- **Check for shadcn/ui updates before use.** Look for `shadcn-ui.fig` and `shadcn-ui.library.json` in `design/libraries.local/`. Compare the JSON’s `manifest.revisionId` with the latest published revision of the [OpenPencil shadcn/ui library](https://cloud.openpencil.dev/community/1e67be52-7142-4585-acdb-f7a4abc8739b). If either file is missing or the library is outdated, download both files from the latest revision before using them. Keep these reference files local.
+- **Base the site design on shadcn/ui.** Reuse the themed components and `shadcn/ui` variables in `design/chugmania.fig`. Adapt missing controls from the updated library to Chugmania’s dark surfaces, red accent, typography, spacing, and interaction states. Keep those customizations intact when refreshing the library.
+- **Design first.** Change the design file, show its renders in chat, and wait for approval before you write UI code. Never build mockups in the app.
+- **Then build it.** Match the approved design. Show screenshots of the running dev app in chat and on the PR, because a design render does not prove that the code works.
+- **Keep them aligned.** When a PR changes layout, components, or styles, update the design file in the same PR. Skip it for small text changes and for fixes that bring the app back to the design.
+- **Edit it only with `bun run design edit`**, on one branch at a time. Git cannot merge two versions of the file.
+- **Use made-up data only.** The repository is public, so never put real names, emails, or addresses in the file.
+- Show only the result after the change, never before images.
 
 ## Writing Tests
 

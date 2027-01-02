@@ -5,7 +5,7 @@ export function achievementIcons(): Plugin {
   const files = ACHIEVEMENT_TYPES.map(type => `achievements/${type}.png`)
 
   function optimize(file: string) {
-    return new Bun.Image(Bun.file(`assets/${file}`))
+    return new Bun.Image(Bun.file(`design/assets/${file}`))
       .resize(128, 128)
       .png()
       .toBuffer()

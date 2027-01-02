@@ -35,7 +35,8 @@ Chugmania is a full-stack Trackmania Turbo companion for logging lap times, shar
 | `bun run build:frontend`        | Build the Vite client only.                               |
 | `bun run build:backend`         | Bundle the Express server via Bun.                        |
 | `bun run start`                 | Apply migrations then serve the built app.                |
-| `bun run check`                 | Run Drizzle, ESLint, TypeScript, and Prettier checks.     |
+| `bun run check`                 | Run code, migration, formatting, and design checks.       |
+| `bun run design lint`           | Fail on strict OpenPencil warnings or errors.             |
 | `bun run db:gen`                | Emit SQL migrations after schema edits.                   |
 | `bun run db:push` / `db:studio` | Push schema OR open the Drizzle Studio UI.                |
 
