@@ -34,16 +34,20 @@
   @apply text-muted-foreground;
 }
 
-[data-slot='dialog-content'],
-[data-slot='alert-dialog-content'] {
-  @apply max-h-dvh max-md:top-auto max-md:bottom-0 max-md:max-w-none max-md:translate-y-0 max-md:rounded-b-none md:max-h-[calc(100dvh-2rem)];
+[data-slot='dialog-content'] {
+  @apply md:max-h-[calc(100dvh-2rem)];
 }
-[data-slot='dialog-content']:not(.p-0),
-[data-slot='alert-dialog-content'] {
-  @apply max-md:pb-safe-or-4;
+[data-slot='sheet-content']:not(.site-sheet) {
+  @apply pb-safe;
+  &:not(.p-0) {
+    @apply pb-safe-or-4;
+    [data-slot='dialog-footer'] > button {
+      @apply max-md:flex-1;
+    }
+  }
 }
 [data-slot='alert-dialog-content'] {
-  @apply overflow-y-auto max-md:p-4;
+  @apply max-h-dvh overflow-y-auto max-md:top-auto max-md:bottom-0 max-md:max-w-none max-md:translate-y-0 max-md:rounded-b-none max-md:p-4 max-md:pb-safe-or-4 md:max-h-[calc(100dvh-2rem)];
 }
 [data-slot='dialog-header'],
 [data-slot='alert-dialog-header'] {

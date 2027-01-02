@@ -22,7 +22,7 @@ export default function ImportTrackDialog() {
     <TextInputDialog
       title={text.title}
       description={text.description}
-      aria-label={text.link}
+      label={text.link}
       type='url'
       inputMode='url'
       required

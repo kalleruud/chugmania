@@ -1,7 +1,7 @@
 import loc from '@common/locale/locales'
 import { cn } from 'cn'
 import { XIcon } from 'lucide-react'
-import { useRef, type ComponentProps } from 'react'
+import { useEffect, useRef, useState, type ComponentProps } from 'react'
 import { Button } from './ui/button'
 import {
   DialogClose,
@@ -10,6 +10,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from './ui/dialog'
+import { SheetContent } from './ui/sheet'
+
+const phone = matchMedia('(width < 48rem)')
+
+function BottomSheet(props: ComponentProps<typeof DialogContent>) {
+  return <SheetContent side='bottom' {...props} />
+}
 
 export function DialogCancel({
   children = loc.no.common.cancel,
@@ -37,15 +44,33 @@ export function AppDialogContent({
   description?: string
 }) {
   const previous = useRef<HTMLElement | null>(null)
+  const content = useRef<HTMLDivElement>(null)
+  const [mobile, setMobile] = useState(phone.matches)
+
+  useEffect(() => {
+    function syncLayout() {
+      if (!content.current) setMobile(phone.matches)
+    }
+    phone.addEventListener('change', syncLayout)
+    return () => phone.removeEventListener('change', syncLayout)
+  }, [])
+
+  const Content = mobile ? BottomSheet : DialogContent
   return (
-    <DialogContent
-      className={cn('flex flex-col overflow-y-auto p-4 md:p-6', className)}
+    <Content
+      ref={content}
+      className={cn(
+        'flex max-h-dvh flex-col overflow-y-auto p-4 md:p-6',
+        mobile && 'mx-auto w-full rounded-t-lg md:max-w-lg',
+        className
+      )}
       showCloseButton={false}
       onOpenAutoFocus={() => {
         const active = document.activeElement
         previous.current = active instanceof HTMLElement ? active : null
       }}
       onCloseAutoFocus={event => {
+        setMobile(phone.matches)
         if (
           previous.current?.isConnected &&
           previous.current !== document.body
@@ -74,6 +99,6 @@ export function AppDialogContent({
           </Button>
         </DialogClose>
       )}
-    </DialogContent>
+    </Content>
   )
 }
