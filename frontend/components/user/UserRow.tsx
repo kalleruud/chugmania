@@ -1,12 +1,13 @@
-import { Item, ItemActions, ItemContent, ItemTitle } from '@/components/ui/item'
+import { Item, ItemActions, ItemContent } from '@/components/ui/item'
 import { useData } from '@/contexts/DataContext'
-import { getUserFullName, type UserInfo } from '@common/models/user'
+import type { UserInfo } from '@common/models/user'
 import { ChevronRight, Minus } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { twMerge } from 'tailwind-merge'
 import type { BaseRowProps } from '../row/RowProps'
 import { Spinner } from '../ui/spinner'
+import PlayerName from './PlayerName'
 import RatingChange from './RatingChange'
 
 type UserRowProps = BaseRowProps<UserInfo> & {
@@ -57,13 +58,9 @@ export default function UserRow({
           <Minus className='size-4 flex-none text-muted-foreground' />
         )}
 
-        <ItemTitle
-          className='mr-auto block min-w-0 flex-1 truncate text-start font-f1 text-base text-muted-foreground uppercase'
-          title={getUserFullName(user)}>
-          {user.firstName}{' '}
-          <span className='font-bold text-foreground'>{user.lastName}</span>
+        <PlayerName user={user} className='mr-auto truncate text-start'>
           {session && <RatingChange user={user.id} session={session} />}
-        </ItemTitle>
+        </PlayerName>
 
         {children && (
           <div className='pointer-events-auto relative z-10 flex-none'>

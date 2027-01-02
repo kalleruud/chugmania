@@ -3,6 +3,7 @@ import { getUserFullName, type UserInfo } from '@common/models/user'
 import type { ComponentProps, ReactNode } from 'react'
 import { Link } from 'react-router'
 import { twMerge } from 'tailwind-merge'
+import PlayerName from './PlayerName'
 
 export type PodiumEntry = {
   user: UserInfo
@@ -69,9 +70,10 @@ function PodiumPlayer({ rank, user, detail }: Readonly<PodiumEntry>) {
             )}>
             {rank}
           </span>
-          <span className='min-w-0 flex-1 text-lg leading-tight font-semibold wrap-anywhere text-foreground'>
-            {name}
-          </span>
+          <PlayerName
+            user={user}
+            className='leading-tight text-balance wrap-anywhere @max-2xs:text-sm @sm:text-lg @3xl:text-2xl'
+          />
           <span
             className={twMerge(
               'metric shrink-0 text-right text-xl text-foreground',
