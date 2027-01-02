@@ -61,7 +61,7 @@ export default function ConfirmationButton({
         <span
           aria-hidden
           className={cn(
-            'grid transition-[grid-template-columns]',
+            'grid transition-[grid-template-columns] ease-out',
             isConfirming ? 'grid-cols-[1fr]' : 'grid-cols-[0fr]'
           )}>
           <span className='overflow-hidden'>
