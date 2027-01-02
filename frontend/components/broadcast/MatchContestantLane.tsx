@@ -31,7 +31,7 @@ export default function MatchContestantLane({
       className={cn(
         'flex flex-col items-center justify-evenly px-[2vw] pt-[7vh] text-center',
         'portrait:justify-start portrait:gap-[1.5vh] portrait:px-[3vw] portrait:pt-[max(13vh,5.5rem)]',
-        'transition-[translate,filter,opacity] duration-450 ease-[ease] motion-reduce:transition-none',
+        'transition-[translate,filter,opacity] duration-450 motion-reduce:transition-none',
         standing && dimming[standing],
         isRunning && standing === 'leading' && '-translate-y-[2.2vh]',
         isRunning && standing === 'trailing' && 'translate-y-[2.2vh]'

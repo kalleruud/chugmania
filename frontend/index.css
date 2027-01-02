@@ -195,6 +195,15 @@
   }
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  *,
+  *::before,
+  *::after {
+    animation-timing-function: var(--ease-out) !important;
+    transition-timing-function: var(--ease-out) !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

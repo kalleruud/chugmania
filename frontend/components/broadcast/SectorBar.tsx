@@ -46,7 +46,7 @@ export default function SectorBar({
           '*:bg-current',
           isSlower && '*:broadcast-stripes',
           fill === 1
-            ? '*:transition-[transform,background-color] *:duration-400 *:ease-out motion-reduce:*:transition-none'
+            ? '*:transition-[transform,background-color] *:duration-400 motion-reduce:*:transition-none'
             : '*:transition-none'
         )}
       />
