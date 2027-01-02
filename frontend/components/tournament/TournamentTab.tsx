@@ -83,7 +83,7 @@ export default function TournamentTab({
             onClick={() =>
               change(defaultTournamentConfig(session.id, loggedInUser.id))
             }>
-            <PlusIcon />
+            <PlusIcon data-icon='inline-start' />
             {loc.no.tournament.create}
           </Button>
         ) : (

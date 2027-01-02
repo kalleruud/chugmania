@@ -1,4 +1,5 @@
 import Combobox from '@/components/combobox'
+import { Field, FieldTitle } from '@/components/ui/field'
 import { useConnection } from '@/contexts/ConnectionContext'
 import { useData } from '@/contexts/DataContext'
 import { userToLookupItem } from '@/lib/lookup-utils'
@@ -8,7 +9,6 @@ import { Merge } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import ConfirmationButton from '../ConfirmationButton'
-import { Label } from '../ui/label'
 import UserRow from './UserRow'
 
 type MergeUserProps = {
@@ -47,8 +47,8 @@ export default function MergeUser({
   }
 
   return (
-    <div className='flex flex-col gap-2'>
-      <Label>{loc.no.user.merge.title}</Label>
+    <Field className='gap-2'>
+      <FieldTitle>{loc.no.user.merge.title}</FieldTitle>
       <div className='flex flex-col gap-2 rounded-md border border-dashed border-border p-3'>
         <p className='text-sm text-muted-foreground'>
           {loc.no.user.merge.description(getUserFullName(user))}
@@ -69,11 +69,11 @@ export default function MergeUser({
             variant='destructive'
             disabled={disabled || !target}
             onClick={handleMerge}>
-            <Merge />
+            <Merge data-icon='inline-start' />
             {loc.no.user.merge.button}
           </ConfirmationButton>
         </div>
       </div>
-    </div>
+    </Field>
   )
 }

@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button'
 import { useData } from '@/contexts/DataContext'
 import { useMatch } from '@/hooks/useMatch'
 import { shortName } from '@/lib/lookup-utils'
@@ -89,12 +90,14 @@ export default function MatchRow({
     if (!canChooseWinner || !id)
       return <div className={className}>{content}</div>
     return (
-      <button
+      <Button
+        variant='ghost'
+        data-action='winner-action'
         type='button'
         className={twMerge(className, 'transition-colors hover:border-primary')}
         onClick={() => chooseWinner(id)}>
         {content}
-      </button>
+      </Button>
     )
   }
 

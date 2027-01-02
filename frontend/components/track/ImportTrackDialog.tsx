@@ -31,7 +31,7 @@ export default function ImportTrackDialog() {
       timeoutMs={30_000}
       save={importTrack}>
       <Button disabled={!isConnected}>
-        <PlusIcon />
+        <PlusIcon data-icon='inline-start' />
         Legg til
       </Button>
     </TextInputDialog>

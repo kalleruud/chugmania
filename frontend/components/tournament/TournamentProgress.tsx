@@ -1,3 +1,4 @@
+import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import type { TournamentDetails } from '@common/models/tournament'
 import { isInactiveFinalReset, stageName } from '@common/utils/tournament'
 import SegmentedProgress from '../SegmentedProgress'
@@ -40,8 +41,8 @@ export default function TournamentProgress({
   )
   if (!live) return bar
   return (
-    <div className='panel grid grid-cols-1 gap-4 p-4'>
-      <div className='toolbar text-sm text-muted-foreground'>
+    <Card className='panel grid grid-cols-1 gap-4 p-4'>
+      <CardHeader className='flex flex-row justify-between px-0 text-sm text-muted-foreground'>
         <h4 className='font-f1 uppercase'>Fremdrift</h4>
         <span>
           {decided} av {total} matcher{' '}
@@ -49,12 +50,12 @@ export default function TournamentProgress({
             {Math.round((100 * decided) / total)}%
           </strong>
         </span>
-      </div>
-      {bar}
+      </CardHeader>
+      <CardContent className='px-0'>{bar}</CardContent>
       <TournamentPace
         session={details.config.session}
         remaining={total - decided}
       />
-    </div>
+    </Card>
   )
 }

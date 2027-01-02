@@ -1,3 +1,9 @@
+import { Button } from '@/components/ui/button'
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from '@/components/ui/collapsible'
 import { useData } from '@/contexts/DataContext'
 import { useOpenMatchBroadcast } from '@/hooks/useOpenMatchBroadcast'
 import { shortName } from '@/lib/lookup-utils'
@@ -95,13 +101,15 @@ export default function TournamentBracket({
           positions.set(match.id, { x, y: y + offset })
           const current = match.id === active
           return (
-            <button
+            <Button
+              variant='ghost'
+              data-action='bracket-action'
               type='button'
               key={match.id}
               onClick={() => open(match)}
               disabled={draft || isInactiveFinalReset(match)}
               className={twMerge(
-                'absolute inset-x-4 flex h-16 -translate-y-1/2 items-stretch rounded-sm border bg-card text-left text-muted-foreground enabled:hover:bg-muted',
+                'absolute inset-x-4 flex h-16 -translate-y-1/2 items-stretch border bg-card text-left text-muted-foreground',
                 isInactiveFinalReset(match) && 'border-dashed',
                 current && 'border-primary bg-live-card text-foreground'
               )}
@@ -131,7 +139,7 @@ export default function TournamentBracket({
                   )
                 })}
               </span>
-            </button>
+            </Button>
           )
         })}
       </div>
@@ -206,12 +214,16 @@ export default function TournamentBracket({
           Sveip sidelengs for å se hele sluttspillet.
         </p>
       )}
-      <details>
-        <summary className='cursor-pointer py-2 text-sm text-muted-foreground'>
+      <Collapsible>
+        <CollapsibleTrigger
+          type='button'
+          className='cursor-pointer py-2 text-sm text-muted-foreground'>
           Vis sluttspillmatcher med baner og tider
-        </summary>
-        <MatchList matches={matches} draft={draft} hideTracks={hideTracks} />
-      </details>
+        </CollapsibleTrigger>
+        <CollapsibleContent>
+          <MatchList matches={matches} draft={draft} hideTracks={hideTracks} />
+        </CollapsibleContent>
+      </Collapsible>
     </>
   )
 }

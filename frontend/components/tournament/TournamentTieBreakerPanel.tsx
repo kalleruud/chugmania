@@ -1,3 +1,4 @@
+import { Card } from '@/components/ui/card'
 import { useData } from '@/contexts/DataContext'
 import type { TournamentDetails } from '@common/models/tournament'
 import { TimeEntryList } from '../timeentries/TimeEntryList'
@@ -12,9 +13,9 @@ export default function TournamentTieBreakerPanel({
   const track = tracks?.find(t => t.id === details.config.tieBreakerTrack)
 
   return (
-    <div className='panel'>
+    <Card className='panel'>
       <TrackRow item={track} />
       <TimeEntryList entries={details.tieBreakers} tieBreakers />
-    </div>
+    </Card>
   )
 }

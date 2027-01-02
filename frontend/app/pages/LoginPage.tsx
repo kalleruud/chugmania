@@ -22,14 +22,10 @@ export default function LoginPage() {
           {loc.no.chugmania}
         </h1>
 
-        <Card className='w-full max-w-md rounded-sm'>
+        <Card className='login-card w-full max-w-md'>
           <CardHeader>
-            <CardTitle className='font-f1 text-2xl font-bold uppercase'>
-              {loc.no.user.login.title}
-            </CardTitle>
-            <CardDescription className='text-base'>
-              {loc.no.user.login.description}
-            </CardDescription>
+            <CardTitle>{loc.no.user.login.title}</CardTitle>
+            <CardDescription>{loc.no.user.login.description}</CardDescription>
           </CardHeader>
 
           <CardContent>

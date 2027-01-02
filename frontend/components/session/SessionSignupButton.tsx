@@ -19,7 +19,7 @@ export default function SessionSignupButton({
         variant={disabled ? 'outline' : 'default'}
         disabled={disabled}
         onClick={() => handleRsvp('yes')}>
-        <CircleCheck />
+        <CircleCheck data-icon='inline-start' />
         {loc.no.session.rsvp.signup}
       </Button>
     )

@@ -1,3 +1,4 @@
+import { useTheme } from '@/contexts/ThemeContext'
 import {
   CircleCheckIcon,
   InfoIcon,
@@ -5,7 +6,6 @@ import {
   OctagonXIcon,
   TriangleAlertIcon,
 } from 'lucide-react'
-import { useTheme } from '@/contexts/ThemeContext'
 import { Toaster as Sonner, type ToasterProps } from 'sonner'
 
 const Toaster = ({ ...props }: ToasterProps) => {
@@ -22,14 +22,6 @@ const Toaster = ({ ...props }: ToasterProps) => {
         error: <OctagonXIcon className='size-4' />,
         loading: <Loader2Icon className='size-4 animate-spin' />,
       }}
-      style={
-        {
-          '--normal-bg': 'var(--color-popover)',
-          '--normal-text': 'var(--color-popover-foreground)',
-          '--normal-border': 'var(--color-border)',
-          '--border-radius': 'var(--radius)',
-        } as React.CSSProperties
-      }
       {...props}
     />
   )

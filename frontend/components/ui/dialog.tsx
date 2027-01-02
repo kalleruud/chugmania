@@ -93,10 +93,7 @@ function DialogContent({
             focus.current.focus({ preventScroll: true })
           }
         }}
-        className={cn(
-          'fixed bottom-0 left-1/2 z-50 flex max-h-dvh w-full -translate-x-1/2 flex-col gap-4 rounded-t-sm border bg-background p-4 pb-safe-or-4 shadow-lg md:top-1/2 md:bottom-auto md:max-h-[calc(100dvh-2rem)] md:max-w-lg md:-translate-y-1/2 md:rounded-sm md:p-6',
-          className
-        )}
+        className={className}
         {...props}>
         {heading && (
           <DialogHeader>
@@ -108,9 +105,7 @@ function DialogContent({
         )}
         {children}
         {showCloseButton && (
-          <DialogPrimitive.Close
-            data-slot='dialog-close'
-            className="absolute top-2 right-2 z-10 grid size-11 place-items-center rounded-xs opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4">
+          <DialogPrimitive.Close data-slot='dialog-close'>
             <XIcon />
             <span className='sr-only'>Lukk</span>
           </DialogPrimitive.Close>
@@ -121,29 +116,11 @@ function DialogContent({
 }
 
 function DialogHeader({ className, ...props }: React.ComponentProps<'div'>) {
-  return (
-    <div
-      data-slot='dialog-header'
-      className={cn(
-        'sticky top-0 z-1 flex shrink-0 flex-col gap-4 bg-background pr-10 [&>[data-slot=dialog-title]]:-mr-10 [&>[data-slot=dialog-title]]:border-b [&>[data-slot=dialog-title]]:pr-10 [&>[data-slot=dialog-title]]:pb-4',
-        className
-      )}
-      {...props}
-    />
-  )
+  return <div data-slot='dialog-header' className={className} {...props} />
 }
 
 function DialogFooter({ className, ...props }: React.ComponentProps<'div'>) {
-  return (
-    <div
-      data-slot='dialog-footer'
-      className={cn(
-        'sticky bottom-0 z-1 flex shrink-0 flex-wrap justify-end gap-2 border-t bg-background pt-4',
-        className
-      )}
-      {...props}
-    />
-  )
+  return <div data-slot='dialog-footer' className={className} {...props} />
 }
 
 function DialogTitle({
@@ -153,10 +130,7 @@ function DialogTitle({
   return (
     <DialogPrimitive.Title
       data-slot='dialog-title'
-      className={cn(
-        'font-f1 text-xl leading-tight font-bold uppercase md:text-2xl',
-        className
-      )}
+      className={className}
       {...props}
     />
   )
@@ -169,7 +143,7 @@ function DialogDescription({
   return (
     <DialogPrimitive.Description
       data-slot='dialog-description'
-      className={cn('text-base text-muted-foreground', className)}
+      className={className}
       {...props}
     />
   )

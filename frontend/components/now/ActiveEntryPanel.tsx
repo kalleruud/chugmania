@@ -1,3 +1,4 @@
+import { Card } from '@/components/ui/card'
 import { useAuth } from '@/contexts/AuthContext'
 import { useData } from '@/contexts/DataContext'
 import { useTimeEntryInput } from '@/contexts/TimeEntryInputContext'
@@ -85,7 +86,7 @@ export default function ActiveEntryPanel({
             <TournamentPace session={session.id} />
           )}
           {next.length > 0 && (
-            <div className='panel flex flex-col divide-y [&>div]:px-4'>
+            <Card className='panel flex flex-col divide-y [&>div]:px-4'>
               <PageSubheader title={loc.no.activeEntry.next} />
               {next.map(queued =>
                 queued.kind === 'match' ? (
@@ -106,11 +107,11 @@ export default function ActiveEntryPanel({
                   />
                 )
               )}
-            </div>
+            </Card>
           )}
 
           {ownNext && !isListed && (
-            <div className='panel flex flex-col divide-y [&>div]:px-4'>
+            <Card className='panel flex flex-col divide-y [&>div]:px-4'>
               <PageSubheader title={loc.no.activeEntry.ownNext} />
               <MatchRow
                 item={ownNext}
@@ -118,7 +119,7 @@ export default function ActiveEntryPanel({
                 className='bg-background-secondary px-4 py-3'
                 onClick={() => openBroadcast(ownNext)}
               />
-            </div>
+            </Card>
           )}
         </div>
       </div>

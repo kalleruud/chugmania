@@ -2,12 +2,16 @@ import ConfirmationButton from '@/components/ConfirmationButton'
 import TrackMinimapIcon from '@/components/track/TrackMinimapIcon'
 import { Button } from '@/components/ui/button'
 import { DialogFooter, DialogTitle } from '@/components/ui/dialog'
-import { NativeSelect } from '@/components/ui/native-select'
 import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from '@/components/ui/popover'
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import { Field, FieldGroup, FieldLabel } from '@/components/ui/field'
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
+
 import { Textarea } from '@/components/ui/textarea'
 import { useAuth } from '@/contexts/AuthContext'
 import { useConnection } from '@/contexts/ConnectionContext'
@@ -101,7 +105,7 @@ function Player({
   const code =
     player?.shortName ?? player?.firstName ?? (placeholder || 'Velg spiller')
   return (
-    <div className='grid min-w-0 flex-1 grid-cols-1 gap-3'>
+    <Field className='min-w-0 flex-1 gap-3'>
       <div className='flex min-w-0 items-center justify-between gap-2'>
         <RunSelector
           label='Søk etter navn eller kode'
@@ -124,7 +128,7 @@ function Player({
             onClick={() =>
               update({ ...value, chug: durationToInputList(null) })
             }>
-            <Beer />
+            <Beer data-icon='inline-start' />
             Chuggetid
           </Button>
         )}
@@ -154,7 +158,7 @@ function Player({
                     chug: null,
                   })
                 }>
-                <X />
+                <X data-icon='inline-start' />
               </Button>
             )}
           </div>
@@ -167,7 +171,7 @@ function Player({
           />
         </>
       )}
-    </div>
+    </Field>
   )
 }
 
@@ -264,10 +268,10 @@ export default function TimeEntryInput({
     .map(id => users?.find(u => u.id === id))
     .filter(user => user !== undefined)
   const winnerOptions = participants.map(u => (
-    <option key={u.id} value={u.id}>
+    <NativeSelectOption key={u.id} value={u.id}>
       {u.shortName ? u.shortName + ' · ' : ''}
       {getUserFullName(u)}
-    </option>
+    </NativeSelectOption>
   ))
   const leader = participants.find(u => u.id === fastest.user)
   const result =
@@ -487,74 +491,73 @@ export default function TimeEntryInput({
               title={track?.name}>
               #{track?.name ?? '–'}
             </span>
-            <Popover open={options} onOpenChange={setOptions} modal>
-              <PopoverTrigger asChild>
-                <button
+            <DropdownMenu open={options} onOpenChange={setOptions} modal>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant='ghost'
                   disabled={!canChangeStatus}
                   type='button'
-                  className='flex min-h-9 shrink-0 items-center gap-2 border-l pl-3'>
+                  className='run-status'>
                   {statusLabel}
                   {canChangeStatus && <ChevronDown className='size-4' />}
-                </button>
-              </PopoverTrigger>
-              <PopoverContent align='start' className='grid w-64 p-2'>
-                {(!lap?.tieBreaker || moderator) && (
-                  <button
-                    type='button'
-                    className='nav-item aria-pressed:bg-selected-background'
-                    aria-pressed={status === 'planned'}
-                    onClick={() => changeStatus('planned')}>
-                    <Calendar />
-                    {entry.webhookCapture
-                      ? 'Planlagt – nullstill tider'
-                      : 'Planlagt'}
-                    {status === 'planned' && (
-                      <Check className='ml-auto text-ring' />
-                    )}
-                  </button>
-                )}
-                <button
-                  type='button'
-                  className='nav-item'
-                  onClick={() => changeStatus('completed')}>
-                  <Clock />
-                  Registrer tid
-                </button>
-                {!duel && !lap?.tieBreaker && (
-                  <button
-                    type='button'
-                    className='nav-item'
-                    onClick={() => changeStatus('completed', true)}>
-                    <CircleX />
-                    DNF <span className='ml-auto text-sm'>Fullførte ikke</span>
-                  </button>
-                )}
-                {canManageStatus &&
-                  !tournament &&
-                  (['draft', 'in_progress'] as EntryStatus[]).map(s => (
-                    <button
-                      type='button'
-                      key={s}
-                      className='nav-item'
-                      onClick={() => changeStatus(s)}>
-                      {loc.no.common.status[s]}
-                    </button>
-                  ))}
-                {editing && canManageStatus && (!cancelled || tournament) && (
-                  <button
-                    className='nav-item border-t text-destructive'
-                    type='button'
-                    onClick={() => {
-                      setOptions(false)
-                      setAward(null)
-                      setCancel(true)
-                    }}>
-                    <X />
-                    {cancelled ? 'Tildel seier' : 'Avlys kjøring'}
-                  </button>
-                )}
-              </PopoverContent>
-            </Popover>
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                align='start'
+                className='run-options w-64 p-2'>
+                <DropdownMenuGroup>
+                  {(!lap?.tieBreaker || moderator) && (
+                    <DropdownMenuItem
+                      data-current={status === 'planned'}
+                      onSelect={() => changeStatus('planned')}>
+                      <Calendar />
+                      {entry.webhookCapture
+                        ? 'Planlagt – nullstill tider'
+                        : 'Planlagt'}
+                      {status === 'planned' && (
+                        <Check className='ml-auto text-ring' />
+                      )}
+                    </DropdownMenuItem>
+                  )}
+                  <DropdownMenuItem onSelect={() => changeStatus('completed')}>
+                    <Clock />
+                    Registrer tid
+                  </DropdownMenuItem>
+                  {!duel && !lap?.tieBreaker && (
+                    <DropdownMenuItem
+                      onSelect={() => changeStatus('completed', true)}>
+                      <CircleX />
+                      DNF{' '}
+                      <span className='ml-auto text-sm'>Fullførte ikke</span>
+                    </DropdownMenuItem>
+                  )}
+                  {canManageStatus &&
+                    !tournament &&
+                    (['draft', 'in_progress'] as EntryStatus[]).map(s => (
+                      <DropdownMenuItem
+                        key={s}
+
+                        onSelect={() => changeStatus(s)}>
+                        {loc.no.common.status[s]}
+                      </DropdownMenuItem>
+                    ))}
+                  {editing && canManageStatus && (!cancelled || tournament) && (
+                    <DropdownMenuItem
+                      variant='destructive'
+                      className='border-t'
+
+                      onSelect={() => {
+                        setOptions(false)
+                        setAward(null)
+                        setCancel(true)
+                      }}>
+                      <X />
+                      {cancelled ? 'Tildel seier' : 'Avlys kjøring'}
+                    </DropdownMenuItem>
+                  )}
+                </DropdownMenuGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
           <RunSelector
             label='Søk etter bane eller nummer'
@@ -573,7 +576,7 @@ export default function TimeEntryInput({
             </span>
           </RunSelector>
         </div>
-        <div className='min-h-0 overflow-y-auto overscroll-contain p-4'>
+        <FieldGroup className='min-h-0 gap-0 overflow-y-auto overscroll-contain p-4'>
           {cancel ? (
             <div className='grid gap-3'>
               <h3>Avlys kjøring?</h3>
@@ -583,15 +586,16 @@ export default function TimeEntryInput({
                 </p>
               ))}
               {tournament && (
-                <label className='grid gap-2'>
-                  Tildel seier
+                <Field className='min-w-0 gap-1'>
+                  <FieldLabel htmlFor='select-tildel'>Tildel seier</FieldLabel>
                   <NativeSelect
+                    id='select-tildel'
                     value={award ?? ''}
                     onChange={e => setAward(e.target.value || null)}>
-                    <option value=''>Ingen</option>
+                    <NativeSelectOption value=''>Ingen</NativeSelectOption>
                     {winnerOptions}
                   </NativeSelect>
-                </label>
+                </Field>
               )}
               <p className='text-muted-foreground'>
                 {lap && !lap.webhookCapture && (lap.duration || time1)
@@ -650,7 +654,7 @@ export default function TimeEntryInput({
                             if (time1) setStatus('completed')
                             setWinner(undefined)
                           }}>
-                          <X />
+                          <X data-icon='inline-start' />
                         </Button>
                       )}
                     </Player>
@@ -659,29 +663,33 @@ export default function TimeEntryInput({
               </div>
               {duel && (
                 <div className='mt-5 grid grid-cols-2 items-end gap-2 sm:grid-cols-[1fr_1fr_auto]'>
-                  <label className='grid min-w-0 gap-1 text-sm'>
-                    Nivå
+                  <Field className='min-w-0 gap-1'>
+                    <FieldLabel htmlFor='select-niva'>Nivå</FieldLabel>
                     <NativeSelect
+                      id='select-niva'
                       className='w-full'
                       value={stage ?? ''}
                       disabled={disabled || !!tournament}
                       onChange={e =>
                         setStage((e.target.value || null) as MatchStage | null)
                       }>
-                      <option value=''>Ingen</option>
+                      <NativeSelectOption value=''>Ingen</NativeSelectOption>
                       {stage?.startsWith('round_') && (
-                        <option value={stage}>{stageName(stage)}</option>
+                        <NativeSelectOption value={stage}>
+                          {stageName(stage)}
+                        </NativeSelectOption>
                       )}
                       {Object.entries(loc.no.match.stage).map(([key, name]) => (
-                        <option key={key} value={key}>
+                        <NativeSelectOption key={key} value={key}>
                           {name}
-                        </option>
+                        </NativeSelectOption>
                       ))}
                     </NativeSelect>
-                  </label>
-                  <label className='grid min-w-0 gap-1 text-sm'>
-                    Vinner
+                  </Field>
+                  <Field className='min-w-0 gap-1'>
+                    <FieldLabel htmlFor='select-vinner'>Vinner</FieldLabel>
                     <NativeSelect
+                      id='select-vinner'
                       className='w-full'
                       disabled={disabled}
                       value={winner ?? ''}
@@ -700,7 +708,7 @@ export default function TimeEntryInput({
                         )
                           setStatus('completed')
                       }}>
-                      <option
+                      <NativeSelectOption
                         value=''
                         disabled={
                           !!tournament &&
@@ -708,10 +716,10 @@ export default function TimeEntryInput({
                           status === 'completed'
                         }>
                         Ingen
-                      </option>
+                      </NativeSelectOption>
                       {winnerOptions}
                     </NativeSelect>
-                  </label>
+                  </Field>
                   {!disabled && (
                     <Button
                       type='button'
@@ -729,9 +737,9 @@ export default function TimeEntryInput({
                 </div>
               )}
               {comment !== null && (
-                <div className='mt-4'>
+                <Field className='mt-4 gap-0'>
                   <div className='toolbar'>
-                    <label htmlFor='run-comment'>Kommentar</label>
+                    <FieldLabel htmlFor='run-comment'>Kommentar</FieldLabel>
                     {!disabled && (
                       <Button
                         type='button'
@@ -741,7 +749,7 @@ export default function TimeEntryInput({
                         onClick={() => {
                           setComment(null)
                         }}>
-                        <X />
+                        <X data-icon='inline-start' />
                       </Button>
                     )}
                   </div>
@@ -751,11 +759,11 @@ export default function TimeEntryInput({
                     disabled={disabled}
                     onChange={e => setComment(e.target.value)}
                   />
-                </div>
+                </Field>
               )}
             </>
           )}
-        </div>
+        </FieldGroup>
         <DialogFooter className='items-center gap-2 p-4'>
           {!disabled && !cancel && (
             <>
@@ -767,7 +775,7 @@ export default function TimeEntryInput({
                     setDnf(false)
                     setDuel(true)
                   }}>
-                  <UserPlus />
+                  <UserPlus data-icon='inline-start' />
                   Motstander
                 </Button>
               )}
@@ -777,7 +785,7 @@ export default function TimeEntryInput({
                   type='button'
                   aria-label='Kommentar'
                   onClick={() => setComment('')}>
-                  <MessageSquare />
+                  <MessageSquare data-icon='inline-start' />
                   <span className='max-md:hidden'>Kommentar</span>
                 </Button>
               )}
@@ -800,7 +808,7 @@ export default function TimeEntryInput({
                 aria-label='Slett'
                 disabled={busy}
                 onClick={remove}>
-                <Trash2 />
+                <Trash2 data-icon='inline-start' />
               </ConfirmationButton>
             )}
           <Button

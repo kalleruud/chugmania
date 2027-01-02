@@ -1,6 +1,8 @@
+import { Button } from '@/components/ui/button'
 import {
   Command,
   CommandEmpty,
+  CommandGroup,
   CommandInput,
   CommandItem,
   CommandList,
@@ -43,17 +45,19 @@ export default function RunSelector<T extends ComboboxLookupItem>({
   return (
     <Popover open={open} onOpenChange={setOpen} modal>
       <PopoverTrigger asChild>
-        <button
+        <Button
+          variant='ghost'
+          data-action='run-selector'
           type='button'
           disabled={disabled}
-          className='relative flex min-h-9 max-w-full min-w-0 items-center gap-2 rounded text-left hover:bg-muted/60 disabled:hover:bg-transparent [&>svg]:size-4 [&>svg]:shrink-0'>
+          className='relative flex min-h-9 max-w-full min-w-0 text-left'>
           {children}
           {disabled ? (
             <Lock />
           ) : (
             <ChevronDown className='text-muted-foreground' />
           )}
-        </button>
+        </Button>
       </PopoverTrigger>
       <PopoverContent
         className='w-[min(352px,calc(100vw-2rem))] p-0'
@@ -64,29 +68,31 @@ export default function RunSelector<T extends ComboboxLookupItem>({
           <CommandInput placeholder={label} />
           <CommandList className='max-h-[min(244px,calc(var(--radix-popover-content-available-height)-3rem))] p-1'>
             <CommandEmpty>Ingen treff</CommandEmpty>
-            {optional && (
-              <CommandItem keywords={['Ingen']} onSelect={() => choose(null)}>
-                Ingen
-              </CommandItem>
-            )}
-            {items.map(item => (
-              <CommandItem
-                key={item.id}
-                value={item.id}
-                keywords={item.tags}
-                onSelect={() => choose(item)}
-                className={twMerge(
-                  'min-h-11 text-base',
-                  item.id === value && 'bg-selected-background'
-                )}>
-                {prefix?.(item)}
-                <span className='truncate'>{item.label}</span>
-                <span className='ml-auto max-w-[45%] shrink-0 truncate font-kh-interface text-sm text-muted-foreground'>
-                  {item.sublabel}
-                </span>
-                {item.id === value && <Check className='text-ring' />}
-              </CommandItem>
-            ))}
+            <CommandGroup className='p-0'>
+              {optional && (
+                <CommandItem keywords={['Ingen']} onSelect={() => choose(null)}>
+                  Ingen
+                </CommandItem>
+              )}
+              {items.map(item => (
+                <CommandItem
+                  key={item.id}
+                  value={item.id}
+                  keywords={item.tags}
+                  onSelect={() => choose(item)}
+                  className={twMerge(
+                    'min-h-11 text-base',
+                    item.id === value && 'bg-selected-background'
+                  )}>
+                  {prefix?.(item)}
+                  <span className='truncate'>{item.label}</span>
+                  <span className='ml-auto max-w-[45%] shrink-0 truncate font-kh-interface text-sm text-muted-foreground'>
+                    {item.sublabel}
+                  </span>
+                  {item.id === value && <Check className='text-ring' />}
+                </CommandItem>
+              ))}
+            </CommandGroup>
           </CommandList>
         </Command>
       </PopoverContent>

@@ -5,7 +5,7 @@
   "tsx": true,
   "tailwind": {
     "config": "",
-    "css": "frontend/App.css",
+    "css": "frontend/index.css",
     "baseColor": "stone",
     "cssVariables": true,
     "prefix": ""

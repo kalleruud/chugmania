@@ -1,4 +1,5 @@
 import NoItems from '@/components/NoItems'
+import { ItemGroup } from '@/components/ui/item'
 import { useData } from '@/contexts/DataContext'
 import loc from '@common/locale/locales'
 import type { UserInfo } from '@common/models/user'
@@ -15,7 +16,7 @@ function RankChange({ change }: Readonly<{ change: number | null }>) {
         <span className='sr-only'>Ny spiller</span>
         <span
           aria-hidden='true'
-          className='block size-2 rounded-full bg-blue-500'
+          className='block size-2 rounded-full bg-notice'
         />
       </span>
     )
@@ -95,28 +96,33 @@ export default function PlayerStandings({
       <Podium entries={podium} compact={compact} />
       {rest.length > 0 && (
         <div className='desktop:columns-2 desktop:gap-4'>
-          {rest.map(user => {
-            const standing = byUser.get(user.id)
-            return (
-              <UserRow
-                key={user.id}
-                item={user}
-                rank={standing?.ranking}
-                className='min-h-13 break-inside-avoid rounded-none border-b bg-card px-4 py-2'
-                trailing={
-                  <div className='flex items-center gap-3 text-sm font-semibold tabular-nums'>
-                    {standing && <RankChange change={standing.recentChange} />}
-                    <div className='metric flex min-w-10 flex-row-reverse items-center gap-3 text-right text-base'>
-                      <div>{standing?.totalRating.toFixed() ?? '—'}</div>
-                      <div className='hidden text-sm font-normal text-muted-foreground desktop:block'>
-                        {record(user.id)}
+          <ItemGroup className='standings-list block'>
+            {rest.map(user => {
+              const standing = byUser.get(user.id)
+              return (
+                <li key={user.id} className='break-inside-avoid'>
+                  <UserRow
+                    item={user}
+                    rank={standing?.ranking}
+                    className='min-h-13 px-4 py-2'
+                    trailing={
+                      <div className='flex items-center gap-3 text-sm font-semibold tabular-nums'>
+                        {standing && (
+                          <RankChange change={standing.recentChange} />
+                        )}
+                        <div className='metric flex min-w-10 flex-row-reverse items-center gap-3 text-right text-base'>
+                          <div>{standing?.totalRating.toFixed() ?? '—'}</div>
+                          <div className='hidden text-sm font-normal text-muted-foreground desktop:block'>
+                            {record(user.id)}
+                          </div>
+                        </div>
                       </div>
-                    </div>
-                  </div>
-                }
-              />
-            )
-          })}
+                    }
+                  />
+                </li>
+              )
+            })}
+          </ItemGroup>
         </div>
       )}
       {users.length > limit && (
@@ -124,7 +130,7 @@ export default function PlayerStandings({
           variant='ghost'
           className='w-fit text-muted-foreground'
           onClick={() => setLimit(limit + 20)}>
-          <ChevronDown />
+          <ChevronDown data-icon='inline-start' />
           {loc.no.common.showMore}
         </Button>
       )}

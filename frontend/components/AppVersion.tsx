@@ -56,7 +56,7 @@ export default function AppVersion() {
         </Button>
       )}
       {isServerOutdated && (
-        <p className='text-yellow-500'>
+        <p className='text-maybe'>
           {loc.no.version.serverOutdated(serverVersion, latestRelease)}
         </p>
       )}

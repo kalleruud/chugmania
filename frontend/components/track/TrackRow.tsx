@@ -1,3 +1,4 @@
+import { Item } from '@/components/ui/item'
 import { useTrackImage } from '@/hooks/useTrackImage'
 import { getTrackName, type Track } from '@common/models/track'
 import { ArrowRight } from 'lucide-react'
@@ -21,7 +22,7 @@ export function TrackRow({
       {track && (
         <div
           className={twMerge(
-            'relative grid h-14 w-24 shrink-0 place-items-center overflow-hidden rounded-xs bg-[#302c00]',
+            'relative grid h-14 w-24 shrink-0 place-items-center overflow-hidden rounded-xs bg-track-placeholder',
             hideLink && '@max-[240px]/track:hidden',
             !hideLink && 'desktop:h-24 desktop:w-44'
           )}>
@@ -73,19 +74,18 @@ export function TrackRow({
     </>
   )
   const style = twMerge(
-    'flex min-w-0 items-center gap-3 p-2 text-left',
+    'flex min-w-0 flex-nowrap items-center gap-3 rounded-none border-0 p-2 text-left text-base',
     hideLink ? '@container/track' : 'hover:bg-muted desktop:gap-4 desktop:p-3',
     highlight && 'bg-joined-surface',
     className
   )
-  if (hideLink || !track) return <div className={style}>{content}</div>
+  if (hideLink || !track) return <Item className={style}>{content}</Item>
   return (
-    <Link
-      onClick={e => e.stopPropagation()}
-      to={'/tracks/' + track.id}
-      className={style}>
-      {content}
-      <ArrowRight className='hidden size-4 shrink-0 text-muted-foreground desktop:block' />
-    </Link>
+    <Item asChild className={style}>
+      <Link onClick={e => e.stopPropagation()} to={'/tracks/' + track.id}>
+        {content}
+        <ArrowRight className='hidden size-4 shrink-0 text-muted-foreground desktop:block' />
+      </Link>
+    </Item>
   )
 }

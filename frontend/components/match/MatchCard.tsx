@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button'
 import { useData } from '@/contexts/DataContext'
 import { useActiveEntries } from '@/hooks/useActiveEntries'
 import { useMatch } from '@/hooks/useMatch'
@@ -48,7 +49,9 @@ export default function MatchCard({
     const isWinner = !!match.winner && match.winner === user?.id
     return (
       <div className={twMerge('min-w-0 flex-1', side === 1 && 'text-right')}>
-        <button
+        <Button
+          variant='ghost'
+          data-action='winner-action'
           type='button'
           disabled={!canChooseWinner}
           onClick={() => user && chooseWinner(user.id)}
@@ -65,7 +68,7 @@ export default function MatchCard({
             name={name(user, slotLabel)}
             className='overflow-visible text-2xl wrap-break-word whitespace-normal desktop:text-4xl'
           />
-        </button>
+        </Button>
         {duration !== null && (
           <div className='font-kh-interface text-sm tabular-nums'>
             {formatTime(duration)}

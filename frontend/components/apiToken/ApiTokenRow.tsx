@@ -110,7 +110,7 @@ export default function ApiTokenRow({
             title={loc.no.apiTokens.copy}
             aria-label={loc.no.apiTokens.copy}
             onClick={handleCopy}>
-            <Copy />
+            <Copy data-icon='inline-start' />
           </Button>
         )}
         <ConfirmationButton
@@ -121,7 +121,7 @@ export default function ApiTokenRow({
           onClick={() =>
             revokeApiToken(socket, token.id).catch(() => undefined)
           }>
-          <Trash2 />
+          <Trash2 data-icon='inline-start' />
         </ConfirmationButton>
       </ItemActions>
     </Item>

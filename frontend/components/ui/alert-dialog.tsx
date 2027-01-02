@@ -34,7 +34,7 @@ function AlertDialogOverlay({
     <AlertDialogPrimitive.Overlay
       data-slot='alert-dialog-overlay'
       className={cn(
-        'data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 fixed inset-0 z-50 bg-black/50',
+        'fixed inset-0 z-50 bg-black/50 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0',
         className
       )}
       {...props}
@@ -51,10 +51,7 @@ function AlertDialogContent({
       <AlertDialogOverlay />
       <AlertDialogPrimitive.Content
         data-slot='alert-dialog-content'
-        className={cn(
-          'bg-background fixed left-1/2 bottom-0 z-50 grid w-full max-h-dvh overflow-y-auto -translate-x-1/2 gap-4 rounded-t-sm border p-4 pb-safe-or-4 md:bottom-auto md:top-1/2 md:max-w-lg md:-translate-y-1/2 md:rounded-sm md:p-6 shadow-lg',
-          className
-        )}
+        className={className}
         {...props}
       />
     </AlertDialogPortal>
@@ -66,11 +63,7 @@ function AlertDialogHeader({
   ...props
 }: React.ComponentProps<'div'>) {
   return (
-    <div
-      data-slot='alert-dialog-header'
-      className={cn('flex flex-col gap-5 text-left', className)}
-      {...props}
-    />
+    <div data-slot='alert-dialog-header' className={className} {...props} />
   )
 }
 
@@ -79,14 +72,7 @@ function AlertDialogFooter({
   ...props
 }: React.ComponentProps<'div'>) {
   return (
-    <div
-      data-slot='alert-dialog-footer'
-      className={cn(
-        'flex flex-wrap justify-end gap-2 border-t pt-4',
-        className
-      )}
-      {...props}
-    />
+    <div data-slot='alert-dialog-footer' className={className} {...props} />
   )
 }
 
@@ -97,7 +83,7 @@ function AlertDialogTitle({
   return (
     <AlertDialogPrimitive.Title
       data-slot='alert-dialog-title'
-      className={cn('font-f1 text-xl font-bold uppercase border-b pb-4', className)}
+      className={className}
       {...props}
     />
   )
@@ -110,7 +96,7 @@ function AlertDialogDescription({
   return (
     <AlertDialogPrimitive.Description
       data-slot='alert-dialog-description'
-      className={cn('text-muted-foreground text-base', className)}
+      className={className}
       {...props}
     />
   )

@@ -1,3 +1,4 @@
+import { Field, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { useConnection } from '@/contexts/ConnectionContext'
 import loc from '@common/locale/locales'
 import {
@@ -17,7 +18,6 @@ import {
   DialogTrigger,
 } from './ui/dialog'
 import { Input } from './ui/input'
-import { Label } from './ui/label'
 
 export default function TextInputDialog({
   children,
@@ -86,22 +86,26 @@ export default function TextInputDialog({
       }}>
       <DialogTrigger asChild>{children}</DialogTrigger>
       <DialogContent heading={title} description={description}>
-        <form onSubmit={submit} className='flex flex-col gap-4'>
-          {label && <Label htmlFor={inputId}>{label}</Label>}
-          <Input
-            {...input}
-            id={inputId}
-            autoFocus
-            value={value}
-            disabled={pending}
-            onChange={event => setValue(event.target.value)}
-          />
-          <DialogFooter>
-            <DialogCancel variant={cancelVariant} disabled={pending} />
-            <Button type='submit' disabled={disabled}>
-              {submitLabel}
-            </Button>
-          </DialogFooter>
+        <form onSubmit={submit}>
+          <FieldGroup className='gap-4'>
+            <Field className='gap-2' data-disabled={pending}>
+              {label && <FieldLabel htmlFor={inputId}>{label}</FieldLabel>}
+              <Input
+                {...input}
+                id={inputId}
+                autoFocus
+                value={value}
+                disabled={pending}
+                onChange={event => setValue(event.target.value)}
+              />
+            </Field>
+            <DialogFooter>
+              <DialogCancel variant={cancelVariant} disabled={pending} />
+              <Button type='submit' disabled={disabled}>
+                {submitLabel}
+              </Button>
+            </DialogFooter>
+          </FieldGroup>
         </form>
       </DialogContent>
     </Dialog>

@@ -125,7 +125,7 @@ export default function NowButton({
         event.stopPropagation()
         change(event.detail === 0)
       }}>
-      <Icon className='size-4' />
+      <Icon data-icon='inline-start' />
     </Button>
   )
 }

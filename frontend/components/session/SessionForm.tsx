@@ -1,10 +1,10 @@
+import { FieldGroup } from '@/components/ui/field'
 import { useAuth } from '@/contexts/AuthContext'
 import { useConnection } from '@/contexts/ConnectionContext'
 import loc from '@common/locale/locales'
 import type { SessionWithSignups } from '@common/models/session'
 import { useState, type ComponentProps, type SubmitEvent } from 'react'
 import { toast } from 'sonner'
-import { twMerge } from 'tailwind-merge'
 import type { SessionStatus } from '../../../backend/database/schema'
 import { CalendarField, Field, SelectField, TextField } from '../FormFields'
 
@@ -88,59 +88,58 @@ export default function SessionForm({
   }
 
   return (
-    <form
-      className={twMerge('grid gap-4', className)}
-      onSubmit={handleSubmit}
-      {...rest}>
-      <Field
-        id='name'
-        name={loc.no.session.form.name}
-        type='text'
-        disabled={pending}
-        required
-        value={name}
-        onChange={e => setName(e.target.value)}
-        placeholder='Mine favorite baner'
-      />
+    <form className={className} onSubmit={handleSubmit} {...rest}>
+      <FieldGroup className='gap-4'>
+        <Field
+          id='name'
+          name={loc.no.session.form.name}
+          type='text'
+          disabled={pending}
+          required
+          value={name}
+          onChange={e => setName(e.target.value)}
+          placeholder='Mine favorite baner'
+        />
 
-      <CalendarField
-        id='date'
-        name={loc.no.session.form.date}
-        selected={date}
-        onSelect={selectDate}
-        placeholder={loc.no.session.datePoll.pendingDate}
-        onClear={clearDate}
-        disabled={pending}
-      />
+        <CalendarField
+          id='date'
+          name={loc.no.session.form.date}
+          selected={date}
+          onSelect={selectDate}
+          placeholder={loc.no.session.datePoll.pendingDate}
+          onClear={clearDate}
+          disabled={pending}
+        />
 
-      <Field
-        id='location'
-        name={loc.no.session.form.location}
-        type='text'
-        disabled={pending}
-        value={location}
-        onChange={e => setLocation(e.target.value)}
-        placeholder='Oslo, Stasjonsgata 10'
-      />
+        <Field
+          id='location'
+          name={loc.no.session.form.location}
+          type='text'
+          disabled={pending}
+          value={location}
+          onChange={e => setLocation(e.target.value)}
+          placeholder='Oslo, Stasjonsgata 10'
+        />
 
-      <SelectField
-        id='status'
-        name={loc.no.session.form.status}
-        disabled={pending}
-        required
-        value={status}
-        onValueChange={setStatus}
-        entries={loc.no.session.statusOptions}
-      />
+        <SelectField
+          id='status'
+          name={loc.no.session.form.status}
+          disabled={pending}
+          required
+          value={status}
+          onValueChange={setStatus}
+          entries={loc.no.session.statusOptions}
+        />
 
-      <TextField
-        id='description'
-        name={loc.no.session.form.description}
-        disabled={pending}
-        value={description}
-        onChange={e => setDescription(e.target.value)}
-        placeholder='En kort beskrivelse av sesjonen. Støtter Markdown.'
-      />
+        <TextField
+          id='description'
+          name={loc.no.session.form.description}
+          disabled={pending}
+          value={description}
+          onChange={e => setDescription(e.target.value)}
+          placeholder='En kort beskrivelse av sesjonen. Støtter Markdown.'
+        />
+      </FieldGroup>
     </form>
   )
 }

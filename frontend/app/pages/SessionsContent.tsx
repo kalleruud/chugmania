@@ -205,7 +205,7 @@ export function SubscribeButton({
           variant='outline'
           className='flex-1 justify-start'
           onClick={() => setPending('subscribe')}>
-          <CalendarIcon className='size-4' />
+          <CalendarIcon data-icon='inline-start' />
           {calendar.subscribe}
         </Button>
         <Button
@@ -214,7 +214,7 @@ export function SubscribeButton({
           title={calendar.copy}
           aria-label={calendar.copy}
           onClick={() => setPending('copy')}>
-          <Copy />
+          <Copy data-icon='inline-start' />
         </Button>
       </ButtonGroup>
       <TokenLimitDialog

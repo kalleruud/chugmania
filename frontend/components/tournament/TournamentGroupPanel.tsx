@@ -1,3 +1,4 @@
+import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { useData } from '@/contexts/DataContext'
 import loc from '@common/locale/locales'
 import type { TournamentDetails } from '@common/models/tournament'
@@ -23,8 +24,8 @@ export default function TournamentGroupPanel({
   }))
 
   return (
-    <section className='panel overflow-hidden'>
-      <header className='relative flex items-center justify-between gap-2 border-b border-border bg-background-secondary px-4 py-3'>
+    <Card className='panel overflow-hidden'>
+      <CardHeader className='relative flex items-center justify-between gap-2 border-b border-border bg-background-secondary px-4 py-3'>
         {href && (
           <Link
             to={href}
@@ -44,9 +45,9 @@ export default function TournamentGroupPanel({
             className='pointer-events-none relative size-4 shrink-0'
           />
         )}
-      </header>
+      </CardHeader>
 
-      <div className='min-h-16 divide-y'>
+      <CardContent className='min-h-16 divide-y px-0'>
         {players.map((p, index) =>
           p.user === undefined ? null : (
             <UserRow
@@ -62,7 +63,7 @@ export default function TournamentGroupPanel({
             </UserRow>
           )
         )}
-      </div>
-    </section>
+      </CardContent>
+    </Card>
   )
 }

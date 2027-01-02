@@ -3,6 +3,8 @@
 @import './styles/fonts.css';
 @import './styles/broadcast.css';
 @import 'tw-animate-css';
+@import './styles/shadcn.css';
+@source not '../.agents';
 
 /* stylelint-disable-next-line at-rule-no-unknown */
 @custom-variant dark (&:is(.dark *));
@@ -82,6 +84,8 @@
   --color-input: #928986;
   --color-ring: #bc2919;
   --color-canvas: #eeeae8;
+  --color-track-placeholder: #302c00;
+  --color-notice: #226dc5;
   --color-gold: #865800;
   --color-silver: #575f6b;
   --color-bronze: #964200;
@@ -116,6 +120,7 @@
   --color-input: #77716e;
   --color-ring: #ff5946;
   --color-canvas: #000000;
+  --color-notice: #60a5fa;
   --color-gold: #fdc700;
   --color-silver: #d1d5dc;
   --color-bronze: #ee9034;
@@ -161,13 +166,14 @@
     animation: pulse 2s ease-in-out infinite;
   }
   [data-slot='breadcrumb'] {
-    @apply mb-5 px-4 pt-8 md:px-6 desktop:px-8;
+    @apply mb-4 px-4 pt-6 md:mb-6 md:px-6 md:pt-8 desktop:px-8;
   }
   [data-slot='dialog-content'],
   [data-slot='alert-dialog-content'] {
     --distance: 8px;
     animation: reveal 200ms ease-out;
   }
+  [data-slot='dropdown-menu-content'],
   [data-slot='popover-content'],
   [data-slot='select-content'] {
     --distance: 0px;
@@ -181,6 +187,7 @@
   }
   :is(
     [data-slot='dialog-content'],
+    [data-slot='dropdown-menu-content'],
     [data-slot='popover-content'],
     [data-slot='select-content'],
     [data-slot='alert-dialog-content']

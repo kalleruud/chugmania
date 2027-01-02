@@ -1,3 +1,8 @@
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from '@/components/ui/collapsible'
 import loc from '@common/locale/locales'
 import CopyValueButton from './CopyValueButton'
 
@@ -26,17 +31,21 @@ export default function StringValue({ value }: Readonly<{ value: string }>) {
   return (
     <div className='flex min-w-0 items-center gap-2'>
       {value.length > 240 ? (
-        <details className='min-w-0'>
-          <summary className='cursor-pointer [overflow-wrap:anywhere] break-words'>
+        <Collapsible className='min-w-0'>
+          <CollapsibleTrigger
+            type='button'
+            className='cursor-pointer [overflow-wrap:anywhere] break-words'>
             {value.slice(0, 160)}…{' '}
             <span className='text-muted-foreground'>
               {loc.no.objectViewer.expand}
             </span>
-          </summary>
-          <p className='mt-2 [overflow-wrap:anywhere] break-words whitespace-pre-wrap'>
-            {value}
-          </p>
-        </details>
+          </CollapsibleTrigger>
+          <CollapsibleContent>
+            <p className='mt-2 [overflow-wrap:anywhere] break-words whitespace-pre-wrap'>
+              {value}
+            </p>
+          </CollapsibleContent>
+        </Collapsible>
       ) : (
         <span className='min-w-0 [overflow-wrap:anywhere] break-words whitespace-pre-wrap'>
           {value}

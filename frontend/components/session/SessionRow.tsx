@@ -1,3 +1,4 @@
+import { Item } from '@/components/ui/item'
 import { useRelativeTime } from '@/hooks/useRelativeTime'
 import loc from '@common/locale/locales'
 import type { SessionWithSignups } from '@common/models/session'
@@ -15,27 +16,27 @@ export function SessionRow({
 }: Readonly<SessionComponentProps>) {
   const distance = useRelativeTime({ date: getSessionDate(session) })
   return (
-    <Link
-      to={'/sessions/' + session.id}
-      className={twMerge(
-        'flex min-h-15 min-w-0 items-center gap-3 rounded-sm border px-4 hover:bg-muted',
-        className
-      )}>
-      <span className='grid min-w-0 flex-1 text-left'>
-        <span className='text-sm text-muted-foreground'>
-          {session.date ? distance : loc.no.session.datePoll.pendingDate}
+    <Item
+      asChild
+      variant='outline'
+      className={twMerge('session-row', className)}>
+      <Link to={'/sessions/' + session.id}>
+        <span className='grid min-w-0 flex-1 text-left'>
+          <span className='text-sm text-muted-foreground'>
+            {session.date ? distance : loc.no.session.datePoll.pendingDate}
+          </span>
+          <span
+            className={twMerge(
+              'truncate',
+              session.status === 'cancelled' &&
+                'text-muted-foreground line-through'
+            )}>
+            {session.name}
+          </span>
         </span>
-        <span
-          className={twMerge(
-            'truncate',
-            session.status === 'cancelled' &&
-              'text-muted-foreground line-through'
-          )}>
-          {session.name}
-        </span>
-      </span>
-      {isOngoing(session) && <span className='live-dot' />}
-      <ArrowRight className='size-4 text-muted-foreground' />
-    </Link>
+        {isOngoing(session) && <span className='live-dot' />}
+        <ArrowRight className='size-4 text-muted-foreground' />
+      </Link>
+    </Item>
   )
 }

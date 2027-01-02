@@ -4,39 +4,32 @@ import * as React from 'react'
 
 import { cn } from '@/lib/utils'
 
-const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-semibold transition-all disabled:hover:cursor-not-allowed disabled:opacity-50 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0 outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive",
-  {
-    variants: {
-      variant: {
-        default: 'bg-primary text-primary-foreground hover:bg-primary-hover focus-visible:ring-foreground',
-        destructive:
-          'border border-primary/30 bg-selected-background text-selected-text hover:border-destructive',
-        outline:
-          'border bg-card hover:bg-accent hover:text-accent-foreground',
-        secondary:
-          'bg-secondary text-secondary-foreground hover:bg-secondary/80',
-        ghost:
-          'hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50',
-        link: 'text-primary underline-offset-4 hover:underline',
-      },
-      size: {
-        default: 'h-11 px-4 py-2 has-[>svg]:px-3',
-        sm: 'h-9 rounded-md gap-1.5 px-3 has-[>svg]:px-2.5',
-        lg: 'h-10 rounded-md px-6 has-[>svg]:px-4',
-        icon: 'size-11',
-        'icon-sm': 'size-8',
-        'icon-lg': 'size-10',
-        'icon-xl': 'size-12',
-        'icon-2xl': 'size-16',
-      },
+const buttonVariants = cva('ui-button', {
+  variants: {
+    variant: {
+      default: 'ui-button-primary',
+      destructive: 'ui-button-destructive',
+      outline: 'ui-button-outline',
+      secondary: 'ui-button-secondary',
+      ghost: 'ui-button-ghost',
+      link: 'ui-button-link',
     },
-    defaultVariants: {
-      variant: 'default',
-      size: 'default',
+    size: {
+      default: 'ui-button-default',
+      sm: 'ui-button-sm',
+      lg: 'ui-button-lg',
+      icon: 'ui-button-icon',
+      'icon-sm': 'ui-button-icon-sm',
+      'icon-lg': 'ui-button-icon-lg',
+      'icon-xl': 'ui-button-icon-xl',
+      'icon-2xl': 'ui-button-icon-2xl',
     },
-  }
-)
+  },
+  defaultVariants: {
+    variant: 'default',
+    size: 'default',
+  },
+})
 
 function Button({
   className,
@@ -53,6 +46,8 @@ function Button({
   return (
     <Comp
       data-slot='button'
+      data-variant={variant ?? 'default'}
+      data-size={size ?? 'default'}
       className={cn(buttonVariants({ variant, size, className }))}
       {...props}
     />

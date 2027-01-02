@@ -1,3 +1,4 @@
+import { Field, FieldLabel } from '@/components/ui/field'
 import loc from '@common/locale/locales'
 import { Copy, TriangleAlert } from 'lucide-react'
 import { toast } from 'sonner'
@@ -30,15 +31,18 @@ export default function TokenValueDialog({
           <AlertDescription>{labels.valueWarning}</AlertDescription>
         </Alert>
 
-        <label className='grid gap-2 text-sm'>
-          {kind === 'calendar' ? 'Lenke' : 'Nøkkel'}
+        <Field className='gap-2'>
+          <FieldLabel htmlFor='token-value'>
+            {kind === 'calendar' ? 'Lenke' : 'Nøkkel'}
+          </FieldLabel>
           <Input
+            id='token-value'
             readOnly
             value={value ?? ''}
             className='font-mono text-sm'
             onFocus={e => e.currentTarget.select()}
           />
-        </label>
+        </Field>
         <DialogFooter>
           <DialogCancel>{loc.no.apiTokens.close}</DialogCancel>
           <Button
@@ -47,7 +51,7 @@ export default function TokenValueDialog({
               if (!(await copyToClipboard(value, labels.copied)))
                 toast.error(labels.copyFailed)
             }}>
-            <Copy />
+            <Copy data-icon='inline-start' />
             {loc.no.apiTokens.copy}
           </Button>
         </DialogFooter>

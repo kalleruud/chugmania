@@ -8,6 +8,7 @@ import {
   DialogFooter,
   DialogTrigger,
 } from '@/components/ui/dialog'
+import { FieldSet } from '@/components/ui/field'
 import UserRow from '@/components/user/UserRow'
 import { useConnection } from '@/contexts/ConnectionContext'
 import { userToLookupItem } from '@/lib/lookup-utils'
@@ -74,14 +75,14 @@ export default function ManageSessionParticipantsDialog({
       }}>
       <DialogTrigger asChild>
         <Button type='button' variant='outline' disabled={disabled}>
-          <UserPlus className='size-4' />
+          <UserPlus data-icon='inline-start' />
           Legg til
         </Button>
       </DialogTrigger>
       <DialogContent
         aria-describedby={undefined}
         heading={loc.no.session.rsvp.manage.title}>
-        <fieldset className='flex min-w-0 flex-col gap-4' disabled={pending}>
+        <FieldSet className='flex min-w-0 flex-col gap-4' disabled={pending}>
           <Combobox
             placeholder={loc.no.session.rsvp.manage.userPlaceholder}
             emptyLabel={loc.no.common.noItems ?? undefined}
@@ -117,7 +118,7 @@ export default function ManageSessionParticipantsDialog({
                         ids.filter(id => id !== user.id)
                       )
                     }>
-                    <CircleX className='size-4' />
+                    <CircleX data-icon='inline-start' />
                   </Button>
                 </div>
               ))}
@@ -128,7 +129,7 @@ export default function ManageSessionParticipantsDialog({
             value={selectedResponse}
             onChange={setSelectedResponse}
           />
-        </fieldset>
+        </FieldSet>
         <DialogFooter>
           <DialogCancel disabled={pending} />
           <Button

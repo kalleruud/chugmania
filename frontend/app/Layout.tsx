@@ -1,18 +1,26 @@
 import AchievementToasts from '@/components/achievement/AchievementToasts'
 import AppVersion from '@/components/AppVersion'
 import { Button } from '@/components/ui/button'
+import { Field, FieldTitle } from '@/components/ui/field'
 import {
-  Dialog,
-  DialogContent,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog'
+  NavigationMenu,
+  NavigationMenuItem,
+  NavigationMenuLink,
+  NavigationMenuList,
+} from '@/components/ui/navigation-menu'
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover'
+import {
+  Sheet,
+  SheetContent,
+  SheetTitle,
+  SheetTrigger,
+} from '@/components/ui/sheet'
 import { Skeleton } from '@/components/ui/skeleton'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { EditPlayer } from '@/components/user/UserCard'
 import { useAuth } from '@/contexts/AuthContext'
 import { type Theme, useTheme } from '@/contexts/ThemeContext'
@@ -63,12 +71,31 @@ export function Header() {
     setDrawer(false)
     setAccount(false)
   }
-  const links = destinations.map(({ to, icon: Icon, label }) => (
-    <NavLink className='nav-item' key={to} to={to} onClick={close}>
-      <Icon />
-      {label}
-    </NavLink>
-  ))
+  function links(mobile = false) {
+    return (
+      <NavigationMenu
+        aria-label='Hovedmeny'
+        orientation={mobile ? 'vertical' : 'horizontal'}
+        viewport={false}
+        className={
+          mobile ? 'site-nav mt-1 mb-7' : 'site-nav hidden desktop:flex'
+        }>
+        <NavigationMenuList
+          className={mobile ? 'flex-col items-stretch gap-0' : 'gap-0'}>
+          {destinations.map(({ to, icon: Icon, label }) => (
+            <NavigationMenuItem key={to}>
+              <NavigationMenuLink asChild>
+                <NavLink className='nav-item' to={to} onClick={close}>
+                  <Icon />
+                  {label}
+                </NavLink>
+              </NavigationMenuLink>
+            </NavigationMenuItem>
+          ))}
+        </NavigationMenuList>
+      </NavigationMenu>
+    )
+  }
   const actions = (
     <div className='flex flex-col font-semibold text-muted-foreground'>
       {user.role === 'admin' && (
@@ -81,40 +108,50 @@ export function Header() {
         <KeyRound />
         API-nøkler
       </NavLink>
-      <button
+      <Button
+        type='button'
+        variant='ghost'
         className='nav-item'
         onClick={() => {
           close()
           setEditing(true)
         }}>
-        <Pencil />
+        <Pencil data-icon='inline-start' />
         Rediger bruker
-      </button>
-      <fieldset className='my-1 border-y py-3'>
-        <legend className='sr-only'>Utseende</legend>
-        <div className='mb-2 px-3 text-sm'>Utseende</div>
-        <div className='flex justify-around'>
+      </Button>
+      <Field className='my-1 gap-2 border-y py-3'>
+        <FieldTitle id='appearance-label' className='px-3'>
+          Utseende
+        </FieldTitle>
+        <ToggleGroup
+          className='appearance-options'
+          aria-labelledby='appearance-label'
+          type='single'
+          spacing={1}
+          value={theme}
+          onValueChange={value => {
+            const next = modes.find(mode => mode.key === value)
+            if (next) setTheme(next.key)
+          }}>
           {modes.map(({ key, label, icon: Icon }) => (
-            <button
-              key={key}
-              aria-pressed={theme === key}
-              onClick={() => setTheme(key)}
-              className='flex h-11 items-center gap-2 rounded-sm px-2 hover:bg-muted aria-pressed:bg-selected-background aria-pressed:text-selected-text aria-pressed:ring-1 aria-pressed:ring-ring'>
-              <Icon className='size-4' />
+            <ToggleGroupItem key={key} value={key}>
+              <Icon data-icon='inline-start' />
               {label}
-            </button>
+            </ToggleGroupItem>
           ))}
-        </div>
-      </fieldset>
-      <button
+        </ToggleGroup>
+      </Field>
+      <Button
+        type='button'
+        variant='ghost'
         onClick={() => {
           close()
           logout()
         }}
         className='nav-item'>
-        <LogOut />
+        <LogOut data-icon='inline-start' />
         Logg ut
-      </button>
+      </Button>
     </div>
   )
   return (
@@ -124,42 +161,38 @@ export function Header() {
         className='font-f1 text-[clamp(1.4rem,8vw,1.875rem)] font-black text-primary uppercase'>
         Chugmania
       </Link>
-      <nav className='hidden flex-1 desktop:flex'>{links}</nav>
+      {links()}
       <Popover open={account} onOpenChange={setAccount}>
         <PopoverTrigger asChild>
           <Button className='hidden desktop:flex' variant='ghost'>
-            <User />
+            <User data-icon='inline-start' />
             {user.shortName || user.firstName}
-            <ChevronDown />
+            <ChevronDown data-icon='inline-end' />
           </Button>
         </PopoverTrigger>
         <PopoverContent className='w-[268px] p-2' align='end'>
           {actions}
         </PopoverContent>
       </Popover>
-      <Dialog open={drawer} onOpenChange={setDrawer}>
-        <DialogTrigger asChild>
+      <Sheet open={drawer} onOpenChange={setDrawer}>
+        <SheetTrigger asChild>
           <Button
             className='ml-auto desktop:hidden'
             size='icon'
             variant='ghost'
             aria-label='Meny'>
-            <Menu className='size-6' />
+            <Menu data-icon='inline-start' className='size-6' />
           </Button>
-        </DialogTrigger>
-        <DialogContent
-          aria-describedby={undefined}
-          className='top-0 right-0 bottom-auto left-auto block h-dvh w-[min(292px,100%)] translate-x-0 overflow-y-auto rounded-none p-5 md:top-0 md:max-h-dvh md:translate-y-0'>
-          <DialogTitle className='px-3 py-1 font-sans text-sm font-semibold text-muted-foreground'>
-            Utforsk
-          </DialogTitle>
-          <nav className='mt-1 mb-7 flex flex-col font-semibold'>{links}</nav>
+        </SheetTrigger>
+        <SheetContent aria-describedby={undefined} className='site-sheet'>
+          <SheetTitle>Utforsk</SheetTitle>
+          {links(true)}
           <div className='px-3 py-2 text-sm font-semibold text-muted-foreground uppercase'>
             Konto
           </div>
           {actions}
-        </DialogContent>
-      </Dialog>
+        </SheetContent>
+      </Sheet>
       <EditPlayer user={user} open={editing} onOpenChange={setEditing} />
       <div className='fixed right-5 bottom-safe-or-5 z-40 flex flex-col items-end desktop:static'>
         {!import.meta.env.PROD && (
@@ -170,8 +203,8 @@ export function Header() {
         <Button
           aria-label='Ny kjøring'
           onClick={() => open()}
-          className='size-16 rounded-full desktop:h-9 desktop:w-auto desktop:rounded-sm'>
-          <Plus className='max-desktop:size-8' />
+          className='add-run'>
+          <Plus data-icon='inline-start' />
           <span className='hidden desktop:inline'>Ny kjøring</span>
         </Button>
       </div>

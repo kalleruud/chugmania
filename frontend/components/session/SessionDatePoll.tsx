@@ -1,6 +1,8 @@
 import ConfirmationButton from '@/components/ConfirmationButton'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Calendar } from '@/components/ui/calendar'
+import { Card } from '@/components/ui/card'
 import {
   Dialog,
   DialogCancel,
@@ -8,13 +10,17 @@ import {
   DialogFooter,
   DialogTrigger,
 } from '@/components/ui/dialog'
+import { Field, FieldDescription, FieldLabel } from '@/components/ui/field'
+import { Progress } from '@/components/ui/progress'
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { Toggle } from '@/components/ui/toggle'
 import { useAuth } from '@/contexts/AuthContext'
 import { useConnection } from '@/contexts/ConnectionContext'
 import { editSession } from '@/lib/session-utils'
@@ -22,7 +28,7 @@ import loc from '@common/locale/locales'
 import { isDatePollOpen, type SessionWithSignups } from '@common/models/session'
 import { formatDateWithYear } from '@common/utils/date'
 import { CalendarDaysIcon, CheckIcon, TriangleAlert } from 'lucide-react'
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { toast } from 'sonner'
 import { twMerge } from 'tailwind-merge'
 import SessionUserGroup from './SessionUserGroup'
@@ -32,6 +38,7 @@ export default function SessionDatePoll({
 }: Readonly<{ session: SessionWithSignups }>) {
   const { socket, isConnected } = useConnection()
   const { loggedInUser, isLoggedIn } = useAuth()
+  const dateId = useId()
   const [voting, setVoting] = useState(false)
   const [selectedDate, setSelectedDate] = useState<string>()
   const canEdit = isLoggedIn && loggedInUser.role !== 'user'
@@ -108,31 +115,32 @@ export default function SessionDatePoll({
               ? Math.round((dateVoters.length / respondents.length) * 100)
               : 0
           return (
-            <div
+            <Card
               key={date}
               className={twMerge(
-                'relative isolate flex items-center gap-2 overflow-hidden rounded-sm border bg-card p-3',
+                'panel relative isolate flex flex-row items-center gap-2 overflow-hidden p-3',
                 isTop && 'border-up'
               )}>
-              <div
-                className={twMerge(
-                  'absolute bottom-0 left-0 -z-10 h-1 bg-muted-foreground transition-[width]',
-                  isTop && 'bg-up'
-                )}
-                style={{ width: `${percent}%` }}
-              />
-              <Button
-                size='icon'
-                variant={isSelected ? 'default' : 'outline'}
+              <Progress
+                value={percent}
                 aria-label={heading}
-                aria-pressed={isSelected}
+                aria-valuetext={count}
+                className='poll-progress'
+                indicatorClassName={isTop ? 'bg-up' : 'bg-muted-foreground'}
+              />
+              <Toggle
+                variant='outline'
+                aria-label={heading}
+                pressed={isSelected}
                 disabled={!isConnected || voting || !isLoggedIn}
-                onClick={() => toggleVote(date)}>
+                onPressedChange={() => toggleVote(date)}>
                 {isSelected && <CheckIcon />}
-              </Button>
+              </Toggle>
               <Dialog>
                 <DialogTrigger asChild>
-                  <button
+                  <Button
+                    variant='ghost'
+                    data-action='poll-action'
                     type='button'
                     className='flex min-w-0 flex-1 cursor-pointer items-center gap-2 self-stretch rounded-sm text-start focus-visible:outline-2 focus-visible:outline-primary'>
                     <span className='flex min-w-0 flex-1 flex-col'>
@@ -144,7 +152,7 @@ export default function SessionDatePoll({
                       </span>
                     </span>
                     <span className='text-sm tabular-nums'>{percent}%</span>
-                  </button>
+                  </Button>
                 </DialogTrigger>
                 <DialogContent
                   heading={heading}
@@ -153,36 +161,36 @@ export default function SessionDatePoll({
                   <DateVoters date={date} votes={session.dateVotes} />
                 </DialogContent>
               </Dialog>
-            </div>
+            </Card>
           )
         })}
       </div>
 
       {canEdit && (
-        <div className='panel flex flex-col gap-3 self-start p-4'>
-          <div className='grid gap-4'>
-            Velg dato
+        <Card className='panel flex flex-col gap-3 self-start p-4'>
+          <Field>
+            <FieldLabel htmlFor={dateId}>Velg dato</FieldLabel>
             <Select
               value={String(chosenDate ?? '')}
               onValueChange={setSelectedDate}>
-              <SelectTrigger
-                className='w-full min-w-0'
-                aria-label={loc.no.session.datePoll.choosePlaceholder}>
+              <SelectTrigger id={dateId} className='w-full min-w-0'>
                 <SelectValue
                   placeholder={loc.no.session.datePoll.choosePlaceholder}
                 />
               </SelectTrigger>
               <SelectContent>
-                {options.map(date => (
-                  <SelectItem key={date} value={String(date)}>
-                    <span className='capitalize'>
-                      {formatDateWithYear(new Date(date))}
-                    </span>
-                    <span className='text-muted-foreground'>
-                      {loc.no.session.datePoll.votes(voters(date).length)}
-                    </span>
-                  </SelectItem>
-                ))}
+                <SelectGroup>
+                  {options.map(date => (
+                    <SelectItem key={date} value={String(date)}>
+                      <span className='capitalize'>
+                        {formatDateWithYear(new Date(date))}
+                      </span>
+                      <span className='text-muted-foreground'>
+                        {loc.no.session.datePoll.votes(voters(date).length)}
+                      </span>
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
               </SelectContent>
             </Select>
             <ConfirmationButton
@@ -190,11 +198,11 @@ export default function SessionDatePoll({
               onClick={chooseDate}>
               {loc.no.session.datePoll.choose}
             </ConfirmationButton>
-          </div>
-          <p className='text-sm text-muted-foreground'>
-            {loc.no.session.datePoll.chooseHint}
-          </p>
-        </div>
+            <FieldDescription>
+              {loc.no.session.datePoll.chooseHint}
+            </FieldDescription>
+          </Field>
+        </Card>
       )}
     </div>
   )
@@ -270,7 +278,7 @@ export function DateOptionsDialog({
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
         <Button size='sm' variant='outline' disabled={!isConnected}>
-          <CalendarDaysIcon />
+          <CalendarDaysIcon data-icon='inline-start' />
           {loc.no.session.datePoll.edit}
         </Button>
       </DialogTrigger>
@@ -289,10 +297,12 @@ export function DateOptionsDialog({
           onSelect={days => setSelected(days ?? [])}
         />
         {!isPollOpen && (
-          <p className='flex gap-2 rounded-md border border-primary/30 bg-live-card p-3 text-sm'>
+          <Alert variant='destructive'>
             <TriangleAlert className='size-4 shrink-0 text-primary' />
-            {loc.no.session.datePoll.warning}
-          </p>
+            <AlertDescription>
+              {loc.no.session.datePoll.warning}
+            </AlertDescription>
+          </Alert>
         )}
         <DialogFooter>
           <DialogCancel />

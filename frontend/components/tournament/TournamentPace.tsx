@@ -11,8 +11,8 @@ type Pace = NonNullable<TournamentSchedule['pace']>
 
 function paceColor({ gap, usual }: Pace): string {
   if (gap <= usual) return 'text-up'
-  if (gap <= usual * SLOW_FACTOR) return 'text-yellow-500'
-  return 'text-red-500'
+  if (gap <= usual * SLOW_FACTOR) return 'text-maybe'
+  return 'text-destructive'
 }
 
 function comparePace({ gap, usual }: Pace) {

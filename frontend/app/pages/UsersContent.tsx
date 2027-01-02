@@ -37,7 +37,7 @@ export default function UsersContent({ home }: Readonly<{ home?: boolean }>) {
         {isModerator && !home && (
           <CreateDialog Form={UserForm} copy={loc.no.user.create}>
             <Button>
-              <PlusIcon />
+              <PlusIcon data-icon='inline-start' />
               Opprett
             </Button>
           </CreateDialog>

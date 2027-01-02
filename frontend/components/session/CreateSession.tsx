@@ -17,7 +17,7 @@ export default function CreateSession({ home }: Readonly<{ home?: boolean }>) {
             ? 'h-13 justify-start border-dashed bg-transparent text-base'
             : undefined
         }>
-        <Plus />
+        <Plus data-icon='inline-start' />
         Opprett
       </Button>
     </CreateDialog>

@@ -3,6 +3,7 @@ import FileDrop from '@/components/FileDrop'
 import { PageHeader, PageSubheader } from '@/components/PageHeader'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Item, ItemActions, ItemTitle } from '@/components/ui/item'
 import { PageSpinner } from '@/components/ui/spinner'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useAuth } from '@/contexts/AuthContext'
@@ -132,12 +133,10 @@ function TableRow({ table }: Readonly<{ table: Table }>) {
   }
 
   return (
-    <div className='flex items-center justify-between gap-2 border-b bg-card p-3'>
-      <span className='min-w-0 font-semibold wrap-anywhere'>
-        {loc.no.admin.tables[table]}
-      </span>
+    <Item className='import-row'>
+      <ItemTitle>{loc.no.admin.tables[table]}</ItemTitle>
 
-      <div className='flex flex-wrap justify-end gap-1'>
+      <ItemActions className='flex-wrap justify-end gap-1'>
         {selectedFiles.map(f => (
           <Badge
             key={f.name}
@@ -154,7 +153,7 @@ function TableRow({ table }: Readonly<{ table: Table }>) {
           accept='.csv'
           isLoading={isLoading}
           disabled={isLoading}>
-          <DocumentIcon />
+          <DocumentIcon data-icon='inline-start' />
           <span className='sr-only'>{loc.no.admin.selectFiles}</span>
         </FileDrop>
 
@@ -163,7 +162,7 @@ function TableRow({ table }: Readonly<{ table: Table }>) {
           variant='ghost'
           onClick={handleImport}
           disabled={isLoading || selectedFiles.length === 0}>
-          <CloudArrowUpIcon />
+          <CloudArrowUpIcon data-icon='inline-start' />
           <span className='sr-only'>{loc.no.admin.import}</span>
         </Button>
 
@@ -172,11 +171,11 @@ function TableRow({ table }: Readonly<{ table: Table }>) {
           variant='ghost'
           onClick={handleExport}
           disabled={isLoading}>
-          <CloudArrowDownIcon />
+          <CloudArrowDownIcon data-icon='inline-start' />
           <span className='sr-only'>{loc.no.admin.export}</span>
         </Button>
-      </div>
-    </div>
+      </ItemActions>
+    </Item>
   )
 }
 

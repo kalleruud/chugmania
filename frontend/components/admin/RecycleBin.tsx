@@ -1,4 +1,5 @@
 import { byDay } from '@/components/grouped-list/groupings/date'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Empty } from '@/components/ui/empty'
 import { Spinner } from '@/components/ui/spinner'
@@ -32,14 +33,14 @@ export default function RecycleBin() {
         <span className='metric text-muted-foreground'>{total}</span>
       </div>
       {error && (
-        <div
-          role='alert'
-          className='flex items-center justify-between gap-3 rounded-sm border border-destructive/40 bg-destructive/10 px-4 py-2 text-sm text-destructive'>
-          <span className='min-w-0'>{error}</span>
+        <Alert
+          variant='destructive'
+          className='flex items-center justify-between gap-3'>
+          <AlertDescription>{error}</AlertDescription>
           <Button size='sm' variant='outline' onClick={() => void bin.reload()}>
             {loc.no.admin.recycleBin.retry}
           </Button>
-        </div>
+        </Alert>
       )}
 
       {total === undefined && !error && (
@@ -76,7 +77,7 @@ export default function RecycleBin() {
           variant='ghost'
           disabled={bin.isLoading}
           onClick={showMore}>
-          <ChevronDown />
+          <ChevronDown data-icon='inline-start' />
           {loc.no.common.showMore}
         </Button>
       )}

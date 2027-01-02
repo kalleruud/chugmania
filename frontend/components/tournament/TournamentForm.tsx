@@ -1,4 +1,12 @@
 import ConfirmationButton from '@/components/ConfirmationButton'
+import {
+  Field,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+  FieldSet,
+  FieldTitle,
+} from '@/components/ui/field'
 import { useConnection } from '@/contexts/ConnectionContext'
 import { useData } from '@/contexts/DataContext'
 import { trackToLookupItem } from '@/lib/lookup-utils'
@@ -20,7 +28,7 @@ import ComboboxMulti from '../ComboboxMulti'
 import Combobox from '../combobox'
 import { TrackRow } from '../track/TrackRow'
 import { Button } from '../ui/button'
-import { NativeSelect } from '../ui/native-select'
+import { NativeSelect, NativeSelectOption } from '../ui/native-select'
 
 const bracketGroups = [1, 2, 4, 8, 16]
 const allGroups = Array.from({ length: 16 }, (_, i) => i + 1)
@@ -102,122 +110,143 @@ export default function TournamentForm({
 
   return (
     <section className='flex min-w-0 flex-col gap-4 rounded-sm border bg-background p-4'>
-      <fieldset disabled={disabled} className='flex min-w-0 flex-col gap-4'>
-        <div className='flex gap-2'>
-          <label className='w-full'>
-            Grupper
-            <NativeSelect
-              value={groupsCount}
-              onChange={e => changeGroups(Number(e.target.value))}>
-              <option value={0}>
-                {advancementCount ? '0 (kun sluttspill)' : '0 (deaktivert)'}
-              </option>
-              {groupCounts.map(count => (
-                <option key={count} value={count}>
-                  {count}
-                </option>
-              ))}
-            </NativeSelect>
-          </label>
-          <label hidden={!groupsCount} className='w-full'>
-            Videre fra hver gruppe
-            <NativeSelect
-              value={advancementCount}
-              onChange={e =>
-                change({ ...config, advancementCount: Number(e.target.value) })
-              }>
-              <option value={0}>0 (kun grupper)</option>
-              {[1, 2, 4]
-                .filter(n => n * groupsCount >= 2)
-                .map(count => (
-                  <option
-                    key={count}
-                    value={count}
-                    disabled={!bracketGroups.includes(groupsCount)}>
+      <FieldSet disabled={disabled} className='min-w-0'>
+        <FieldGroup className='gap-4'>
+          <div className='flex gap-2'>
+            <Field className='min-w-0 gap-1'>
+              <FieldLabel htmlFor='select-grupper'>Grupper</FieldLabel>
+              <NativeSelect
+                id='select-grupper'
+                value={groupsCount}
+                onChange={e => changeGroups(Number(e.target.value))}>
+                <NativeSelectOption value={0}>
+                  {advancementCount ? '0 (kun sluttspill)' : '0 (deaktivert)'}
+                </NativeSelectOption>
+                {groupCounts.map(count => (
+                  <NativeSelectOption key={count} value={count}>
                     {count}
-                  </option>
+                  </NativeSelectOption>
                 ))}
+              </NativeSelect>
+            </Field>
+            <Field hidden={!groupsCount} className='min-w-0 gap-1'>
+              <FieldLabel htmlFor='select-videre'>
+                Videre fra hver gruppe
+              </FieldLabel>
+              <NativeSelect
+                id='select-videre'
+                value={advancementCount}
+                onChange={e =>
+                  change({
+                    ...config,
+                    advancementCount: Number(e.target.value),
+                  })
+                }>
+                <NativeSelectOption value={0}>
+                  0 (kun grupper)
+                </NativeSelectOption>
+                {[1, 2, 4]
+                  .filter(n => n * groupsCount >= 2)
+                  .map(count => (
+                    <NativeSelectOption
+                      key={count}
+                      value={count}
+                      disabled={!bracketGroups.includes(groupsCount)}>
+                      {count}
+                    </NativeSelectOption>
+                  ))}
+              </NativeSelect>
+            </Field>
+          </div>
+          <Field hidden={!enabled} className='min-w-0 gap-1'>
+            <FieldLabel htmlFor='select-forhandsvisning'>
+              Forhåndsvisning for deltakere
+            </FieldLabel>
+            <NativeSelect
+              id='select-forhandsvisning'
+              value={config.previewVisibility}
+              onChange={event => {
+                const previewVisibility = previewVisibilities.find(
+                  v => v === event.target.value
+                )
+                if (previewVisibility) change({ ...config, previewVisibility })
+              }}>
+              <NativeSelectOption value='visible'>Vis alt</NativeSelectOption>
+              <NativeSelectOption value='hide_tracks'>
+                Skjul baner
+              </NativeSelectOption>
+              {groupsCount > 0 && (
+                <NativeSelectOption value='groups_only'>
+                  Vis bare grupper
+                </NativeSelectOption>
+              )}
+              <NativeSelectOption value='stats_only'>
+                Skjul alt
+              </NativeSelectOption>
             </NativeSelect>
-          </label>
-        </div>
-        <label hidden={!enabled}>
-          Forhåndsvisning for deltakere
-          <NativeSelect
-            value={config.previewVisibility}
-            onChange={event => {
-              const previewVisibility = previewVisibilities.find(
-                v => v === event.target.value
-              )
-              if (previewVisibility) change({ ...config, previewVisibility })
-            }}>
-            <option value='visible'>Vis alt</option>
-            <option value='hide_tracks'>Skjul baner</option>
-            {groupsCount > 0 && (
-              <option value='groups_only'>Vis bare grupper</option>
-            )}
-            <option value='stats_only'>Skjul alt</option>
-          </NativeSelect>
-        </label>
-        <label hidden={!advancementCount}>
-          Eliminering
-          <NativeSelect
-            value={config.eliminationType}
-            onChange={e => {
-              if (e.target.value === 'single' || e.target.value === 'double')
-                change({ ...config, eliminationType: e.target.value })
-            }}>
-            <option value='single'>Enkel eliminering</option>
-            <option value='double'>Dobbel eliminering</option>
-          </NativeSelect>
-        </label>
-        <label hidden={!needsTieBreakerTrack(config)}>
-          {loc.no.tournament.tieBreakerTrack}
-          <Combobox
-            items={items}
-            CustomRow={TrackRow}
-            selected={
-              items.find(item => item.id === config.tieBreakerTrack) ?? null
-            }
-            setSelected={item =>
-              change({ ...config, tieBreakerTrack: item?.id ?? null })
-            }
-            placeholder={loc.no.tournament.tieBreakerTrackRequired}
-          />
-        </label>
-        {stages.map(stage => (
-          <div key={stage}>
-            <p>{stageName(stage)}</p>
-            <ComboboxMulti
+          </Field>
+          <Field hidden={!advancementCount} className='min-w-0 gap-1'>
+            <FieldLabel htmlFor='select-eliminering'>Eliminering</FieldLabel>
+            <NativeSelect
+              id='select-eliminering'
+              value={config.eliminationType}
+              onChange={e => {
+                if (e.target.value === 'single' || e.target.value === 'double')
+                  change({ ...config, eliminationType: e.target.value })
+              }}>
+              <NativeSelectOption value='single'>
+                Enkel eliminering
+              </NativeSelectOption>
+              <NativeSelectOption value='double'>
+                Dobbel eliminering
+              </NativeSelectOption>
+            </NativeSelect>
+          </Field>
+          <Field hidden={!needsTieBreakerTrack(config)} className='gap-1'>
+            <FieldTitle>{loc.no.tournament.tieBreakerTrack}</FieldTitle>
+            <Combobox
               items={items}
               CustomRow={TrackRow}
-              selected={(config.stageTracks[stage] ?? []).flatMap(id => {
-                const item = items.find(track => track.id === id)
-                return item ? [item] : []
-              })}
-              setSelected={selected =>
-                change({
-                  ...config,
-                  stageTracks: {
-                    ...config.stageTracks,
-                    [stage]: selected.map(track => track.id),
-                  },
-                })
+              selected={
+                items.find(item => item.id === config.tieBreakerTrack) ?? null
               }
-              placeholder='Velg baner i rekkefølge'
+              setSelected={item =>
+                change({ ...config, tieBreakerTrack: item?.id ?? null })
+              }
+              placeholder={loc.no.tournament.tieBreakerTrackRequired}
             />
-          </div>
-        ))}
-      </fieldset>
+          </Field>
+          {stages.map(stage => (
+            <Field key={stage} className='gap-1'>
+              <FieldTitle>{stageName(stage)}</FieldTitle>
+              <ComboboxMulti
+                items={items}
+                CustomRow={TrackRow}
+                selected={(config.stageTracks[stage] ?? []).flatMap(id => {
+                  const item = items.find(track => track.id === id)
+                  return item ? [item] : []
+                })}
+                setSelected={selected =>
+                  change({
+                    ...config,
+                    stageTracks: {
+                      ...config.stageTracks,
+                      [stage]: selected.map(track => track.id),
+                    },
+                  })
+                }
+                placeholder='Velg baner i rekkefølge'
+              />
+            </Field>
+          ))}
+        </FieldGroup>
+      </FieldSet>
       {dirty && (
         <p role='status' className='text-sm text-muted-foreground'>
           {loc.no.tournament.unsaved}
         </p>
       )}
-      {conflict && (
-        <p role='alert' className='text-sm text-destructive'>
-          {loc.no.tournament.configConflict}
-        </p>
-      )}
+      {conflict && <FieldError>{loc.no.tournament.configConflict}</FieldError>}
       <div className='flex flex-wrap gap-2'>
         <Button
           type='button'

@@ -75,7 +75,7 @@ function MatchBroadcastScreen({
             size='icon-sm'
             aria-label={loc.no.match.edit}
             onClick={() => openMatch(match)}>
-            <Pencil />
+            <Pencil data-icon='inline-start' />
           </Button>
         )
       }

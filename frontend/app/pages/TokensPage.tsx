@@ -83,7 +83,7 @@ export default function TokensPage({
           title={loc.no.apiTokens.title}
           description={loc.no.apiTokens.description}>
           <Button onClick={() => setIsCreateOpen(true)}>
-            <PlusIcon />
+            <PlusIcon data-icon='inline-start' />
             Opprett
           </Button>
         </PageHeader>
@@ -112,7 +112,7 @@ export default function TokensPage({
               </TabsList>
             </Tabs>
             <Button onClick={() => setIsCreateOpen(true)}>
-              <PlusIcon />
+              <PlusIcon data-icon='inline-start' />
               Opprett
             </Button>
           </div>

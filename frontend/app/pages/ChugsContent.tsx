@@ -6,6 +6,8 @@ import {
   PositionBadgePart,
 } from '@/components/timeentries/TimeEntryRow'
 import { ViewMenu } from '@/components/timeentries/ViewMenu'
+import { Card } from '@/components/ui/card'
+import { Item } from '@/components/ui/item'
 import { Skeleton } from '@/components/ui/skeleton'
 import Podium from '@/components/user/Podium'
 import { useAuth } from '@/contexts/AuthContext'
@@ -17,7 +19,6 @@ import type { ChugTime } from '@common/models/chugTime'
 import type { LeaderboardEntryGap } from '@common/models/timeEntry'
 import { formatTime } from '@common/utils/time'
 import { Link } from 'react-router'
-import { twMerge } from 'tailwind-merge'
 
 function getChugGap(chugs: ChugTime[], index: number): LeaderboardEntryGap {
   const durationMs = chugs[index].durationMs
@@ -80,7 +81,7 @@ export default function ChugsContent({ home }: Readonly<{ home?: boolean }>) {
   })
 
   return (
-    <div className={home ? 'section' : undefined}>
+    <div className={home ? 'section' : 'chug-standings'}>
       {header}
       <div className={home ? '' : 'section'}>
         {chugs.length === 0 ? (
@@ -89,33 +90,33 @@ export default function ChugsContent({ home }: Readonly<{ home?: boolean }>) {
           <div className='flex flex-col gap-4'>
             <Podium entries={podium} compact={home} />
             {chugs.length > podium.length && (
-              <div className='panel flex flex-col divide-y'>
+              <Card className='panel'>
                 {chugs.slice(podium.length).map((chug, restIndex) => {
                   const index = restIndex + podium.length
                   const user = users.find(u => u.id === chug.user)
                   const gap = getChugGap(chugs, index)
                   return (
-                    <Link
+                    <Item
+                      asChild
                       key={chug.user}
-                      to={`/users/${chug.user}`}
-                      className={twMerge(
-                        'flex items-center gap-4 rounded-md px-4 py-3 transition-colors duration-150 hover:bg-foreground/5',
-                        chug.user === loggedInUser?.id && 'bg-foreground/3'
-                      )}>
-                      <PositionBadgePart
-                        position={gap.position}
-                        status='completed'
-                      />
-                      <NameCellPart name={shortName(user)} />
-                      <span className='mr-auto' />
-                      <GapPart gap={gap} gapType={gapType} />
-                      <span className='metric'>
-                        {formatTime(chug.durationMs, true)}
-                      </span>
-                    </Link>
+                      className='chug-row'
+                      data-current={chug.user === loggedInUser?.id}>
+                      <Link to={`/users/${chug.user}`}>
+                        <PositionBadgePart
+                          position={gap.position}
+                          status='completed'
+                        />
+                        <NameCellPart name={shortName(user)} />
+                        <span className='mr-auto' />
+                        <GapPart gap={gap} gapType={gapType} />
+                        <span className='metric'>
+                          {formatTime(chug.durationMs, true)}
+                        </span>
+                      </Link>
+                    </Item>
                   )
                 })}
-              </div>
+              </Card>
             )}
           </div>
         )}

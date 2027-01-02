@@ -1,3 +1,12 @@
+import { Button } from '@/components/ui/button'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
 import { useData } from '@/contexts/DataContext'
 import loc from '@common/locale/locales'
 import {
@@ -56,7 +65,7 @@ function Status({
   if (earned)
     return (
       <Check
-        className='ml-auto size-4 text-green-500'
+        className='ml-auto size-4 text-up'
         aria-label={labels.earned}
         role='img'
       />
@@ -113,7 +122,10 @@ export default function UserAchievements({
             .filter(row => row.earned || row === closest)
             .map(({ type, earned, progress }) => (
               <AchievementTrigger key={type} type={type}>
-                <button className='grid justify-items-center gap-2 rounded text-center text-sm leading-tight hover:bg-muted'>
+                <Button
+                  variant='ghost'
+                  data-action='achievement-action'
+                  className='grid justify-items-center'>
                   <AchievementIcon
                     type={type}
                     className={
@@ -132,7 +144,7 @@ export default function UserAchievements({
                       {progress.value}/{progress.target}
                     </>
                   )}
-                </button>
+                </Button>
               </AchievementTrigger>
             ))}
           <DialogContent className='flex max-h-[85dvh] flex-col gap-2 overflow-hidden p-4 sm:p-6'>
@@ -143,21 +155,21 @@ export default function UserAchievements({
               </DialogDescription>
             </div>
             <div className='min-h-0 flex-1 overflow-y-auto overscroll-contain'>
-              <table
+              <Table
                 className='w-full text-left text-sm'
                 aria-label={labels.title}>
-                <thead className='sr-only'>
-                  <tr>
-                    <th>{labels.title}</th>
-                    <th>{labels.status}</th>
-                  </tr>
-                </thead>
-                <tbody className='divide-y'>
+                <TableHeader className='sr-only'>
+                  <TableRow>
+                    <TableHead>{labels.title}</TableHead>
+                    <TableHead>{labels.status}</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody className='divide-y'>
                   {rows.map(({ type, earned, progress }) => (
-                    <tr key={type}>
-                      <th
+                    <TableRow key={type}>
+                      <TableHead
                         scope='row'
-                        className='py-2 pr-2 font-normal wrap-anywhere'>
+                        className='py-2 pr-2 pl-0 font-normal wrap-anywhere whitespace-normal'>
                         <div className='flex items-center gap-3'>
                           <AchievementIcon
                             type={type}
@@ -175,14 +187,14 @@ export default function UserAchievements({
                             </span>
                           </div>
                         </div>
-                      </th>
-                      <td className='pr-1 text-right whitespace-nowrap tabular-nums'>
+                      </TableHead>
+                      <TableCell className='pr-1 text-right whitespace-nowrap tabular-nums'>
                         <Status earned={earned} progress={progress} />
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           </DialogContent>
         </div>

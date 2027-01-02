@@ -1,4 +1,5 @@
 import Markdown from '@/components/Markdown'
+import { Card } from '@/components/ui/card'
 import { useRelativeTime } from '@/hooks/useRelativeTime'
 import { getGoogleMapsUrl } from '@/lib/maps'
 import loc from '@common/locale/locales'
@@ -54,7 +55,7 @@ export default function SessionCard({
   )
   const calendar = (
     <div className='metric grid size-16 shrink-0 overflow-hidden rounded-sm bg-foreground text-center text-background desktop:size-20'>
-      <span className='grid h-5 place-content-center bg-primary text-xs text-white desktop:h-6'>
+      <span className='grid h-5 place-content-center bg-primary text-xs text-primary-foreground desktop:h-6'>
         {date?.toFormat('MMM').replace('.', '') ?? 'Dato'}
       </span>
       <span className='text-3xl desktop:text-4xl'>{date?.day ?? '?'}</span>
@@ -85,7 +86,7 @@ export default function SessionCard({
   )
   if (!hideLink)
     return (
-      <div className='panel relative flex flex-wrap items-start gap-4 p-4 hover:border-ring desktop:items-center desktop:gap-5'>
+      <Card className='panel relative flex flex-row flex-wrap items-start gap-4 p-4 hover:border-ring desktop:items-center desktop:gap-5'>
         <Link
           to={'/sessions/' + session.id}
           aria-label={session.name}
@@ -104,7 +105,7 @@ export default function SessionCard({
           {children}
         </div>
         <ArrowRight className='hidden size-4 desktop:block' />
-      </div>
+      </Card>
     )
   return (
     <section

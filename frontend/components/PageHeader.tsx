@@ -64,10 +64,11 @@ export function PageHeader({
     <>
       {!to && <PageBreadcrumb title={title} />}
       <div
+        data-slot='page-heading'
         className={
           to
             ? 'toolbar relative mb-5 items-start [&_h2]:pr-22 [&>a]:absolute [&>a]:top-0 [&>a]:right-0'
-            : 'toolbar gutter items-end border-b pb-8 max-md:flex-col max-md:items-start'
+            : 'toolbar gutter items-end border-b pb-6 max-md:flex-col max-md:items-start md:pb-8'
         }>
         <div className='min-w-0'>
           <Title className='flex items-center gap-2 wrap-anywhere'>

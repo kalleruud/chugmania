@@ -219,7 +219,7 @@ export function TimeEntryList({
         size='sm'
         className='w-fit text-muted-foreground'
         onClick={onClick}>
-        <PlusIcon />
+        <PlusIcon data-icon='inline-start' />
         {label}
       </Button>
     )
@@ -321,7 +321,7 @@ export function TimeEntryList({
         {[...filteredEntries, ...untimedMatches].some(e => e.comment) &&
           legend(loc.no.match.form.comment, star)}
         {entries.some(e => e.tieBreaker) &&
-          legend(loc.no.tournament.tieBreakers, star, 'text-yellow-500')}
+          legend(loc.no.tournament.tieBreakers, star, 'text-maybe')}
         {entries.some(e => e.required) &&
           legend(loc.no.tournament.requiredTieBreaker, '!')}
       </div>

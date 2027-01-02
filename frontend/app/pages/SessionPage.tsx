@@ -94,7 +94,7 @@ export default function SessionPage() {
     <Dialog>
       <DialogTrigger asChild>
         <Button variant='outline'>
-          <Users />
+          <Users data-icon='inline-start' />
           {upcoming ? 'Vis alle' : 'Deltakere'}
         </Button>
       </DialogTrigger>
@@ -116,7 +116,7 @@ export default function SessionPage() {
             <Button
               disabled={!isConnected}
               onClick={() => open({ session: session.id })}>
-              <PlusIcon />
+              <PlusIcon data-icon='inline-start' />
               Ny kjøring
             </Button>
           )}
@@ -160,7 +160,7 @@ export default function SessionPage() {
                   variant='outline'
                   size='icon'
                   aria-label={loc.no.session.edit}>
-                  <PencilIcon />
+                  <PencilIcon data-icon='inline-start' />
                 </Button>
               </DialogTrigger>
               <DialogContent
@@ -189,7 +189,7 @@ export default function SessionPage() {
               aria-label={loc.no.common.delete}
               onClick={() => handleDeleteSession(session.id)}
               disabled={isLoading}>
-              <Trash2 />
+              <Trash2 data-icon='inline-start' />
             </ConfirmationButton>
           </div>
         )}

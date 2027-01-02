@@ -36,7 +36,9 @@ export default function RecycleRow({
         'flex h-full items-center gap-1 pr-3 transition-colors hover:bg-foreground/10 has-[button:disabled]:opacity-60',
         className
       )}>
-      <button
+      <Button
+        variant='ghost'
+        data-action='recycle-action'
         type='button'
         onClick={onOpen}
         aria-label={`${loc.no.admin.recycleBin.details}: ${item.title}`}
@@ -49,7 +51,7 @@ export default function RecycleRow({
             <RelativeDate date={item.deletedAt} className='no-underline' />
           </span>
         </span>
-      </button>
+      </Button>
       <Tooltip>
         <TooltipTrigger asChild>
           <Button
@@ -58,7 +60,7 @@ export default function RecycleRow({
             disabled={pending}
             aria-label={loc.no.admin.recycleBin.restore}
             onClick={onRestore}>
-            <RotateCcw />
+            <RotateCcw data-icon='inline-start' />
           </Button>
         </TooltipTrigger>
         <TooltipContent>{loc.no.admin.recycleBin.restore}</TooltipContent>
@@ -71,7 +73,7 @@ export default function RecycleRow({
               size='icon'
               disabled={pending}
               aria-label={loc.no.admin.recycleBin.delete}>
-              <Trash2 />
+              <Trash2 data-icon='inline-start' />
             </Button>
           </TooltipTrigger>
         </RecycleDeleteButton>

@@ -64,7 +64,7 @@ export default function TracksContent({ home }: Readonly<{ home?: boolean }>) {
             </>
           ) : (
             visible.map(track => (
-              <TrackRow key={track.id} item={track} className='panel' />
+              <TrackRow key={track.id} item={track} className='track-card' />
             ))
           )}
         </div>

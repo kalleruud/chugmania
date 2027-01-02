@@ -34,7 +34,7 @@ export default function TrackNicknameDialog({
         size='icon'
         className='text-muted-foreground'
         disabled={!isConnected}>
-        <PencilIcon />
+        <PencilIcon data-icon='inline-start' />
         <span className='sr-only'>{title}</span>
       </Button>
     </TextInputDialog>

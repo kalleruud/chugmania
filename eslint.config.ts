@@ -13,6 +13,7 @@ export default defineConfig([
     'scripts/*',
     '*.d.ts',
     'frontend/components/ui',
+    '.agents/skills/shadcn/**',
   ]),
   eslint.configs.recommended,
   tseslint.strictTypeChecked,

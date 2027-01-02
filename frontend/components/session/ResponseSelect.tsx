@@ -3,6 +3,7 @@ import loc from '@common/locale/locales'
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
   SelectTrigger,
   SelectValue,
@@ -39,12 +40,14 @@ export default function ResponseSelect({
         <SelectValue />
       </SelectTrigger>
       <SelectContent align={full ? undefined : 'end'}>
-        {RESPONSE_OPTIONS.map(({ response, Icon }) => (
-          <SelectItem key={response} value={response}>
-            <Icon className='size-4' />
-            {loc.no.session.rsvp.responses[response]}
-          </SelectItem>
-        ))}
+        <SelectGroup>
+          {RESPONSE_OPTIONS.map(({ response, Icon }) => (
+            <SelectItem key={response} value={response}>
+              <Icon className='size-4' />
+              {loc.no.session.rsvp.responses[response]}
+            </SelectItem>
+          ))}
+        </SelectGroup>
       </SelectContent>
     </Select>
   )

@@ -114,7 +114,7 @@ export default function SessionSignupPanel({
             disabled={disabled}
             aria-label={loc.no.session.rsvp.remove.label(user.firstName)}
             onClick={() => handleRemove(id)}>
-            <Trash2 className='size-4' />
+            <Trash2 data-icon='inline-start' />
           </ConfirmationButton>
         )}
       </div>
@@ -137,7 +137,7 @@ export default function SessionSignupPanel({
                 variant='outline'
                 disabled={disabled}
                 onClick={reopen}>
-                <RotateCcwIcon />
+                <RotateCcwIcon data-icon='inline-start' />
                 {loc.no.session.datePoll.reopen}
               </ConfirmationButton>
             )}
@@ -164,7 +164,7 @@ export default function SessionSignupPanel({
                 variant={variant}
                 disabled={disabled}
                 onClick={() => handleRsvp(response)}>
-                <Icon />
+                <Icon data-icon='inline-start' />
                 {loc.no.session.rsvp.responses[response]}
               </Button>
             ))}

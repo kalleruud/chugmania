@@ -1,4 +1,5 @@
 import NoItems from '@/components/NoItems'
+import { ItemGroup } from '@/components/ui/item'
 import loc from '@common/locale/locales'
 import { ChevronDown, ChevronUp } from 'lucide-react'
 import { useState, type ComponentType } from 'react'
@@ -39,7 +40,7 @@ function LimitButtons({
           size='sm'
           className='w-fit text-muted-foreground'
           onClick={onShowMore}>
-          <ChevronDown />
+          <ChevronDown data-icon='inline-start' />
           {loc.no.common.showMore}
         </Button>
       )}
@@ -49,7 +50,7 @@ function LimitButtons({
           size='sm'
           className='w-fit text-muted-foreground'
           onClick={onShowLess}>
-          <ChevronUp />
+          <ChevronUp data-icon='inline-start' />
           {loc.no.common.showLess}
         </Button>
       )}
@@ -95,11 +96,13 @@ export default function GroupedList<T, P extends object>({
               description={group.description}
             />
           )}
-          <div className={twMerge('flex flex-col gap-2', itemsClassName)}>
+          <ItemGroup className={twMerge('gap-2', itemsClassName)}>
             {group.items.slice(0, shown).map(item => (
-              <Row key={getKey(item)} {...rowProps(item)} />
+              <li key={getKey(item)} className='grid min-w-0'>
+                <Row {...rowProps(item)} />
+              </li>
             ))}
-          </div>
+          </ItemGroup>
         </section>
       ))}
       {totalLimit !== undefined && (

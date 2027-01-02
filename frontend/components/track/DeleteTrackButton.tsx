@@ -36,7 +36,7 @@ export default function DeleteTrackButton({
       size='icon'
       disabled={pending || !isConnected}
       onClick={deleteTrack}>
-      <Trash2 />
+      <Trash2 data-icon='inline-start' />
       <span className='sr-only'>{loc.no.common.delete}</span>
     </ConfirmationButton>
   )

@@ -1,7 +1,7 @@
-import * as React from "react"
-import * as TabsPrimitive from "@radix-ui/react-tabs"
+import * as TabsPrimitive from '@radix-ui/react-tabs'
+import * as React from 'react'
 
-import { cn } from "@/lib/utils"
+import { cn } from '@/lib/utils'
 
 function Tabs({
   className,
@@ -9,8 +9,8 @@ function Tabs({
 }: React.ComponentProps<typeof TabsPrimitive.Root>) {
   return (
     <TabsPrimitive.Root
-      data-slot="tabs"
-      className={cn("flex flex-col gap-2", className)}
+      data-slot='tabs'
+      className={cn('flex flex-col gap-2', className)}
       {...props}
     />
   )
@@ -22,11 +22,8 @@ function TabsList({
 }: React.ComponentProps<typeof TabsPrimitive.List>) {
   return (
     <TabsPrimitive.List
-      data-slot="tabs-list"
-      className={cn(
-        "flex overflow-x-auto border-b text-muted-foreground",
-        className
-      )}
+      data-slot='tabs-list'
+      className={className}
       {...props}
     />
   )
@@ -38,11 +35,8 @@ function TabsTrigger({
 }: React.ComponentProps<typeof TabsPrimitive.Trigger>) {
   return (
     <TabsPrimitive.Trigger
-      data-slot="tabs-trigger"
-      className={cn(
-        "flex items-center gap-2 shrink-0 px-4 h-12 font-semibold hover:bg-muted border-b-2 border-transparent data-[state=active]:border-ring data-[state=active]:text-selected-text disabled:opacity-50 focus-visible:ring-inset [&_svg]:size-4",
-        className
-      )}
+      data-slot='tabs-trigger'
+      className={className}
       {...props}
     />
   )
@@ -54,11 +48,11 @@ function TabsContent({
 }: React.ComponentProps<typeof TabsPrimitive.Content>) {
   return (
     <TabsPrimitive.Content
-      data-slot="tabs-content"
-      className={cn("flex-1 outline-none", className)}
+      data-slot='tabs-content'
+      className={cn('flex-1 outline-none', className)}
       {...props}
     />
   )
 }
 
-export { Tabs, TabsList, TabsTrigger, TabsContent }
+export { Tabs, TabsContent, TabsList, TabsTrigger }

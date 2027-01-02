@@ -1,5 +1,6 @@
 import ObjectViewer from '@/components/object-viewer/ObjectViewer'
 import RelativeDate from '@/components/RelativeDate'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -28,9 +29,9 @@ type RecycleDetailsDialogProps = {
 function DetailsBody({ details }: Readonly<{ details: RecycleDetails }>) {
   if (details.error)
     return (
-      <p role='alert' className='p-6 text-sm text-destructive'>
-        {details.error}
-      </p>
+      <Alert variant='destructive'>
+        <AlertDescription>{details.error}</AlertDescription>
+      </Alert>
     )
   if (!details.record)
     return (
@@ -80,12 +81,12 @@ export default function RecycleDetailsDialog({
           <DialogFooter className='border-t p-4 sm:px-6'>
             <RecycleDeleteButton item={details.item} onConfirm={onRemove}>
               <Button variant='destructive' disabled={pending}>
-                <Trash2 />
+                <Trash2 data-icon='inline-start' />
                 {loc.no.admin.recycleBin.delete}
               </Button>
             </RecycleDeleteButton>
             <Button disabled={pending} onClick={onRestore}>
-              <RotateCcw />
+              <RotateCcw data-icon='inline-start' />
               {loc.no.admin.recycleBin.restore}
             </Button>
           </DialogFooter>

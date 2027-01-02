@@ -31,7 +31,11 @@
 
 ## UI Changes
 
-`design/chugmania.fig` is the source of truth for how the app should look. Follow [.agents/skills/ui-preview/SKILL.md](.agents/skills/ui-preview/SKILL.md) whenever a request adds, changes, or mocks up UI:
+`design/chugmania.fig` is the source of truth for how the app should look. Always use both the [shadcn skill](.agents/skills/shadcn/SKILL.md) and the [UI preview skill](.agents/skills/ui-preview/SKILL.md) for all UI work, including design, implementation, refactoring and review.
+
+- **Use shadcn/ui for every component.** Start with `bunx --bun shadcn@latest info --json`. Check installed components and search `@shadcn` before writing UI. Use the official components and their documented composition patterns. Add missing components with the CLI and review the diff before replacing existing files.
+- **Create custom components only when shadcn/ui has no equivalent.** Compose them from shadcn primitives wherever possible. Follow the same props, variants, `className`, `data-slot`, accessibility and keyboard conventions.
+- **Keep project styling outside component files.** Use theme variables in `frontend/index.css` and CSS or Tailwind rules in `frontend/styles/` targeting slots, variants and states. Keep layout and composition at the call site. Match the approved design in both themes and at desktop, tablet and phone widths.
 
 - **Check for shadcn/ui updates before use.** Look for `shadcn-ui.fig` and `shadcn-ui.library.json` in `design/libraries.local/`. Compare the JSON’s `manifest.revisionId` with the latest published revision of the [OpenPencil shadcn/ui library](https://cloud.openpencil.dev/community/1e67be52-7142-4585-acdb-f7a4abc8739b). If either file is missing or the library is outdated, download both files from the latest revision before using them. Keep these reference files local.
 - **Base the site design on shadcn/ui.** Reuse the themed components and `shadcn/ui` variables in `design/chugmania.fig`. Adapt missing controls from the updated library to Chugmania’s dark surfaces, red accent, typography, spacing, and interaction states. Keep those customizations intact when refreshing the library.
@@ -96,8 +100,7 @@ The suite once grew to 8,887 lines because almost every PR added tests, and had 
 
 - Match existing patterns before introducing new ones
 - Implement the simplest solution; avoid unnecessary abstractions
-- Reuse existing components (Button, SearchableDropdown, etc.)
-- Use Tailwind CSS utilities; follow Formula 1 inspired dark-mode design system
+- Follow the shadcn/ui and styling rules in UI Changes.
 - Use `date-fns` for Calendar component internals, but prefer `luxon` for general date formatting/manipulation in the app
 - After schema changes, run `bun run db:gen` to generate Drizzle migrations
 - Put database access in `backend/database/sources/<entity>.source.ts` (for example `SessionSource`). Managers call source methods and contain no Drizzle queries. Some managers still query the database directly; move those queries into the source when you change them

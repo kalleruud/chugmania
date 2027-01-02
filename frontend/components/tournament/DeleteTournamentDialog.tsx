@@ -58,7 +58,7 @@ export default function DeleteTournamentDialog({
           variant='destructive'
           size='sm'
           disabled={disabled || !isConnected}>
-          <Trash2 /> {loc.no.common.delete}
+          <Trash2 data-icon='inline-start' /> {loc.no.common.delete}
         </Button>
       </DialogTrigger>
       <DialogContent

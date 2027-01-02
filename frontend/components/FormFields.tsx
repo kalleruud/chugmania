@@ -10,12 +10,13 @@ import { useState, type ComponentProps, type KeyboardEvent } from 'react'
 import { twMerge } from 'tailwind-merge'
 import { Button } from './ui/button'
 import { Calendar } from './ui/calendar'
+import { FieldError, FieldLabel, Field as FormField } from './ui/field'
 import { Input } from './ui/input'
-import { Label } from './ui/label'
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover'
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
   SelectTrigger,
   SelectValue,
@@ -35,12 +36,12 @@ export function Field({
 }: Readonly<Parameters<typeof Input>[0]>) {
   if (hidden) return undefined
   return (
-    <div className='grid w-full gap-2'>
-      <Label htmlFor={props.id} className='gap-1'>
+    <FormField data-disabled={props.disabled} className='gap-2'>
+      <FieldLabel htmlFor={props.id} className='gap-1'>
         {props.name} {props.required && <span className='text-primary'>*</span>}
-      </Label>
+      </FieldLabel>
       <Input {...props} />
-    </div>
+    </FormField>
   )
 }
 
@@ -50,12 +51,12 @@ export function TextField({
 }: Readonly<Parameters<typeof Textarea>[0]>) {
   if (hidden) return undefined
   return (
-    <div className='grid w-full gap-2'>
-      <Label htmlFor={props.id} className='gap-1'>
+    <FormField data-disabled={props.disabled} className='gap-2'>
+      <FieldLabel htmlFor={props.id} className='gap-1'>
         {props.name} {props.required && <span className='text-primary'>*</span>}
-      </Label>
+      </FieldLabel>
       <Textarea {...props} />
-    </div>
+    </FormField>
   )
 }
 
@@ -93,22 +94,24 @@ export function SelectField<T extends string>({
         <SelectValue placeholder={name} />
       </SelectTrigger>
       <SelectContent>
-        {keys.map(key => (
-          <SelectItem key={key} value={key}>
-            {entries[key]}
-          </SelectItem>
-        ))}
+        <SelectGroup>
+          {keys.map(key => (
+            <SelectItem key={key} value={key}>
+              {entries[key]}
+            </SelectItem>
+          ))}
+        </SelectGroup>
       </SelectContent>
     </Select>
   )
   if (!name) return select
   return (
-    <div className='flex w-full flex-col gap-2'>
-      <Label htmlFor={id} className='gap-1'>
+    <FormField data-disabled={props.disabled} className='gap-2'>
+      <FieldLabel htmlFor={id} className='gap-1'>
         {name} {props.required && <span className='text-primary'>*</span>}
-      </Label>
+      </FieldLabel>
       {select}
-    </div>
+    </FormField>
   )
 }
 
@@ -210,11 +213,14 @@ export function CalendarField({
   }
 
   return (
-    <div className='flex w-full flex-col gap-2'>
-      <Label htmlFor={id} className='gap-1'>
+    <FormField
+      data-invalid={!!timeError}
+      data-disabled={disabled}
+      className='gap-2'>
+      <FieldLabel htmlFor={id} className='gap-1'>
         {name}
         {required && <span className='text-primary'>*</span>}
-      </Label>
+      </FieldLabel>
       <div className='flex gap-2'>
         <Popover open={open} onOpenChange={setOpen}>
           <PopoverTrigger asChild>
@@ -229,7 +235,10 @@ export function CalendarField({
               <span className='truncate first-letter:uppercase'>
                 {dateLabel}
               </span>
-              <CalendarIcon className='text-muted-foreground' />
+              <CalendarIcon
+                data-icon='inline-end'
+                className='text-muted-foreground'
+              />
             </Button>
           </PopoverTrigger>
           <PopoverContent className='w-auto overflow-hidden p-0' align='start'>
@@ -256,9 +265,9 @@ export function CalendarField({
             inputMode='decimal'
             disabled={disabled}
             required={required}
-            className={twMerge(
-              timeError && 'border-destructive ring-2 ring-destructive'
-            )}
+            aria-label={name + ' – klokkeslett'}
+            aria-invalid={!!timeError}
+            aria-describedby={timeError ? id + '-error' : undefined}
           />
         </div>
 
@@ -274,11 +283,12 @@ export function CalendarField({
               setTimeError(undefined)
               onClear()
             }}>
-            <XIcon />
+            <XIcon data-icon='inline-start' />
           </Button>
         )}
       </div>
-    </div>
+      <FieldError id={id + '-error'}>{timeError}</FieldError>
+    </FormField>
   )
 }
 

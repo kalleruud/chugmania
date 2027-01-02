@@ -1,3 +1,4 @@
+import { Card } from '@/components/ui/card'
 import { useData } from '@/contexts/DataContext'
 import { useActiveEntries } from '@/hooks/useActiveEntries'
 import { useOpenMatchBroadcast } from '@/hooks/useOpenMatchBroadcast'
@@ -43,7 +44,7 @@ export default function MatchList({
       {groups.map(group => {
         const separatorTrack = tracks?.find(track => track.id === group.track)
         return (
-          <section className='panel' key={group.matches[0].id}>
+          <Card className='panel' key={group.matches[0].id}>
             {separatorTrack && (
               <TrackRow item={separatorTrack} className='border-b px-2 py-3' />
             )}
@@ -62,7 +63,7 @@ export default function MatchList({
                 )
               })}
             </div>
-          </section>
+          </Card>
         )
       })}
     </div>

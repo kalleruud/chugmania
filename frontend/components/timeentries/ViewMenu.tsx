@@ -1,13 +1,16 @@
 import { Button } from '@/components/ui/button'
+import { Field, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field'
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover'
 import { Switch } from '@/components/ui/switch'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import type { Filter, View } from '@/hooks/useView'
 import type { GapType } from '@common/models/timeEntry'
 import { Check, ChevronDown, SlidersHorizontal } from 'lucide-react'
+import { useId } from 'react'
 
 const filters = {
   best: 'Beste',
@@ -21,6 +24,7 @@ export function ViewMenu({
   onChange,
   chugs = false,
 }: Readonly<{ view: View; onChange: (view: View) => void; chugs?: boolean }>) {
+  const driveId = useId()
   const choices: Filter[] = chugs ? ['all', 'best'] : ['best', 'all', 'latest']
   const label = (key: Filter) =>
     chugs && key === 'all' ? filters.average : filters[key]
@@ -32,32 +36,36 @@ export function ViewMenu({
     select: (key: T) => void
   ) {
     return (
-      <fieldset className='py-2'>
-        <legend className='px-3 pt-2 text-sm font-semibold text-muted-foreground uppercase'>
-          {title}
-        </legend>
-        {values.map(key => (
-          <button
-            type='button'
-            aria-pressed={key === selected}
-            key={key}
-            className='flex h-10 w-full items-center justify-between rounded px-3 text-muted-foreground hover:bg-muted aria-pressed:text-foreground'
-            onClick={() => select(key)}>
-            {name(key)}
-            {key === selected && <Check className='size-4 text-ring' />}
-          </button>
-        ))}
-      </fieldset>
+      <FieldSet className='view-options'>
+        <FieldLegend variant='label'>{title}</FieldLegend>
+        <ToggleGroup
+          type='single'
+          orientation='vertical'
+          spacing={1}
+          aria-label={title}
+          value={selected}
+          onValueChange={value => {
+            const key = values.find(v => v === value)
+            if (key) select(key)
+          }}>
+          {values.map(key => (
+            <ToggleGroupItem key={key} value={key}>
+              {name(key)}
+              {key === selected && <Check data-icon='inline-end' />}
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
+      </FieldSet>
     )
   }
   return (
     <Popover>
       <PopoverTrigger asChild>
         <Button variant='outline'>
-          <SlidersHorizontal />
+          <SlidersHorizontal data-icon='inline-start' />
           {label(view.filter)} · {gaps[view.gap]}
           {view.driving && ' · Kjøretid'}
-          <ChevronDown />
+          <ChevronDown data-icon='inline-end' />
         </Button>
       </PopoverTrigger>
       <PopoverContent align='end' className='w-60 divide-y p-2'>
@@ -76,13 +84,14 @@ export function ViewMenu({
           gap => onChange({ ...view, gap })
         )}
         {!chugs && (
-          <label className='flex items-center justify-between px-3 py-4'>
-            Kjøretid
+          <Field orientation='horizontal' className='justify-between px-3 py-4'>
+            <FieldLabel htmlFor={driveId}>Kjøretid</FieldLabel>
             <Switch
+              id={driveId}
               checked={view.driving}
               onCheckedChange={driving => onChange({ ...view, driving })}
             />
-          </label>
+          </Field>
         )}
       </PopoverContent>
     </Popover>

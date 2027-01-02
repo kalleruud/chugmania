@@ -4,17 +4,17 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover'
 import { matchesLookup } from '@/lib/lookup-utils'
-import type { PopoverContentProps } from '@radix-ui/react-popover'
 import { ChevronsUpDown } from 'lucide-react'
 import {
   Command,
   CommandEmpty,
+  CommandGroup,
   CommandInput,
   CommandItem,
   CommandList,
 } from './ui/command'
 
-import { useMemo, useState, type ReactNode } from 'react'
+import { useMemo, useState, type ComponentProps, type ReactNode } from 'react'
 import type { BaseRowProps } from './row/RowProps'
 import { Button } from './ui/button'
 
@@ -27,7 +27,7 @@ export type ComboboxProps<T extends ComboboxLookupItem> = {
   disabled?: boolean
   className?: string
   setSelected: (value: T | null | undefined) => void
-  align?: PopoverContentProps['align']
+  align?: ComponentProps<typeof PopoverContent>['align']
   CustomRow: (props: BaseRowProps<T>) => ReactNode
 }
 
@@ -106,20 +106,22 @@ export default function Combobox<T extends ComboboxLookupItem>({
             />
             <CommandList className='max-h-[min(256px,calc(var(--radix-popover-content-available-height)-3rem))] p-1'>
               <CommandEmpty>{emptyLabel ?? 'Ingen treff'}</CommandEmpty>
-              {results.map(item => (
-                <CommandItem
-                  key={item.id}
-                  value={item.id}
-                  onSelect={() => onSelect(item)}
-                  className='p-0'>
-                  <CustomRow
-                    item={item}
-                    className='w-full px-2 py-3'
-                    hideLink
-                    highlight={item.id === selected?.id}
-                  />
-                </CommandItem>
-              ))}
+              <CommandGroup className='p-0'>
+                {results.map(item => (
+                  <CommandItem
+                    key={item.id}
+                    value={item.id}
+                    onSelect={() => onSelect(item)}
+                    className='p-0'>
+                    <CustomRow
+                      item={item}
+                      className='w-full px-2 py-3'
+                      hideLink
+                      highlight={item.id === selected?.id}
+                    />
+                  </CommandItem>
+                ))}
+              </CommandGroup>
             </CommandList>
           </Command>
         </PopoverContent>

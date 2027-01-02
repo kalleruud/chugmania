@@ -1,3 +1,4 @@
+import { Item } from '@/components/ui/item'
 import { useData } from '@/contexts/DataContext'
 import { formatLength, sectorColor, sectorLengths } from '@/lib/minimap'
 import loc from '@common/locale/locales'
@@ -24,9 +25,7 @@ export default function TrackSectors({
         const record = sectors.find(s => s.sector === index)
         const user = users?.find(u => u.id === record?.user)
         return (
-          <div
-            key={index}
-            className='flex min-h-12 items-center gap-3 border-b bg-card pr-3 last:border-b-0'>
+          <Item key={index} className='sector-row'>
             <span
               className='w-1 shrink-0 self-stretch rounded-full'
               style={{
@@ -46,7 +45,7 @@ export default function TrackSectors({
             <span className='metric w-20 text-right tabular-nums'>
               {record ? formatTime(record.durationMs, true) : '–'}
             </span>
-          </div>
+          </Item>
         )
       })}
     </div>

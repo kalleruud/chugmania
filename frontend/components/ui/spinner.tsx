@@ -5,6 +5,7 @@ import { cn } from '@/lib/utils'
 function Spinner({ className, ...props }: React.ComponentProps<'svg'>) {
   return (
     <Loader2Icon
+      data-slot='spinner'
       aria-label='Loading'
       className={cn('size-4 animate-spin', className)}
       {...props}
@@ -14,8 +15,8 @@ function Spinner({ className, ...props }: React.ComponentProps<'svg'>) {
 
 function PageSpinner({ compact }: { compact?: boolean }) {
   return (
-    <div className={cn('flex w-full items-center-safe justify-center-safe', compact ? 'h-dvh-safe' : 'h-dvh')}>
-      <Spinner className={compact ? undefined : 'size-6'} />
+    <div data-slot='page-spinner' data-compact={compact}>
+      <Spinner />
     </div>
   )
 }

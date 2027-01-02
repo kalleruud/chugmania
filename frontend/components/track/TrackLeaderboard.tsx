@@ -1,3 +1,4 @@
+import { Card } from '@/components/ui/card'
 import type { Track } from '@common/models/track'
 import {
   TimeEntryList,
@@ -26,7 +27,7 @@ export default function TrackLeaderboard({
         const games = matches?.filter(m => m.track === id)
         if (!laps.length && !games?.length) return null
         return (
-          <div key={id ?? 'missing'} className='panel flex flex-col'>
+          <Card key={id ?? 'missing'} className='panel flex flex-col'>
             <TrackRow item={track} />
             <TimeEntryList
               track={track?.id}
@@ -35,7 +36,7 @@ export default function TrackLeaderboard({
               entries={laps}
               matches={games}
             />
-          </div>
+          </Card>
         )
       })}
     </div>

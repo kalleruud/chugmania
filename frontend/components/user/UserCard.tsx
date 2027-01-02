@@ -113,7 +113,7 @@ export default function UserCard({
       {!home && canEdit && (
         <div className='flex gap-2 desktop:absolute desktop:-top-11 desktop:right-8'>
           <Button variant='outline' size='sm' onClick={() => setOpen(true)}>
-            <PencilIcon />
+            <PencilIcon data-icon='inline-start' />
             {loc.no.common.edit}
           </Button>
           <EditPlayer open={open} onOpenChange={setOpen} user={user} />
@@ -123,7 +123,7 @@ export default function UserCard({
               size='sm'
               disabled={isLoading}
               onClick={handleDeleteUser}>
-              <Trash2 />
+              <Trash2 data-icon='inline-start' />
               {loc.no.common.delete}
             </ConfirmationButton>
           )}

@@ -1,5 +1,5 @@
+import { Input } from '@/components/ui/input'
 import { useRef, type KeyboardEvent } from 'react'
-import { twMerge } from 'tailwind-merge'
 const DIGIT_KEYS = ['m10', 'm1', 's10', 's1', 'ms100', 'ms10', 'ms1']
 const DIGIT = /^\d$/
 
@@ -33,18 +33,15 @@ export function DurationInput({
     else enter(i, e.key)
   }
 
-  const separator = twMerge(
-    'font-kh-interface text-muted-foreground',
-    small ? 'text-sm' : 'text-xl'
-  )
-
   return (
-    <div className='flex items-center justify-center gap-[min(1vw,4px)]'>
+    <div
+      data-slot='duration'
+      data-size={small ? 'sm' : 'default'}
+      role='group'
+      aria-label={label}>
       {digits.map((d, i) => (
-        <span
-          key={DIGIT_KEYS[i]}
-          className='flex items-center gap-[min(1vw,4px)]'>
-          <input
+        <span key={DIGIT_KEYS[i]}>
+          <Input
             ref={el => {
               if (el) inputs.current[i] = el
             }}
@@ -56,18 +53,12 @@ export function DurationInput({
             onKeyDown={e => handleKeyDown(i, e)}
             onFocus={e => e.currentTarget.select()}
             onClick={e => e.currentTarget.select()}
-            className={twMerge(
-              'metric rounded-md border border-input bg-card text-center text-2xl tabular-nums caret-transparent transition selection:bg-transparent placeholder:text-muted-foreground invalid:border-red-500/30 invalid:bg-red-500/30 focus:border-primary focus:ring-ring',
-              small
-                ? 'h-9 w-[min(6vw,24px)] text-base'
-                : 'h-[min(14vw,54px)] w-[min(9vw,36px)] text-[min(7vw,28px)]'
-            )}
             inputMode='numeric'
             pattern={i === 0 || i === 2 ? '[0-5]' : '[0-9]'}
             maxLength={1}
           />
-          {i === 1 && <span className={separator}>:</span>}
-          {i === 3 && <span className={separator}>.</span>}
+          {i === 1 && <span>:</span>}
+          {i === 3 && <span>.</span>}
         </span>
       ))}
     </div>

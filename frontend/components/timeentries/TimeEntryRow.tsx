@@ -191,7 +191,7 @@ export default function TimeEntryRow({
         className={twMerge(isDNF && 'text-muted-foreground')}
       />
       <Marker
-        className='-mx-2 text-yellow-500'
+        className='-mx-2 text-maybe'
         show={lapTime.tieBreaker}
         symbol='*'
       />

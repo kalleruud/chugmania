@@ -48,7 +48,7 @@ export default function TimeEntryCard({
           className='min-w-0 text-base whitespace-normal sm:text-xl'
         />
         <Marker
-          className='-ml-1 shrink-0 text-yellow-500 sm:-ml-3'
+          className='-ml-1 shrink-0 text-maybe sm:-ml-3'
           show={entry.tieBreaker}
           symbol='*'
         />

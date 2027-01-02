@@ -1,3 +1,5 @@
+import { Button } from '@/components/ui/button'
+import { Item } from '@/components/ui/item'
 import type { ComponentProps } from 'react'
 import { twMerge } from 'tailwind-merge'
 import type { BaseRowProps } from './RowProps'
@@ -19,14 +21,16 @@ export default function EntryRow({
   }
 >) {
   return (
-    <div
+    <Item
       {...props}
       className={twMerge(
-        'relative [&_a]:relative [&_button:not(.absolute)]:relative',
+        'relative flex-nowrap items-stretch border-0 p-0 text-base [&_a]:relative [&_button:not(.absolute)]:relative',
         className
       )}>
       {onClick && (
-        <button
+        <Button
+          variant='ghost'
+          data-action='entry-action'
           type='button'
           className='absolute inset-0 rounded-[inherit]'
           aria-label={'Åpne ' + label}
@@ -34,6 +38,6 @@ export default function EntryRow({
         />
       )}
       {children}
-    </div>
+    </Item>
   )
 }

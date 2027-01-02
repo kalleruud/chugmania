@@ -1,3 +1,9 @@
+import { Card } from '@/components/ui/card'
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from '@/components/ui/collapsible'
 import { useAuth } from '@/contexts/AuthContext'
 import { useData } from '@/contexts/DataContext'
 import { useOpenMatchBroadcast } from '@/hooks/useOpenMatchBroadcast'
@@ -111,7 +117,7 @@ export default function TournamentPanel({
                 disabled={editing}
                 aria-expanded={showEditor}
                 onClick={() => setExpanded(!expanded)}>
-                <Pencil />
+                <Pencil data-icon='inline-start' />
                 {showEditor ? 'Lukk' : 'Rediger'}
               </Button>
             )}
@@ -133,7 +139,7 @@ export default function TournamentPanel({
           <ActiveEntryPanel session={session} embedded />
         ) : (
           (!details.canConfigure || tournamentEnabled(config)) && (
-            <div className='panel grid grid-cols-1 gap-5 p-4 desktop:p-6'>
+            <Card className='panel grid grid-cols-1 gap-5 p-4 desktop:p-6'>
               <dl
                 aria-live='polite'
                 className='grid grid-cols-2 gap-4 text-sm text-muted-foreground md:grid-cols-4 [&_dd:first-of-type]:font-kh-interface [&_dd:first-of-type]:text-2xl [&_dd:first-of-type]:text-foreground'>
@@ -179,7 +185,7 @@ export default function TournamentPanel({
                 )}
               </dl>
               <TournamentProgress details={details} />
-            </div>
+            </Card>
           )
         )}
       </section>
@@ -259,16 +265,20 @@ export default function TournamentPanel({
             ))}
           </div>
           {draft && (
-            <details>
-              <summary className='cursor-pointer py-2 text-sm text-muted-foreground'>
+            <Collapsible>
+              <CollapsibleTrigger
+                type='button'
+                className='cursor-pointer py-2 text-sm text-muted-foreground'>
                 Vis kampdetaljer
-              </summary>
-              <MatchList
-                matches={groupMatches}
-                hideTracks={visibility === 'hide_tracks'}
-                draft
-              />
-            </details>
+              </CollapsibleTrigger>
+              <CollapsibleContent>
+                <MatchList
+                  matches={groupMatches}
+                  hideTracks={visibility === 'hide_tracks'}
+                  draft
+                />
+              </CollapsibleContent>
+            </Collapsible>
           )}
           {groupMatches.length > 10 && (
             <Button
