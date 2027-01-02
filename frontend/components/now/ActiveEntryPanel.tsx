@@ -8,6 +8,7 @@ import type { QueuedEntry } from '@common/models/activeEntry'
 import type { SessionWithSignups } from '@common/models/session'
 import { pendingMatches } from '@common/utils/tournament'
 import { Radio } from 'lucide-react'
+import { Fragment } from 'react'
 import { twMerge } from 'tailwind-merge'
 import MatchCard from '../match/MatchCard'
 import MatchRow from '../match/MatchRow'
@@ -16,6 +17,7 @@ import TimeEntryCard from '../timeentries/TimeEntryCard'
 import TimeEntryRow from '../timeentries/TimeEntryRow'
 import TournamentPace from '../tournament/TournamentPace'
 import TournamentProgress from '../tournament/TournamentProgress'
+import { TrackRow } from '../track/TrackRow'
 
 type ActiveEntryPanelProps = {
   session: SessionWithSignups
@@ -28,7 +30,7 @@ export default function ActiveEntryPanel({
   session,
   embedded,
 }: Readonly<ActiveEntryPanelProps>) {
-  const { activeEntryQueues, tournaments } = useData()
+  const { activeEntryQueues, tournaments, tracks } = useData()
   const { loggedInUser } = useAuth()
   const { open } = useTimeEntryInput()
   const openBroadcast = useOpenMatchBroadcast()
@@ -40,6 +42,10 @@ export default function ActiveEntryPanel({
     else openBroadcast(queued.entry)
   }
 
+  function trackHeader(track: string | null) {
+    const item = tracks?.find(t => t.id === track)
+    return item && <TrackRow item={item} compact className='px-4' />
+  }
   const nowTrack = queue.now.entry.track
   const next = queue.next.slice(0, 2)
   const nowId = queue.now.entry.id
@@ -88,19 +94,19 @@ export default function ActiveEntryPanel({
           {next.length > 0 && (
             <Card className='gap-0 divide-y py-0 [&>div]:px-4'>
               <PageSubheader title={loc.no.activeEntry.next} />
-              {next.map(queued =>
+              {next.map((queued, i) =>
                 queued.kind === 'match' ? (
-                  <MatchRow
-                    key={queued.entry.id}
-                    item={queued.entry}
-                    compact={!!queued.entry.tournament}
-                    hideTrack={
-                      !queued.entry.tournament &&
-                      queued.entry.track === nowTrack
-                    }
-                    className='bg-card px-4 py-3'
-                    onClick={onOpen(queued)}
-                  />
+                  <Fragment key={queued.entry.id}>
+                    {queued.entry.track !==
+                      (i ? next[i - 1].entry.track : nowTrack) &&
+                      trackHeader(queued.entry.track)}
+                    <MatchRow
+                      item={queued.entry}
+                      compact={!!queued.entry.tournament}
+                      className='bg-card px-4 py-3'
+                      onClick={onOpen(queued)}
+                    />
+                  </Fragment>
                 ) : (
                   <TimeEntryRow
                     key={queued.entry.id}
@@ -117,6 +123,7 @@ export default function ActiveEntryPanel({
           {ownNext && !isListed && (
             <Card className='gap-0 divide-y py-0 [&>div]:px-4'>
               <PageSubheader title={loc.no.activeEntry.ownNext} />
+              {trackHeader(ownNext.track)}
               <MatchRow
                 item={ownNext}
                 compact

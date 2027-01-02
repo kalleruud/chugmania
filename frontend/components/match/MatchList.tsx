@@ -4,28 +4,26 @@ import { useActiveEntries } from '@/hooks/useActiveEntries'
 import { useOpenMatchBroadcast } from '@/hooks/useOpenMatchBroadcast'
 import loc from '@common/locale/locales'
 import type { Match } from '@common/models/match'
+import { twMerge } from 'tailwind-merge'
 import { TrackRow } from '../track/TrackRow'
 import { Empty } from '../ui/empty'
+import { groupMatchesByTrack } from './groupMatchesByTrack'
 import MatchCard from './MatchCard'
 import MatchRow from './MatchRow'
-
-type TrackGroup = { track: Match['track']; matches: Match[] }
-
-function groupByTrack(matches: Match[]): TrackGroup[] {
-  const groups: TrackGroup[] = []
-  for (const match of matches) {
-    const last = groups.at(-1)
-    if (last?.track === match.track) last.matches.push(match)
-    else groups.push({ track: match.track, matches: [match] })
-  }
-  return groups
-}
 
 export default function MatchList({
   matches,
   hideTracks = false,
   draft = false,
-}: Readonly<{ matches: Match[]; hideTracks?: boolean; draft?: boolean }>) {
+  compact = false,
+  mobileLimit = matches.length,
+}: Readonly<{
+  matches: Match[]
+  hideTracks?: boolean
+  draft?: boolean
+  compact?: boolean
+  mobileLimit?: number
+}>) {
   const { tracks } = useData()
   const openBroadcast = useOpenMatchBroadcast()
   const { getNow } = useActiveEntries()
@@ -38,27 +36,47 @@ export default function MatchList({
     )
   }
 
-  const groups = hideTracks ? [{ track: null, matches }] : groupByTrack(matches)
+  const groups = hideTracks
+    ? [{ track: null, matches }]
+    : groupMatchesByTrack(matches)
+  const hidden = new Set(matches.slice(mobileLimit))
   return (
     <div className='leaderboards'>
       {groups.map(group => {
         const separatorTrack = tracks?.find(track => track.id === group.track)
         return (
-          <Card className='gap-0 py-0' key={group.matches[0].id}>
+          <Card
+            className={twMerge(
+              'gap-0 py-0',
+              hidden.has(group.matches[0]) && 'max-md:hidden'
+            )}
+            key={group.matches[0].id}>
             {separatorTrack && (
-              <TrackRow item={separatorTrack} className='border-b px-2 py-3' />
+              <TrackRow
+                item={separatorTrack}
+                className='@container/track border-b px-2 py-3 [&_.metric]:wrap-anywhere [&_.metric]:whitespace-normal'
+              />
             )}
             <div className='flex flex-col divide-y'>
               {group.matches.map(match => {
-                const isNow = !!getNow('match', match.id)
-                const MatchComponent = isNow ? MatchCard : MatchRow
+                const props = {
+                  item: match,
+                  className: twMerge(
+                    'rounded-none px-4 py-3',
+                    compact &&
+                      'min-h-12 gap-2 border-b px-3 py-1 last:border-b-0',
+                    hidden.has(match) && 'max-md:hidden'
+                  ),
+                  onClick: draft ? undefined : () => openBroadcast(match),
+                }
+                if (!compact && getNow('match', match.id))
+                  return <MatchCard key={match.id} {...props} hideTrack />
                 return (
-                  <MatchComponent
+                  <MatchRow
                     key={match.id}
-                    item={match}
-                    className={isNow ? 'rounded-none px-4 py-3' : 'px-4 py-3'}
-                    onClick={draft ? undefined : () => openBroadcast(match)}
-                    hideTrack
+                    {...props}
+                    compact={compact}
+                    hideSchedule={hideTracks}
                   />
                 )
               })}

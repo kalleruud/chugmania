@@ -11,12 +11,12 @@ import type { Match } from '@common/models/match'
 import { isInactiveFinalReset, stageName } from '@common/utils/tournament'
 import { useCallback, useState } from 'react'
 import { twMerge } from 'tailwind-merge'
+import { groupMatchesByTrack } from '../match/groupMatchesByTrack'
 import MatchDetails from '../match/MatchDetails'
 import MatchList from '../match/MatchList'
 import { matchResult } from '../match/matchResult'
 import { bestRowClassName } from '../row/bestRow'
-
-const heading = 40
+import { TrackRow } from '../track/TrackRow'
 
 function rounds(matches: Match[], side: 'upper' | 'lower') {
   const grouped = new Map<number, Match[]>()
@@ -58,6 +58,16 @@ export default function TournamentBracket({
   const finals = matches.filter(m => m.tournament?.bracket === 'final')
   const columns = Math.max(upper.length, lower.length) + (finals.length ? 1 : 0)
   if (!columns) return null
+  const roundTracks = new Map(
+    [...upper, ...lower, finals].map(group => [
+      group,
+      hideTracks ? [] : groupMatchesByTrack(group).filter(g => g.track),
+    ])
+  )
+  const maxTrackRows = Math.max(
+    ...Array.from(roundTracks.values(), groups => groups.length)
+  )
+  const heading = 40 + maxTrackRows * 60
   const height =
     Math.max(finals.length ? 3 : 0, ...upper.map(group => group.length)) *
     rowHeight
@@ -73,6 +83,7 @@ export default function TournamentBracket({
     repeat = false
   ) {
     const activeMatches = group.filter(m => !isInactiveFinalReset(m))
+    const maps = roundTracks.get(group) ?? []
     const phase =
       group[0].stage === 'grand_final'
         ? 'Grand finale'
@@ -95,6 +106,26 @@ export default function TournamentBracket({
             {activeMatches.filter(m => m.winner).length}/{activeMatches.length}
           </span>
         </div>
+        {maps.map(({ track, matches }) => {
+          const item = tracks?.find(t => t.id === track)
+          if (!item) return null
+          const labels = matches.map(m => m.tournament?.label).join(', ')
+          return (
+            <TrackRow
+              key={matches[0].id}
+              item={item}
+              compact
+              className='mt-1 rounded-sm bg-card'>
+              {maps.length > 1 && (
+                <span
+                  className='block truncate font-kh-interface text-xs text-muted-foreground'
+                  title={labels}>
+                  {labels}
+                </span>
+              )}
+            </TrackRow>
+          )
+        })}
         {group.map((match, index) => {
           const center = heading + space / 2
           const y =
@@ -103,7 +134,6 @@ export default function TournamentBracket({
               : heading + (space * (index + 0.5)) / group.length
           positions.set(match.id, { x, y: y + offset })
           const current = match.id === active
-          const track = tracks?.find(t => t.id === match.track)
           const result = matchResult(match, bests)
           return (
             <Button
@@ -147,9 +177,11 @@ export default function TournamentBracket({
                 </span>
               </span>
               {!hideTracks && (
-                <span className='flex h-8 items-center border-t px-3'>
-                  <MatchDetails match={match} track={track} result={result} />
-                </span>
+                <MatchDetails
+                  match={match}
+                  result={result}
+                  className='h-8 justify-end border-t px-3'
+                />
               )}
             </Button>
           )

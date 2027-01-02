@@ -14,9 +14,12 @@ export function TrackRow({
   className,
   hideLink,
   highlight,
-}: Readonly<BaseRowProps<Track | null | undefined>>) {
+  compact,
+  children,
+}: Readonly<BaseRowProps<Track | null | undefined> & { compact?: boolean }>) {
   const { imageUrl, onError } = useTrackImage(track)
 
+  const full = !hideLink && !compact
   const content = (
     <>
       {track && (
@@ -24,7 +27,9 @@ export function TrackRow({
           className={twMerge(
             'relative grid h-14 w-24 shrink-0 place-items-center overflow-hidden rounded-xs bg-track-placeholder',
             hideLink && '@max-[240px]/track:hidden',
-            !hideLink && 'desktop:h-24 desktop:w-44'
+            full &&
+              'desktop:h-24 desktop:w-44 @max-[300px]/track:h-11 @max-[300px]/track:w-16',
+            compact && 'h-9 w-14'
           )}>
           {imageUrl && (
             <img
@@ -39,7 +44,8 @@ export function TrackRow({
             track={track}
             className={twMerge(
               'size-10',
-              imageUrl && 'absolute right-1 bottom-1 size-7 desktop:size-10'
+              imageUrl && 'absolute right-1 bottom-1 size-7 desktop:size-10',
+              compact && 'size-6 desktop:size-6'
             )}
           />
         </div>
@@ -48,21 +54,22 @@ export function TrackRow({
         <div
           className={twMerge(
             'metric truncate',
-            hideLink
-              ? '@max-[240px]/track:wrap-anywhere @max-[240px]/track:whitespace-normal'
-              : 'desktop:text-2xl'
+            hideLink &&
+              '@max-[240px]/track:wrap-anywhere @max-[240px]/track:whitespace-normal',
+            full && 'desktop:text-2xl'
           )}
           title={track ? getTrackName(track) : undefined}>
           <span className='text-primary'># </span>
           {track ? getTrackName(track) : '–'}
         </div>
-        {track?.nickname && (
+        {children}
+        {!compact && track?.nickname && (
           <div className='truncate font-kh-interface text-sm text-muted-foreground'>
             # {track.name}
           </div>
         )}
       </div>
-      {track && (
+      {track && !compact && (
         <span className={hideLink ? '@max-[240px]/track:hidden' : undefined}>
           {!track.metadata?.route && track.level ? (
             <TrackBadge trackLevel={track.level} />
@@ -75,7 +82,9 @@ export function TrackRow({
   )
   const style = twMerge(
     'flex min-w-0 flex-nowrap items-center gap-3 rounded-none border-0 p-2 text-left text-base',
-    hideLink ? '@container/track' : 'hover:bg-muted desktop:gap-4 desktop:p-3',
+    hideLink ? '@container/track' : 'hover:bg-muted',
+    full && 'desktop:gap-4 desktop:p-3',
+    compact && 'h-14 gap-2 text-sm',
     highlight && 'bg-joined-surface',
     className
   )
@@ -84,7 +93,9 @@ export function TrackRow({
     <Item asChild className={style}>
       <Link onClick={e => e.stopPropagation()} to={'/tracks/' + track.id}>
         {content}
-        <ArrowRight className='hidden size-4 shrink-0 text-muted-foreground desktop:block' />
+        {!compact && (
+          <ArrowRight className='hidden size-4 shrink-0 text-muted-foreground desktop:block' />
+        )}
       </Link>
     </Item>
   )

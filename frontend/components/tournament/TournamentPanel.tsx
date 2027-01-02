@@ -1,13 +1,7 @@
 import { AppDialogContent } from '@/components/AppDialog'
 import { Card } from '@/components/ui/card'
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from '@/components/ui/collapsible'
 import { useAuth } from '@/contexts/AuthContext'
 import { useData } from '@/contexts/DataContext'
-import { useOpenMatchBroadcast } from '@/hooks/useOpenMatchBroadcast'
 import loc from '@common/locale/locales'
 import type { TournamentDetails } from '@common/models/tournament'
 import { getUserFullName } from '@common/models/user'
@@ -15,7 +9,6 @@ import { tournamentEnabled } from '@common/utils/tournament'
 import { Pencil } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import MatchList from '../match/MatchList'
-import MatchRow from '../match/MatchRow'
 import ActiveEntryPanel from '../now/ActiveEntryPanel'
 import { Button } from '../ui/button'
 import { Dialog, DialogTrigger } from '../ui/dialog'
@@ -61,7 +54,6 @@ export default function TournamentPanel({
   const { loggedInUser } = useAuth()
   const [expanded, setExpanded] = useState(false)
   const [all, setAll] = useState(false)
-  const open = useOpenMatchBroadcast()
   const { config, progress, workloadSummary: workload, groups } = details
   const draft = details.status === 'draft'
   const visibility = draft ? config.previewVisibility : 'visible'
@@ -253,34 +245,13 @@ export default function TournamentPanel({
         <Section
           title='Gruppematcher'
           count={`${progress.groupDecided}/${progress.groupTotal}`}>
-          <div className='gap-4 md:columns-2 desktop:columns-3'>
-            {groupMatches.map((match, i) => (
-              <MatchRow
-                compact
-                item={match}
-                key={match.id}
-                hideTrack={visibility === 'hide_tracks'}
-                className={`min-h-11 break-inside-avoid gap-2 rounded-none border-b bg-card px-3 py-2 ${i >= 10 && !all ? 'max-md:hidden' : ''}`}
-                onClick={draft ? undefined : () => open(match)}
-              />
-            ))}
-          </div>
-          {draft && (
-            <Collapsible>
-              <CollapsibleTrigger
-                type='button'
-                className='cursor-pointer py-2 text-sm text-muted-foreground'>
-                Vis kampdetaljer
-              </CollapsibleTrigger>
-              <CollapsibleContent>
-                <MatchList
-                  matches={groupMatches}
-                  hideTracks={visibility === 'hide_tracks'}
-                  draft
-                />
-              </CollapsibleContent>
-            </Collapsible>
-          )}
+          <MatchList
+            matches={groupMatches}
+            compact
+            hideTracks={visibility === 'hide_tracks'}
+            draft={draft}
+            mobileLimit={all ? undefined : 10}
+          />
           {groupMatches.length > 10 && (
             <Button
               variant='outline'

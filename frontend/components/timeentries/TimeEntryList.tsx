@@ -143,7 +143,7 @@ function TimeEntryListItem({
     )
   }
   return match ? (
-    <MatchRow item={match} hideTrack {...props} />
+    <MatchRow item={match} {...props} />
   ) : (
     <TimeEntryRow item={item} required={item.required} {...props} />
   )

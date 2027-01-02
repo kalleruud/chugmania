@@ -14,7 +14,7 @@ export default function MatchStartTime({ match }: Readonly<{ match: Match }>) {
       dateTime={new Date(startsAt).toISOString()}
       title={loc.no.tournament.estimatedStart}
       className='inline-flex flex-none items-center gap-1 text-sm text-muted-foreground tabular-nums'>
-      <Clock aria-hidden className='size-3.5' />
+      <Clock aria-hidden className='size-3.5 @max-[300px]/row:hidden' />
       {formatEstimatedStart(startsAt, schedule.now)}
     </time>
   )

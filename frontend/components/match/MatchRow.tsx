@@ -3,12 +3,12 @@ import { useData } from '@/contexts/DataContext'
 import { useMatch } from '@/hooks/useMatch'
 import { shortName } from '@/lib/lookup-utils'
 import loc from '@common/locale/locales'
+import type { Match } from '@common/models/match'
 import {
   getDrivingDuration,
   type GapType,
   type LeaderboardEntryGap,
 } from '@common/models/timeEntry'
-import { getTrackName } from '@common/models/track'
 import { isInactiveFinalReset, stageName } from '@common/utils/tournament'
 import { MinusIcon } from '@heroicons/react/24/solid'
 import { Swords } from 'lucide-react'
@@ -16,7 +16,7 @@ import { twMerge } from 'tailwind-merge'
 import NowButton from '../now/NowButton'
 import { BestChugIcon } from '../row/BestChugIcon'
 import { bestRowClassName } from '../row/bestRow'
-import EntryRow from '../row/EntryRow'
+import EntryRow, { type EntryRowProps } from '../row/EntryRow'
 import {
   GapPart,
   Marker,
@@ -26,11 +26,11 @@ import {
 } from '../timeentries/TimeEntryRow'
 import { Badge } from '../ui/badge'
 import MatchDetails from './MatchDetails'
-import type { MatchProps } from './MatchProps'
 import { matchResult } from './matchResult'
 import MatchStartTime from './MatchStartTime'
 
-type MatchRowProps = MatchProps & {
+type MatchRowProps = EntryRowProps<Match> & {
+  hideSchedule?: boolean
   gap?: LeaderboardEntryGap
   gapType?: GapType
   compact?: boolean
@@ -40,7 +40,7 @@ type MatchRowProps = MatchProps & {
 export default function MatchRow({
   className,
   item: match,
-  hideTrack,
+  hideSchedule,
   gap,
   gapType,
   compact,
@@ -48,9 +48,8 @@ export default function MatchRow({
   children,
   ...rest
 }: Readonly<MatchRowProps>) {
-  const { users, tracks, bests } = useData()
+  const { users, bests } = useData()
   const { canSetResult, chooseWinner, actionsDisabled } = useMatch(match)
-  const track = hideTrack ? undefined : tracks?.find(t => t.id === match.track)
 
   const isCancelled = match.status === 'cancelled' && !match.tournament?.awarded
   const isPlanned = match.status === 'planned'
@@ -76,7 +75,12 @@ export default function MatchRow({
       isWinner && 'border-primary',
       !!winner && !isWinner && 'text-muted-foreground'
     )
-    const content = <NameCellPart name={name} />
+    const content = (
+      <NameCellPart
+        name={name}
+        className={compact ? '@max-[300px]/row:text-sm' : undefined}
+      />
+    )
 
     if (!canChooseWinner || !id)
       return <div className={className}>{content}</div>
@@ -123,28 +127,29 @@ export default function MatchRow({
         {renderSeat(seats[1])}
       </div>
       <Marker className='-mx-2' show={!!match.comment} symbol='*' />
-      {track && !compact && (
-        <span
-          className={twMerge(
-            'truncate font-kh-interface tabular-nums',
-            isUpcoming && 'shrink-[9999]'
-          )}>
-          <span className='mr-1 text-primary'>#</span>
-          {getTrackName(track)}
-        </span>
-      )}
       {match.tournament?.awarded && <Badge>{loc.no.tournament.awarded}</Badge>}
       {isInactiveFinalReset(match) && isPlanned && (
         <Badge>{loc.no.tournament.conditional}</Badge>
       )}
 
-      <div className='ml-auto flex flex-none items-center gap-2 sm:gap-4'>
+      <div
+        className={twMerge(
+          'ml-auto flex flex-none items-center gap-2',
+          compact ? '@max-[300px]/row:gap-1' : 'sm:gap-4'
+        )}>
         {children}
 
         {!compact && <BestChugIcon kind={result.chugBest} />}
-        {!compact && isUpcoming && <MatchStartTime match={match} />}
+        {compact && !hideSchedule && (
+          <MatchDetails match={match} result={result} />
+        )}
+        {!compact && isUpcoming && !hideSchedule && (
+          <MatchStartTime match={match} />
+        )}
         {match.stage && (
-          <Badge variant='outline' className='flex-none text-muted-foreground'>
+          <Badge
+            variant='outline'
+            className='flex-none text-muted-foreground @max-[300px]/row:px-1'>
             {match.tournament?.label ?? stageName(match.stage)}
           </Badge>
         )}
@@ -157,12 +162,14 @@ export default function MatchRow({
           <TimePart duration={winnerDuration} status={match.status} />
         )}
         {!match.tournament?.readOnly && !isInactiveFinalReset(match) && (
-          <NowButton kind='match' entry={match} subject={subject} />
+          <NowButton
+            kind='match'
+            entry={match}
+            subject={subject}
+            className={compact ? '@max-[300px]/row:size-8' : undefined}
+          />
         )}
       </div>
-      {compact && !hideTrack && (
-        <MatchDetails match={match} track={track} result={result} />
-      )}
     </EntryRow>
   )
 }
