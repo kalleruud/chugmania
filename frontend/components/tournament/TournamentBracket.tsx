@@ -136,6 +136,7 @@ export default function TournamentBracket({
               key={match.id}
               onClick={() => open(match)}
               disabled={draft || isInactiveFinalReset(match)}
+              aria-current={current || undefined}
               className={twMerge(
                 bestRowClassName(result.lapBest),
                 'absolute inset-x-4 h-22 -translate-y-1/2 items-stretch gap-0 border bg-card p-0 text-left text-muted-foreground disabled:opacity-100',
@@ -151,14 +152,13 @@ export default function TournamentBracket({
                 <span className='font-kh-interface'>
                   {match.tournament?.label}
                 </span>
-                {!hideTracks && (
+                {!hideTracks && !current && (
                   <MatchDetails
                     match={match}
                     result={result}
                     className='flex-col-reverse text-xs'
                   />
                 )}
-                {current && <span className='live-dot' />}
               </span>
               <span className='grid min-w-0 flex-1 grid-rows-2 divide-y'>
                 {[match.user1, match.user2].map((id, i) => {
