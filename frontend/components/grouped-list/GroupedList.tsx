@@ -36,9 +36,9 @@ function LimitButtons({
     <div className='flex gap-2'>
       {onShowMore && (
         <Button
-          variant='ghost'
+          variant='outline'
           size='sm'
-          className='w-fit text-muted-foreground'
+          className='w-fit'
           onClick={onShowMore}>
           <ChevronDown data-icon='inline-start' />
           {loc.no.common.showMore}
@@ -46,9 +46,9 @@ function LimitButtons({
       )}
       {onShowLess && (
         <Button
-          variant='ghost'
+          variant='outline'
           size='sm'
-          className='w-fit text-muted-foreground'
+          className='w-fit'
           onClick={onShowLess}>
           <ChevronUp data-icon='inline-start' />
           {loc.no.common.showLess}

@@ -129,8 +129,9 @@ export default function PlayerStandings({
       )}
       {users.length > limit && (
         <Button
-          variant='ghost'
-          className='w-fit text-muted-foreground'
+          variant='outline'
+          size='sm'
+          className='w-fit'
           onClick={() => setLimit(limit + 20)}>
           <ChevronDown data-icon='inline-start' />
           {loc.no.common.showMore}

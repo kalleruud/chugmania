@@ -92,7 +92,7 @@ export default function SessionPage() {
   const roster = (
     <Dialog>
       <DialogTrigger asChild>
-        <Button variant='outline'>
+        <Button variant='outline' size={upcoming ? 'sm' : 'default'}>
           <Users data-icon='inline-start' />
           {upcoming ? 'Vis alle' : 'Deltakere'}
         </Button>
@@ -139,12 +139,11 @@ export default function SessionPage() {
     <TournamentTab key={loggedInUser?.id} session={session} />
   )
   return (
-    <div className='relative'>
+    <div>
       <PageBreadcrumb
         title={session.name}
         parents={[{ to: '/sessions', title: loc.no.session.title }]}
         hideTitleOnPhone
-        className={canEdit ? 'max-md:pr-30' : undefined}
       />
 
       <SessionCard item={session} hideLink>
@@ -152,7 +151,7 @@ export default function SessionPage() {
         <SubscribeButton />
         {!upcoming && roster}
         {canEdit && (
-          <div className='flex gap-2 max-md:absolute max-md:top-5 max-md:right-4'>
+          <div className='flex gap-2'>
             <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
               <DialogTrigger asChild>
                 <Button

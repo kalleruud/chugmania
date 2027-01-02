@@ -255,7 +255,9 @@ export default function TournamentPanel({
           {groupMatches.length > 10 && (
             <Button
               variant='outline'
-              className='md:hidden'
+              size='sm'
+              className='w-fit md:hidden'
+              aria-expanded={all}
               onClick={() => setAll(!all)}>
               {all ? 'Vis færre' : `Vis alle ${groupMatches.length}`}
             </Button>

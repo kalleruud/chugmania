@@ -15,14 +15,12 @@ export default function ResponseSelect({
   onChange,
   disabled,
   label = loc.no.session.rsvp.change,
-  small,
   full,
 }: Readonly<{
   value: SessionResponse
   onChange: (response: SessionResponse) => void
   disabled?: boolean
   label?: string
-  small?: boolean
   full?: boolean
 }>) {
   return (
@@ -34,8 +32,7 @@ export default function ResponseSelect({
       }}
       disabled={disabled}>
       <SelectTrigger
-        size={small ? 'sm' : 'default'}
-        className={full ? 'w-full' : undefined}
+        className={full ? 'w-full' : 'font-semibold'}
         aria-label={label}>
         <SelectValue />
       </SelectTrigger>

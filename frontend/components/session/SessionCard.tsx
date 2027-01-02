@@ -82,15 +82,6 @@ export default function SessionCard({
       {session.name}
     </h1>
   )
-  const description = session.description && (
-    <Markdown
-      className={twMerge(
-        'text-muted-foreground [&_a]:relative',
-        !hideLink && 'line-clamp-2 text-sm'
-      )}>
-      {session.description}
-    </Markdown>
-  )
   if (!hideLink)
     return (
       <Card className='relative flex-row flex-wrap items-start gap-4 p-4 transition-colors duration-100 hover:bg-accent/50 desktop:items-center desktop:gap-5'>
@@ -106,7 +97,6 @@ export default function SessionCard({
             {date ? distance : loc.no.session.datePoll.pendingDate}
             {address}
           </div>
-          {description}
         </div>
         <div className='relative max-desktop:w-full max-desktop:*:w-full'>
           {children}
@@ -120,12 +110,15 @@ export default function SessionCard({
         'section grid grid-cols-[auto_minmax(0,1fr)] items-start gap-4 pt-0 desktop:grid-cols-[auto_minmax(0,1fr)_320px] desktop:gap-x-6',
         className
       )}>
-      {calendar}
+      <div className='desktop:row-span-2'>{calendar}</div>
       {name}
-      {description && (
-        <div className='col-span-full desktop:col-start-2 desktop:col-end-3'>
-          {description}
-        </div>
+      <div className='col-span-full flex flex-wrap items-center gap-2 desktop:col-start-2 desktop:col-end-3'>
+        {children}
+      </div>
+      {session.description && (
+        <Markdown className='col-span-full text-muted-foreground desktop:col-start-2 desktop:col-end-3'>
+          {session.description}
+        </Markdown>
       )}
       <div className='col-span-full grid gap-2 text-base desktop:col-start-3 desktop:row-span-3 desktop:row-start-1 desktop:rounded-sm desktop:border desktop:bg-card desktop:p-4'>
         <div className='flex items-center gap-2'>
@@ -145,9 +138,6 @@ export default function SessionCard({
             : loc.no.session.datePoll.pendingDate}
         </div>
         {address}
-      </div>
-      <div className='col-span-full flex flex-wrap items-center gap-2 desktop:col-start-2 desktop:col-end-3'>
-        {children}
       </div>
     </section>
   )

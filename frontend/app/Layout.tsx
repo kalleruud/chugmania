@@ -1,5 +1,6 @@
 import AchievementToasts from '@/components/achievement/AchievementToasts'
 import AppVersion from '@/components/AppVersion'
+import LiveShortcuts from '@/components/now/LiveShortcuts'
 import { Button } from '@/components/ui/button'
 import { Field, FieldTitle } from '@/components/ui/field'
 import {
@@ -71,29 +72,26 @@ export function Header() {
     setDrawer(false)
     setAccount(false)
   }
-  function links(mobile = false) {
-    return (
-      <NavigationMenu
-        aria-label='Hovedmeny'
-        orientation={mobile ? 'vertical' : 'horizontal'}
-        viewport={false}
-        className={mobile ? 'site-nav mt-1 mb-7' : 'site-nav hidden lg:flex'}>
-        <NavigationMenuList
-          className={mobile ? 'flex-col items-stretch gap-0' : 'gap-1'}>
-          {destinations.map(({ to, icon: Icon, label }) => (
-            <NavigationMenuItem key={to}>
-              <NavigationMenuLink asChild>
-                <NavLink className='nav-item' to={to} onClick={close}>
-                  <Icon />
-                  {label}
-                </NavLink>
-              </NavigationMenuLink>
-            </NavigationMenuItem>
-          ))}
-        </NavigationMenuList>
-      </NavigationMenu>
-    )
-  }
+  const links = (
+    <NavigationMenu
+      aria-label='Hovedmeny'
+      orientation='vertical'
+      viewport={false}
+      className='site-nav mt-1'>
+      <NavigationMenuList className='flex-col items-stretch gap-0'>
+        {destinations.map(({ to, icon: Icon, label }) => (
+          <NavigationMenuItem key={to}>
+            <NavigationMenuLink asChild>
+              <NavLink className='nav-item' to={to} onClick={close}>
+                <Icon />
+                {label}
+              </NavLink>
+            </NavigationMenuLink>
+          </NavigationMenuItem>
+        ))}
+      </NavigationMenuList>
+    </NavigationMenu>
+  )
   const actions = (
     <div className='flex flex-col font-semibold text-muted-foreground'>
       {user.role === 'admin' && (
@@ -153,16 +151,16 @@ export function Header() {
     </div>
   )
   return (
-    <header className='flex h-[65px] items-center gap-3 border-b gutter xl:gap-6'>
+    <header className='flex min-h-[65px] flex-wrap items-center gap-x-3 border-b gutter lg:flex-nowrap xl:gap-x-6'>
       <Link
         to='/'
-        className='font-f1 text-[clamp(1.4rem,8vw,1.875rem)] font-black text-primary uppercase lg:max-xl:text-2xl'>
+        className='flex h-16 items-center font-f1 text-[clamp(1.4rem,8vw,1.875rem)] font-black text-primary uppercase lg:max-xl:text-2xl'>
         Chugmania
       </Link>
-      {links()}
+      <LiveShortcuts userId={user.id} />
       <Popover open={account} onOpenChange={setAccount}>
         <PopoverTrigger asChild>
-          <Button className='hidden lg:flex' variant='ghost'>
+          <Button className='ml-auto hidden lg:flex' variant='ghost'>
             <User data-icon='inline-start' />
             <span className='max-w-20 truncate'>
               {user.shortName || user.firstName}
@@ -170,7 +168,13 @@ export function Header() {
             <ChevronDown data-icon='inline-end' />
           </Button>
         </PopoverTrigger>
-        <PopoverContent className='w-[268px] p-2' align='end'>
+        <PopoverContent
+          className='max-h-(--radix-popover-content-available-height) w-[268px] overflow-y-auto p-2'
+          align='end'>
+          <div className='px-3 text-sm font-semibold text-muted-foreground uppercase'>
+            Utforsk
+          </div>
+          {links}
           {actions}
         </PopoverContent>
       </Popover>
@@ -186,8 +190,8 @@ export function Header() {
         </SheetTrigger>
         <SheetContent aria-describedby={undefined} className='site-sheet'>
           <SheetTitle>Utforsk</SheetTitle>
-          {links(true)}
-          <div className='px-3 py-2 text-sm font-semibold text-muted-foreground uppercase'>
+          {links}
+          <div className='mt-7 px-3 py-2 text-sm font-semibold text-muted-foreground uppercase'>
             Konto
           </div>
           {actions}

@@ -1,12 +1,8 @@
 import { Card } from '@/components/ui/card'
-import { useAuth } from '@/contexts/AuthContext'
 import { useData } from '@/contexts/DataContext'
-import { useTimeEntryInput } from '@/contexts/TimeEntryInputContext'
-import { useOpenMatchBroadcast } from '@/hooks/useOpenMatchBroadcast'
+import { useSessionActivity } from '@/hooks/useSessionActivity'
 import loc from '@common/locale/locales'
-import type { QueuedEntry } from '@common/models/activeEntry'
 import type { SessionWithSignups } from '@common/models/session'
-import { pendingMatches } from '@common/utils/tournament'
 import { Radio } from 'lucide-react'
 import { Fragment } from 'react'
 import { twMerge } from 'tailwind-merge'
@@ -30,17 +26,14 @@ export default function ActiveEntryPanel({
   session,
   embedded,
 }: Readonly<ActiveEntryPanelProps>) {
-  const { activeEntryQueues, tournaments, tracks } = useData()
-  const { loggedInUser } = useAuth()
-  const { open } = useTimeEntryInput()
-  const openBroadcast = useOpenMatchBroadcast()
-  const queue = activeEntryQueues.get(session.id)
+  const { tracks } = useData()
+  const {
+    queue,
+    tournament,
+    ownMatch: ownNext,
+    onOpen,
+  } = useSessionActivity(session.id)
   if (!queue?.now) return null
-
-  const onOpen = (queued: QueuedEntry) => () => {
-    if (queued.kind === 'timeEntry') open(queued.entry)
-    else openBroadcast(queued.entry)
-  }
 
   function trackHeader(track: string | null) {
     const item = tracks?.find(t => t.id === track)
@@ -48,18 +41,6 @@ export default function ActiveEntryPanel({
   }
   const nowTrack = queue.now.entry.track
   const next = queue.next.slice(0, 2)
-  const nowId = queue.now.entry.id
-  const tournament = tournaments?.find(
-    ({ config, status }) =>
-      config.session === session.id && status === 'started'
-  )
-  const ownNext =
-    loggedInUser &&
-    pendingMatches(tournament?.matches ?? []).find(
-      match =>
-        match.id !== nowId &&
-        [match.user1, match.user2].includes(loggedInUser.id)
-    )
   const isListed = next.some(({ entry }) => entry.id === ownNext?.id)
 
   return (
@@ -128,7 +109,11 @@ export default function ActiveEntryPanel({
                 item={ownNext}
                 compact
                 className='bg-card px-4 py-3'
-                onClick={() => openBroadcast(ownNext)}
+                onClick={onOpen({
+                  kind: 'match',
+                  entry: ownNext,
+                  source: 'tournament',
+                })}
               />
             </Card>
           )}

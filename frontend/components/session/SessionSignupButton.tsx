@@ -15,7 +15,6 @@ export default function SessionSignupButton({
     return (
       <Button
         type='button'
-        size='sm'
         variant={disabled ? 'outline' : 'default'}
         disabled={disabled}
         onClick={() => handleRsvp('yes')}>
@@ -26,7 +25,6 @@ export default function SessionSignupButton({
 
   return (
     <ResponseSelect
-      small
       value={signup.response}
       onChange={handleRsvp}
       disabled={disabled}

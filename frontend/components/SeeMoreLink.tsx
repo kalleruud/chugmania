@@ -10,9 +10,9 @@ export function SeeMoreLink({
 }: Readonly<{ to: string; className?: string }>) {
   return (
     <Button
-      variant='ghost'
+      variant='outline'
       size='sm'
-      className={twMerge('-mr-2 w-fit text-muted-foreground', className)}
+      className={twMerge('w-fit', className)}
       asChild>
       <Link to={to}>
         {loc.no.common.seeMore}

@@ -73,8 +73,9 @@ export default function RecycleBin() {
       )}
       {(limit < items.length || hasMore) && total !== undefined && (
         <Button
-          className='w-fit text-muted-foreground'
-          variant='ghost'
+          className='w-fit'
+          variant='outline'
+          size='sm'
           disabled={bin.isLoading}
           onClick={showMore}>
           <ChevronDown data-icon='inline-start' />

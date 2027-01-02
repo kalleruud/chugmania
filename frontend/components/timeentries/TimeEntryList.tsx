@@ -284,7 +284,8 @@ export function TimeEntryList({
               type='button'
               variant='outline'
               aria-expanded={showAll}
-              className='md:hidden'
+              size='sm'
+              className='w-fit md:hidden'
               onClick={() => setShowAll(!showAll)}>
               {showAll ? 'Vis færre' : `Vis alle ${filteredEntries.length}`}
             </Button>
