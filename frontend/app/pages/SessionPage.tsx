@@ -32,7 +32,7 @@ import loc from '@common/locale/locales'
 import { isUpcoming } from '@common/utils/date'
 import { tournamentEnabled } from '@common/utils/tournament'
 import { PencilIcon, PlusIcon, Trash2, Users } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import { SubscribeButton } from './SessionsContent'
@@ -105,20 +105,22 @@ export default function SessionPage() {
       </AppDialogContent>
     </Dialog>
   )
-  const results = (
+  const showResults = !upcoming || hasResults
+  const newRun = !isCancelled && (
+    <Button
+      disabled={!isConnected}
+      onClick={() => open({ session: session.id })}>
+      <PlusIcon data-icon='inline-start' />
+      Ny kjøring
+    </Button>
+  )
+  const results = (action: ReactNode = newRun) => (
     <section className='section'>
       <div className='toolbar mb-4'>
         {!hasTournament && <h2>Resultater</h2>}
         <div className='flex flex-wrap gap-2'>
           <ViewMenu view={view} onChange={setView} />
-          {!isCancelled && (
-            <Button
-              disabled={!isConnected}
-              onClick={() => open({ session: session.id })}>
-              <PlusIcon data-icon='inline-start' />
-              Ny kjøring
-            </Button>
-          )}
+          {action}
         </div>
       </div>
       <TrackLeaderboard
@@ -136,8 +138,14 @@ export default function SessionPage() {
     </section>
   )
   const tournamentTab = (
-    <TournamentTab key={loggedInUser?.id} session={session} />
+    <TournamentTab
+      key={`${session.id}-${loggedInUser?.id}`}
+      session={session}
+      renderResults={!hasTournament && showResults ? results : undefined}
+    />
   )
+  const withoutTournament =
+    canEdit && !isCancelled ? tournamentTab : showResults && results()
   return (
     <div>
       <PageBreadcrumb
@@ -231,15 +239,10 @@ export default function SessionPage() {
             className='data-[state=inactive]:hidden'>
             {tournamentTab}
           </TabsContent>
-          <TabsContent value='session'>{results}</TabsContent>
+          <TabsContent value='session'>{results()}</TabsContent>
         </Tabs>
       ) : (
-        <>
-          {(!upcoming || hasResults) && results}
-          {canEdit && !isCancelled && (
-            <div className='section'>{tournamentTab}</div>
-          )}
-        </>
+        withoutTournament
       )}
     </div>
   )
