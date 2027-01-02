@@ -8,6 +8,7 @@ import { getUserFullName } from '@common/models/user'
 import { tournamentEnabled } from '@common/utils/tournament'
 import { Pencil } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
+import LeaderboardColumns from '../LeaderboardColumns'
 import MatchList from '../match/MatchList'
 import ActiveEntryPanel from '../now/ActiveEntryPanel'
 import { Button } from '../ui/button'
@@ -197,7 +198,7 @@ export default function TournamentPanel({
                 className='md:max-w-[880px]'
                 heading='Resultater'>
                 <Podium entries={podium} />
-                <div className='gap-4 md:columns-2'>
+                <LeaderboardColumns rows className='md:grid-cols-2'>
                   {standings
                     .filter(row => row.rank > 3)
                     .map(({ user, rank, detail }) => (
@@ -205,11 +206,11 @@ export default function TournamentPanel({
                         key={user.id}
                         item={user}
                         rank={rank}
-                        className='min-h-12 break-inside-avoid rounded-none border-b bg-card px-3'>
+                        className='min-h-12 rounded-none border-b bg-card px-3'>
                         {detail}
                       </UserRow>
                     ))}
-                </div>
+                </LeaderboardColumns>
               </AppDialogContent>
             </Dialog>
           }>
@@ -219,7 +220,7 @@ export default function TournamentPanel({
       {bracketFirst && bracket}
       {visibility !== 'stats_only' && groups.length > 0 && (
         <Section title='Grupper' count={groups.length}>
-          <div className='leaderboards'>
+          <LeaderboardColumns>
             {groups.map(group => (
               <TournamentGroupPanel
                 key={group.id}
@@ -232,7 +233,7 @@ export default function TournamentPanel({
                 }
               />
             ))}
-          </div>
+          </LeaderboardColumns>
           <p className='text-sm text-muted-foreground'>
             {loc.no.tournament.groupInfo(
               config.advancementCount,

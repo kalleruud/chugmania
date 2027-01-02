@@ -49,9 +49,9 @@ export default function SessionCard({
       asChild
       variant='ghost'
       size='sm'
-      className='relative -mx-2 h-auto max-w-full min-w-0 shrink justify-start whitespace-normal'>
+      className='relative -mx-2.5 -my-1 h-auto w-fit max-w-full min-w-0 shrink justify-start gap-2 py-1 text-base whitespace-normal'>
       <a href={mapsUrl} target='_blank' rel='noopener noreferrer'>
-        <MapPinIcon data-icon='inline-start' />
+        {hideLink && <MapPinIcon data-icon='inline-start' />}
         <span className='wrap-anywhere'>{session.location}</span>
         <ExternalLink
           data-icon='inline-end'
@@ -93,7 +93,7 @@ export default function SessionCard({
         {calendar}
         <div className='grid min-w-0 flex-1 gap-1'>
           {name}
-          <div className='flex flex-wrap items-center gap-x-3'>
+          <div className='flex flex-wrap items-center gap-x-3 gap-y-1'>
             {date ? distance : loc.no.session.datePoll.pendingDate}
             {address}
           </div>
@@ -120,7 +120,7 @@ export default function SessionCard({
           {session.description}
         </Markdown>
       )}
-      <div className='col-span-full grid gap-2 text-base desktop:col-start-3 desktop:row-span-3 desktop:row-start-1 desktop:rounded-sm desktop:border desktop:bg-card desktop:p-4'>
+      <div className='col-span-full grid min-w-0 content-start gap-2 text-base desktop:col-start-3 desktop:row-span-3 desktop:row-start-1 desktop:rounded-sm desktop:border desktop:bg-card desktop:p-4'>
         <div className='flex items-center gap-2'>
           {isOngoing(session) ? (
             <span className='live-dot' />

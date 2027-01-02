@@ -5,7 +5,7 @@ description: Design UI in design/chugmania.fig, then show the built result as sc
 
 # UI Preview
 
-`design/chugmania.fig` shows how the app should look. The running dev app shows what is built. Use the design to agree on a change, and the app to prove it works.
+`design/chugmania.fig` shows how the app should look. The running dev app shows what is built. For implementation requests, show the design renders and continue directly to coding unless the user asks to review the design first.
 
 The design is ahead of the app: it holds a redesign that is not fully built. When a page differs from its design, build new work to the design, but do not rebuild the rest of the page unless asked.
 
@@ -13,7 +13,7 @@ The design is ahead of the app: it holds a redesign that is not fully built. Whe
 
 | Situation                         | Show                                                            |
 | --------------------------------- | --------------------------------------------------------------- |
-| New or changed look, or a mockup  | Design renders. Wait for approval before you write UI code.     |
+| New or changed look, or a mockup  | Design renders                                                  |
 | Issue about UI that is not built  | Design renders                                                  |
 | Issue about UI that exists        | App screenshots of the current state                            |
 | Finished UI work, in chat and PRs | App screenshots, after you compare them with the design renders |

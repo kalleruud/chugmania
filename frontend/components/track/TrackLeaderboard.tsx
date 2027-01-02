@@ -1,5 +1,6 @@
 import { Card } from '@/components/ui/card'
 import type { Track } from '@common/models/track'
+import LeaderboardColumns from '../LeaderboardColumns'
 import {
   TimeEntryList,
   type TimeEntryListProps,
@@ -20,7 +21,7 @@ export default function TrackLeaderboard({
 >) {
   const rows = session ? [...tracks, null] : tracks
   return (
-    <div className='leaderboards'>
+    <LeaderboardColumns>
       {rows.map(track => {
         const id = track?.id ?? null
         const laps = entries.filter(e => e.track === id)
@@ -39,6 +40,6 @@ export default function TrackLeaderboard({
           </Card>
         )
       })}
-    </div>
+    </LeaderboardColumns>
   )
 }

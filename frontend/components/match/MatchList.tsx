@@ -5,6 +5,7 @@ import { useOpenMatchBroadcast } from '@/hooks/useOpenMatchBroadcast'
 import loc from '@common/locale/locales'
 import type { Match } from '@common/models/match'
 import { twMerge } from 'tailwind-merge'
+import LeaderboardColumns from '../LeaderboardColumns'
 import { TrackRow } from '../track/TrackRow'
 import { Empty } from '../ui/empty'
 import { groupMatchesByTrack } from './groupMatchesByTrack'
@@ -41,7 +42,7 @@ export default function MatchList({
     : groupMatchesByTrack(matches)
   const hidden = new Set(matches.slice(mobileLimit))
   return (
-    <div className='leaderboards'>
+    <LeaderboardColumns>
       {groups.map(group => {
         const separatorTrack = tracks?.find(track => track.id === group.track)
         return (
@@ -84,6 +85,6 @@ export default function MatchList({
           </Card>
         )
       })}
-    </div>
+    </LeaderboardColumns>
   )
 }

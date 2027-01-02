@@ -18,9 +18,9 @@ import { Asterisk } from 'lucide-react'
 import { useState, type ComponentProps, type ReactNode } from 'react'
 import { twMerge } from 'tailwind-merge'
 import GroupedList from '../grouped-list/GroupedList'
-import type { Grouping } from '../grouped-list/grouping'
 import MatchCard from '../match/MatchCard'
 import MatchRow from '../match/MatchRow'
+import { PageSubheader } from '../PageHeader'
 import { Button } from '../ui/button'
 import { Empty } from '../ui/empty'
 import { byMedal, hasMedalTimes } from './timeEntry.groupings'
@@ -119,11 +119,6 @@ function matchToEntry(match: Match): ListEntry {
   }
 }
 
-const byUntimed: Grouping<ListEntry> = {
-  key: () => 'untimed',
-  label: () => loc.no.match.untimed,
-}
-
 function TimeEntryListItem({
   item,
   ...props
@@ -195,9 +190,14 @@ export function TimeEntryList({
     filterType,
     durationOf
   )
+  const gaps = new Map(
+    filteredEntries.map((entry, i) => [
+      entry,
+      getGap(filteredEntries, i, durationOf),
+    ])
+  )
   const trackInfo = tracks?.find(t => t.id === track)
   const listStyle = view ? 'gap-0 divide-y border-t' : 'panel gap-0 divide-y'
-  const limit = view ? 6 : 10
   const grouping =
     !view && trackInfo && hasMedalTimes(trackInfo)
       ? byMedal(trackInfo, durationOf)
@@ -243,7 +243,7 @@ export function TimeEntryList({
   }
 
   return (
-    <div className='flex flex-col gap-2'>
+    <div className={twMerge('flex flex-col', !view && 'gap-2')}>
       {allEntries.length > 0 && (
         <>
           {!view && !tieBreakers && (
@@ -258,26 +258,24 @@ export function TimeEntryList({
             getKey={entry => entry.id}
             grouping={grouping}
             paired={!!grouping}
-            totalLimit={tieBreakers ? undefined : limit}
+            splitColumns={tieBreakers}
+            totalLimit={session ? 6 : undefined}
             itemsClassName={
               tieBreakers
                 ? twMerge(
-                    'desktop:block desktop:columns-2 gap-0 divide-y border-t [&>*]:break-inside-avoid',
+                    'gap-0 border-t desktop:grid desktop:grid-flow-col desktop:grid-cols-2 desktop:gap-x-4 [&>*]:border-b',
                     !showAll && 'max-md:[&>:nth-child(n+6)]:hidden'
                   )
                 : listStyle
             }
-            rowProps={entry => {
-              const i = filteredEntries.indexOf(entry)
-              return {
-                item: entry,
-                gap: getGap(filteredEntries, i, durationOf),
-                drivingTime,
-                onClick: () => openEntry(entry),
-                className: 'px-3 py-3 min-h-12 gap-2 desktop:gap-3',
-                gapType,
-              }
-            }}
+            rowProps={entry => ({
+              item: entry,
+              gap: gaps.get(entry),
+              drivingTime,
+              onClick: () => openEntry(entry),
+              className: 'px-3 py-3 min-h-12 gap-2 desktop:gap-3',
+              gapType,
+            })}
           />
           {tieBreakers && filteredEntries.length > 5 && (
             <Button
@@ -294,21 +292,31 @@ export function TimeEntryList({
       )}
 
       {untimedMatches.length > 0 && (
-        <GroupedList
-          items={untimedMatches}
-          Row={TimeEntryListItem}
-          getKey={entry => entry.id}
-          grouping={byUntimed}
-          itemsClassName={listStyle}
-          rowProps={entry => ({
-            item: entry,
-            onClick: () => openEntry(entry),
-            className: 'px-3 py-3 min-h-12 gap-2 desktop:gap-3',
-          })}
-        />
+        <section>
+          <PageSubheader
+            title={loc.no.match.untimed}
+            description={String(untimedMatches.length)}
+            className='items-center border-t px-3 py-2 font-kh-interface'
+          />
+          <GroupedList
+            items={untimedMatches}
+            Row={TimeEntryListItem}
+            getKey={entry => entry.id}
+            itemsClassName={listStyle}
+            rowProps={entry => ({
+              item: entry,
+              onClick: () => openEntry(entry),
+              className: 'px-3 py-3 min-h-12 gap-2 desktop:gap-3',
+            })}
+          />
+        </section>
       )}
 
-      <div className='flex flex-wrap items-center gap-x-4 gap-y-2 px-3 pb-2 empty:hidden'>
+      <div
+        className={twMerge(
+          'flex flex-wrap items-center gap-x-4 gap-y-2 px-3 pb-2 empty:hidden',
+          view && 'pt-2'
+        )}>
         {!view && !tieBreakers && isLoggedIn && (
           <div className='mr-auto flex'>
             {createButton('Ny kjøring', newRun)}

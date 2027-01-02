@@ -10,13 +10,13 @@ export function SeeMoreLink({
 }: Readonly<{ to: string; className?: string }>) {
   return (
     <Button
-      variant='outline'
+      variant='ghost'
       size='sm'
       className={twMerge('w-fit', className)}
       asChild>
       <Link to={to}>
         {loc.no.common.seeMore}
-        <ArrowRight />
+        <ArrowRight data-icon='inline-end' />
       </Link>
     </Button>
   )

@@ -5,6 +5,7 @@ import loc from '@common/locale/locales'
 import type { UserInfo } from '@common/models/user'
 import { ChevronDown } from 'lucide-react'
 import { useMemo, useState } from 'react'
+import LeaderboardColumns from '../LeaderboardColumns'
 import { Button } from '../ui/button'
 import Podium from './Podium'
 import UserRow from './UserRow'
@@ -95,15 +96,12 @@ export default function PlayerStandings({
     <div className='flex flex-col gap-4'>
       <Podium entries={podium} compact={compact} />
       {rest.length > 0 && (
-        <div className='desktop:columns-2 desktop:gap-4'>
-          <ItemGroup className='standings-list block'>
+        <ItemGroup>
+          <LeaderboardColumns rows className='standings-list'>
             {rest.map(user => {
               const standing = byUser.get(user.id)
               return (
-                <div
-                  role='listitem'
-                  key={user.id}
-                  className='break-inside-avoid'>
+                <div role='listitem' key={user.id}>
                   <UserRow
                     item={user}
                     rank={standing?.ranking}
@@ -125,8 +123,8 @@ export default function PlayerStandings({
                 </div>
               )
             })}
-          </ItemGroup>
-        </div>
+          </LeaderboardColumns>
+        </ItemGroup>
       )}
       {users.length > limit && (
         <Button

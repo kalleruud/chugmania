@@ -16,6 +16,7 @@ type GroupedListProps<T, P> = {
   grouping?: Grouping<T>
   totalLimit?: number
   paired?: boolean
+  splitColumns?: boolean
   itemsClassName?: string
 }
 
@@ -67,6 +68,7 @@ export default function GroupedList<T, P extends object>({
   totalLimit,
   itemsClassName,
   paired,
+  splitColumns,
 }: Readonly<GroupedListProps<T, P>>) {
   const [totalCount, setTotalCount] = useState(totalLimit)
 
@@ -96,7 +98,13 @@ export default function GroupedList<T, P extends object>({
               description={group.description}
             />
           )}
-          <ItemGroup className={twMerge('gap-2', itemsClassName)}>
+          <ItemGroup
+            className={twMerge('gap-2', itemsClassName)}
+            style={
+              splitColumns
+                ? { gridTemplateRows: `repeat(${Math.ceil(shown / 2)}, auto)` }
+                : undefined
+            }>
             {group.items.slice(0, shown).map(item => (
               <div role='listitem' key={getKey(item)} className='grid min-w-0'>
                 <Row {...rowProps(item)} />

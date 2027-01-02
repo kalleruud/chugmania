@@ -254,7 +254,10 @@ button[data-action] {
   }
 }
 .standings-list {
-  @apply divide-y rounded-sm border bg-card box-decoration-clone;
+  @apply max-desktop:divide-y max-desktop:rounded-sm max-desktop:border max-desktop:bg-card;
+  > div {
+    @apply divide-y desktop:rounded-sm desktop:border desktop:bg-card;
+  }
   [data-slot='item'] {
     @apply rounded-none border-0;
   }
